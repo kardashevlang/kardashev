@@ -392,7 +392,7 @@ Output and argv access — the minimal OS surface a self-hosted compiler needs
 (SPEC §44). Shipped as the indexed accessor pair `@argc()` / `@arg(a, i)`
 (rather than a single `@args`) because `[][]u8` stays inexpressible (§15.2).
 
-### v0.159.0 – v0.179.0 — Self-hosting stages ✅ (arc in progress)
+### v0.159.0 – v0.187.0 — Self-hosting stages ✅ (arc in progress)
 The compiler is being rewritten in kardashev itself, under `selfhost/`, one
 differentially-tested stage per release. Every mirror is compared against the
 Rust implementation **over the whole repo corpus** (700+ source files) — the
@@ -411,15 +411,22 @@ never silently diverged. Along the way the differential harness has caught
 | v0.167.0 – v0.172.0 | 9–14 | `@import` resolution (`modres.ks`); fixed arrays `[N]T` + `for`; plain structs; struct methods + associated fns; enums; `switch` + contextual enum literals |
 | v0.173.0 – v0.177.0 | 15–19 | optionals `?T`; error unions `!T`; pointers `*T`; labeled loops; `f64` (a full correctly-rounded, shortest-round-trip float-formatting mirror) |
 | v0.178.0 – v0.179.0 | 21–22 | generic functions (comptime type + value params, monomorphisation); generic structs (type-constructors, aliases, direct application, instance methods) |
+| v0.180.0 – v0.183.0 | 23–26 | every integer width; the OS + reflection builtins; `@import("std")` — the loop closes; tagged unions |
+| v0.186.0 | 27 | `selfhost/sema.ks` — the SEMA mirror opens (the scalar core of single-file modules), compared against the REAL `sema::check`'s first diagnostic |
+| v0.187.0 | 28 | sema over the aggregate data surface: `[]T` / `[N]T` / `Allocator`, strings, array literals, indexing, index-assignment, slicing, `.len`, `@as`, the allocator builtins |
 
-(Stage labels as recorded in the changelog; the sequence has no stage 20.)
+(Stage labels as recorded in the changelog; the sequence has no stage 20,
+and v0.184/v0.185 — the parallel differential harness and conformance wave
+C — carry no stage of their own.)
 
 As of v0.179.0 the self-hosted emitter reproduces the Rust emitter's C
 byte-for-byte on **365/384 of the conformance corpus** (Program/Test mode),
-including the `ArrayList`/`HashMap` examples. **Remaining** for a full
-mirror: the sema mirror (today sema-invalid inputs are pinned by diagnostic
-code), the last emitter subset corners, and the driver — then the compiler
-compiling itself. LSP and the package registry follow.
+including the `ArrayList`/`HashMap` examples. The **sema** mirror opened in
+v0.186 and grows the same way, verdict-compared against the production
+`sema::check` file by file. **Remaining** for a full mirror: the rest of
+sema (user-defined types, optionals / error unions, pointers, generics,
+multi-file modules), the last emitter subset corners, and the driver — then
+the compiler compiling itself. LSP and the package registry follow.
 
 ### Beyond (Arc 5+, each multi-session)
 Bundled cross-compilation sysroots; the full imperative `build.ks` graph (a

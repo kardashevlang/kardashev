@@ -1,7 +1,9 @@
-// sema_suite.ks — in-language tests for the self-hosted stage-27 sema
-// mirror (v0.186, `selfhost/sema.ks`): the scalar-core subset detector's
-// verdicts + first-hit positions, and the checker's first-diagnostic
-// codes + byte positions, over hand-laid single-file sources.
+// sema_suite.ks — in-language tests for the self-hosted stage-28 sema
+// mirror (v0.187, `selfhost/sema.ks`): the subset detector's verdicts +
+// first-hit positions, and the checker's first-diagnostic codes + byte
+// positions, over hand-laid single-file sources. Stage 28 added the
+// aggregate data surface — strings, slices, arrays, indexing, slicing,
+// `.len`, `@as` and the allocator builtins.
 //
 // Run: kard test tests/selfhost/sema_suite.ks (driven from
 // `crates/kardc/tests/selfhost_sema.rs` so it is part of `cargo test`).
@@ -59,18 +61,20 @@ test "detector: first-hit words and positions" {
     // The f64 ANNOTATION hits first, as a type-name, at byte 28.
     expect(str_eq(d1.word, "type-name"));
     expect(d1.pos == 28);
-    // A composite type form.
-    var d2: SsDet = sh_detect(a, "pub fn main() void { var s: []u8 = \"x\"; }");
+    // An out-of-subset composite type form (`[]T` / `[N]T` are IN as of
+    // stage 28; `?T` `!T` `*T` `[n]T` are not).
+    var d2: SsDet = sh_detect(a, "pub fn main() void { var s: ?i64 = 5; }");
     expect(str_eq(d2.word, "type-form"));
     expect(d2.pos == 28);
     // An out-of-subset statement form.
     var d3: SsDet = sh_detect(a, "pub fn main() void { switch (1) { else => { print(0); } } }");
     expect(str_eq(d3.word, "stmt"));
     expect(d3.pos == 21);
-    // The allocator builtins are out (`call`).
-    var d4: SsDet = sh_detect(a, "pub fn main() void { free(c_allocator(), c_allocator()); }");
-    expect(str_eq(d4.word, "call"));
-    expect(d4.pos == 21);
+    // An index-assignment place must be an `[i]` chain rooted in a NAME;
+    // a FIELD root needs structs, and is `place` at the field access.
+    var d4: SsDet = sh_detect(a, "pub fn main() void { var s: []u8 = \"ab\"; s.x[0] = 1; }");
+    expect(str_eq(d4.word, "place"));
+    expect(d4.pos == 41);
     // A labeled loop.
     var d5: SsDet = sh_detect(a, "pub fn main() void { l: while (true) { break :l; } }");
     expect(str_eq(d5.word, "label"));
@@ -78,6 +82,78 @@ test "detector: first-hit words and positions" {
     var d6: SsDet = sh_detect(a, "fn g(comptime T: type, x: i64) i64 { return x; }\npub fn main() void { print(g(i64, 1)); }");
     expect(str_eq(d6.word, "generic-param"));
     expect(d6.pos == 5);
+    // `@as` is the one `@`-builtin in the subset; the rest are `expr`.
+    var d7: SsDet = sh_detect(a, "pub fn main() void { print(@sizeOf(i64)); }");
+    expect(str_eq(d7.word, "expr"));
+    expect(d7.pos == 27);
+    // A TYPE-NAME argument (`@as`'s first, `alloc`'s second) is resolved as
+    // a type, never walked as a value: an out-of-subset spelling is
+    // `type-name` at the argument.
+    var d8: SsDet = sh_detect(a, "pub fn main() void { var n: i64 = 1; print(@as(f64, n)); }");
+    expect(str_eq(d8.word, "type-name"));
+    expect(d8.pos == 47);
+}
+
+test "detector: the aggregate data surface is in-subset (stage 28)" {
+    var a: Allocator = c_allocator();
+    var d: SsDet = sh_detect(a, "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var xs: []i64 = alloc(al, i64, 2);\n    xs[0] = 7;\n    xs[1] = @as(i64, xs.len);\n    var fixed: [3]u8 = [3]u8{ 1, 2, 3 };\n    var view: []u8 = fixed[0..2];\n    print(view.len);\n    print(\"hi\");\n    free(al, xs);\n}");
+    expect(!d.found);
+}
+
+test "checker: the aggregate data surface checks clean" {
+    var a: Allocator = c_allocator();
+    var v: SsOut = sh_check(a, "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var xs: []i64 = alloc(al, i64, 2);\n    xs[0] = 7;\n    xs[1] = @as(i64, xs.len);\n    var fixed: [3]u8 = [3]u8{ 1, 2, 3 };\n    var view: []u8 = fixed[0..2];\n    print(view.len);\n    print(\"hi\");\n    free(al, xs);\n}");
+    expect(v.code == 0);
+}
+
+test "checker: aggregate diagnostics — E0220 / E0221 / E0223 / E0232 / E0242" {
+    var a: Allocator = c_allocator();
+    // Indexing a non-array, non-slice: E0220 at the INDEX expression (its
+    // span starts at the base).
+    var v1: SsOut = sh_check(a, "pub fn main() void { var n: i64 = 1; print(n[0]); }");
+    expect(v1.code == 220);
+    expect(v1.pos == 43);
+    // An array literal with the wrong element count: E0221 at the literal.
+    var v2: SsOut = sh_check(a, "pub fn main() void { var xs: [2]i64 = [2]i64{ 1 }; }");
+    expect(v2.code == 221);
+    expect(v2.pos == 38);
+    // Assigning to an element of a `const` array: E0223 at the place. (A
+    // SLICE element assigns regardless — a slice is a mutable view.)
+    var v3: SsOut = sh_check(a, "pub fn main() void { const xs: [2]i64 = [2]i64{ 1, 2 }; xs[0] = 5; }");
+    expect(v3.code == 223);
+    expect(v3.pos == 56);
+    // Slicing an array that is not an addressable place: E0232 at the
+    // slice expression (its span starts at the base literal).
+    var v4: SsOut = sh_check(a, "pub fn main() void { var v: []i64 = [2]i64{ 1, 2 }[0..1]; }");
+    expect(v4.code == 232);
+    expect(v4.pos == 36);
+    // `free` of a non-slice: E0242 at the second argument.
+    var v5: SsOut = sh_check(a, "pub fn main() void { var al: Allocator = c_allocator(); free(al, 1); }");
+    expect(v5.code == 242);
+    expect(v5.pos == 65);
+}
+
+test "checker: `.len`, `@as` and array-element types" {
+    var a: Allocator = c_allocator();
+    // `.len` is the only field an aggregate has; anything else is E0165 at
+    // the field access.
+    var v1: SsOut = sh_check(a, "pub fn main() void { var s: []u8 = \"ab\"; print(s.foo); }");
+    expect(v1.code == 165);
+    expect(v1.pos == 47);
+    // A non-numeric `@as` target is E0321 at the type argument.
+    var v2: SsOut = sh_check(a, "pub fn main() void { print(@as(bool, 1)); }");
+    expect(v2.code == 321);
+    expect(v2.pos == 31);
+    // An array element of the wrong type is E0110 at the ELEMENT.
+    var v3: SsOut = sh_check(a, "pub fn main() void { var xs: [2]bool = [2]bool{ true, 3 }; }");
+    expect(v3.code == 110);
+    expect(v3.pos == 54);
+    // A string prints; a bare array does not (E0110 at the argument).
+    var v4: SsOut = sh_check(a, "pub fn main() void { print(\"hi\"); }");
+    expect(v4.code == 0);
+    var v5: SsOut = sh_check(a, "pub fn main() void { var xs: [2]i64 = [2]i64{ 1, 2 }; print(xs); }");
+    expect(v5.code == 110);
+    expect(v5.pos == 60);
 }
 
 test "checker: a clean scalar program is OK" {

@@ -17,6 +17,7 @@ processes its own source):
 | `selfhost/lexer.ks` | token dumps, byte-for-byte | `crates/kardc/tests/selfhost_lexer.rs` |
 | `selfhost/parser.ks` + `ast.ks` | AST dumps, byte-for-byte | `crates/kardc/tests/selfhost_parser.rs` |
 | `selfhost/emit.ks` (+ `modres.ks`) | **the generated C itself**, byte-for-byte | `crates/kardc/tests/selfhost_emit.rs` |
+| `selfhost/sema.ks` | **the real `sema::check`'s first diagnostic** — code + byte position — or OK | `crates/kardc/tests/selfhost_sema.rs` |
 
 A file the emitter's subset can't handle yet is **explicitly detected** and
 verdict-pinned as a SKIP with a reason — never silently divergent. The
@@ -47,13 +48,21 @@ mirror before any user could).
   loops, `f64` (including a correctly-rounded, shortest-round-trip float
   formatter), and — as of v0.178/v0.179 — **generic functions and generic
   structs with full monomorphisation**.
-- **`lexdump.ks` / `astdump.ks` / `cdump.ks`** — the dump drivers the
-  differential harness runs, and handy tools in their own right:
+- **`sema.ks`** — the semantic checker for a growing subset (stages 27–28
+  so far): the scalar core plus the aggregate data surface — `[]T` /
+  `[N]T` / `Allocator`, strings, array literals, indexing,
+  index-assignment, slicing, `.len`, `@as` and the allocator builtins —
+  replaying sema's pass order and span choices to report the FIRST
+  diagnostic, or OK.
+- **`lexdump.ks` / `astdump.ks` / `cdump.ks` / `semadump.ks`** — the dump
+  drivers the differential harness runs, and handy tools in their own
+  right:
 
 ```console
-$ kard run selfhost/lexdump.ks -- examples/hello.ks   # one line per token
-$ kard run selfhost/astdump.ks -- examples/hello.ks   # one line per AST node
-$ kard run selfhost/cdump.ks   -- examples/hello.ks   # the mirror's C (or SKIP + reason)
+$ kard run selfhost/lexdump.ks  -- examples/hello.ks   # one line per token
+$ kard run selfhost/astdump.ks  -- examples/hello.ks   # one line per AST node
+$ kard run selfhost/cdump.ks    -- examples/hello.ks   # the mirror's C (or SKIP + reason)
+$ kard run selfhost/semadump.ks -- examples/hello.ks   # OK / DIAG <code> <pos> / SKIP
 ```
 
 ## Status
@@ -69,8 +78,15 @@ The stage history (one release per stage) is tabulated in
 [ROADMAP-RUST-ZIG.md](../ROADMAP-RUST-ZIG.md); per-stage detail is in
 [CHANGELOG.md](../CHANGELOG.md) from `[0.159.0]` on.
 
-**Remaining** for a full mirror: the sema mirror (today, sema-invalid inputs
-are pinned by diagnostic code rather than re-diagnosed in-language), the
+Since **v0.186** the [`sema` mirror](../selfhost/sema.ks) is open too: it
+replays the Rust pass order over a growing subset and reports the FIRST
+diagnostic — code *and* byte position — or OK, compared against the
+production `sema::check` itself (v0.187 adds the aggregate data surface:
+strings, slices, arrays, indexing, slicing, `@as` and the allocator
+builtins).
+
+**Remaining** for a full mirror: the rest of sema (user-defined types,
+optionals / error unions, pointers, generics, multi-file modules), the
 last emitter corners, and the driver — then the compiler compiling itself.
 
 ## Running the differential suites
@@ -79,6 +95,7 @@ last emitter corners, and the driver — then the compiler compiling itself.
 $ cargo test --release --test selfhost_lexer
 $ cargo test --release --test selfhost_parser
 $ cargo test --release --test selfhost_emit
+$ cargo test --release --test selfhost_sema
 ```
 
 If you change **either side** of a mirrored behaviour, change the other in
