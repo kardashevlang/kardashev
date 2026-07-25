@@ -1,7 +1,10 @@
-//! Self-host stage 27 (v0.186): differential test of `selfhost/sema.ks` —
-//! the sema mirror OPENS, over the SCALAR CORE of SINGLE-FILE modules (the
-//! v0.111 procedural language at every integer width; see the subset table
-//! in `selfhost/sema.ks`).
+//! Self-host stage 28 (v0.187): differential test of `selfhost/sema.ks` —
+//! the sema mirror over the SCALAR CORE **and the AGGREGATE DATA SURFACE**
+//! of SINGLE-FILE modules: stage 27's v0.111 procedural language at every
+//! integer width, plus `[]T` / `[N]T` / `Allocator` types, string and
+//! array literals, indexing, index-assignment, slicing, `.len`, `@as`
+//! casts and the allocator builtins (see the subset table in
+//! `selfhost/sema.ks`).
 //!
 //! `selfhost/semadump.ks` is compiled ONCE (full pipeline + `-O0` cc) and
 //! executed on every corpus file; its single-line stdout must be
@@ -10,12 +13,12 @@
 //! - **`ERROR <code> <pos>`** — fails to lex/parse/resolve (the cdump code
 //!   mapping: 1/2 = E0001/E0002, 200/201 = E0200/E0201, 291–294
 //!   structural; concatenated coordinates).
-//! - **`SKIP <word> <pos>`** — parses but is outside the stage-27 SEMA
+//! - **`SKIP <word> <pos>`** — parses but is outside the stage-28 SEMA
 //!   subset, `<word>`/`<pos>` naming the FIRST out-of-subset construct in
 //!   a fixed depth-first walk ([`ss_detect`], mirrored word-for-word by
 //!   `selfhost/sema.ks`). `import` covers EVERY multi-file/std module —
-//!   stage 27 is single-file (sema over a flattened module is a later
-//!   stage) — so the flatten mirror stays modres.ks's proven v0.167
+//!   stage 28 is still single-file (sema over a flattened module is a
+//!   later stage) — so the flatten mirror stays modres.ks's proven v0.167
 //!   territory.
 //! - **`OK`** — in the subset and the REAL `sema::check` accepts it.
 //! - **`DIAG <code> <pos>`** — in the subset and the REAL `sema::check`
@@ -37,14 +40,14 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use kardc::ast::{Expr, Func, Item, Module, Stmt, TypeExpr};
+use kardc::ast::{ArraySize, Expr, Func, Item, Module, Stmt, TypeExpr};
 use kardc::backend::{BuildOptions, OptLevel};
 use kardc::emit_c::EmitMode;
 
 /// Floors on the compared-verdict counts: catch a detector regression that
 /// silently reclassifies what used to be OK/DIAG-compared.
-const MIN_OK_COMPARED: usize = 73;
-const MIN_DIAG_COMPARED: usize = 30;
+const MIN_OK_COMPARED: usize = 124;
+const MIN_DIAG_COMPARED: usize = 46;
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
@@ -231,28 +234,40 @@ fn mirror_resolve(root: &Path) -> Resolved {
     Resolved::Flat(r.out)
 }
 
-// ---- the stage-27 subset detector (the `ss_detect` twin) ---------------------
+// ---- the stage-28 subset detector (the `ss_detect` twin) ---------------------
 
 type Hit = (&'static str, usize);
 
-/// The stage-27 scalar set — `sy_from_name` (NO f64; floats join a later
-/// sema stage).
+/// The stage-28 base set — `sy_from_name` (NO f64; floats join a later
+/// sema stage). `Allocator` joined in v0.187 with the allocator builtins.
 fn sema_scalar(name: &str) -> bool {
     matches!(
         name,
-        "i32" | "i64" | "bool" | "void" | "u8" | "usize" | "i8" | "i16" | "u16" | "u32" | "u64"
+        "i32"
+            | "i64"
+            | "bool"
+            | "void"
+            | "u8"
+            | "usize"
+            | "i8"
+            | "i16"
+            | "u16"
+            | "u32"
+            | "u64"
+            | "Allocator"
     )
 }
 
-/// A type reference: bare scalar spellings only. Any composite FORM is
-/// `type-form`; any other spelling — `f64`, `type`, a named type, `Self`
-/// (written or the desugared `@This()`) — is `type-name`.
+/// A type reference: a bare base spelling, or `[]T` / `[N]T` over one
+/// (v0.187). Any other composite FORM — `?T` `!T` `*T`, a comptime-sized
+/// `[n]T`, `Set!T`, `Name(…)` — is `type-form`; any other base spelling —
+/// `f64`, `type`, a named type, `Self` (written or the desugared
+/// `@This()`) — is `type-name`.
 fn sd_type(t: &TypeExpr) -> Option<Hit> {
     if t.optional
         || t.error_union
         || t.pointer
-        || t.slice
-        || t.array_len.is_some()
+        || matches!(t.array_len, Some(ArraySize::Param(_)))
         || t.error_set.is_some()
         || t.ctor_args.is_some()
     {
@@ -264,20 +279,82 @@ fn sd_type(t: &TypeExpr) -> Option<Hit> {
     None
 }
 
+/// A type-NAME ARGUMENT — `@as`'s first argument and `alloc`'s second
+/// (`resolve_type_arg`). Sema resolves these as TYPES and never checks them
+/// as values, so the walk must not descend into one as an expression. In
+/// subset only as a bare identifier naming a stage-28 type.
+fn sd_targ(e: &Expr) -> Option<Hit> {
+    match e {
+        Expr::Ident { name, .. } if sema_scalar(name) => None,
+        other => Some(("type-name", other.span().start)),
+    }
+}
+
 fn sd_expr(e: &Expr) -> Option<Hit> {
     match e {
-        Expr::Int { .. } | Expr::Bool { .. } | Expr::Ident { .. } => None,
+        // A string literal (v0.187) is a `[]u8` value with no children.
+        Expr::Int { .. } | Expr::Bool { .. } | Expr::Ident { .. } | Expr::StrLit { .. } => None,
         Expr::Unary { expr, .. } | Expr::Comptime { expr, .. } => sd_expr(expr),
+        // A FIELD access carries its field as a name, so only the base
+        // walks; the checker has the verdict (only `.len` resolves).
+        Expr::Field { base, .. } => sd_expr(base),
         Expr::Binary { lhs, rhs, .. } => sd_expr(lhs).or_else(|| sd_expr(rhs)),
-        Expr::Call { callee, args, span } => {
-            // The allocator builtins pull `Allocator`/slice types into
-            // sema — out of the scalar stage.
-            if matches!(callee.as_str(), "c_allocator" | "alloc" | "free") {
-                return Some(("call", span.start));
-            }
-            args.iter().find_map(sd_expr)
+        // Indexing checks its BASE before its index.
+        Expr::Index { base, index, .. } => sd_expr(base).or_else(|| sd_expr(index)),
+        Expr::SliceExpr { base, lo, hi, .. } => sd_expr(base)
+            .or_else(|| sd_expr(lo))
+            .or_else(|| sd_expr(hi)),
+        Expr::ArrayLit { elem, elems, .. } => {
+            sd_type(elem).or_else(|| elems.iter().find_map(sd_expr))
         }
+        // `@as(T, e)` is the one `@`-builtin in the stage-28 subset. With
+        // the wrong argument count sema reports E0320 and checks NOTHING
+        // further, so neither does the walk.
+        Expr::Builtin { name, args, span } => {
+            if name != "as" {
+                return Some(("expr", span.start));
+            }
+            if args.len() != 2 {
+                return None;
+            }
+            sd_targ(&args[0]).or_else(|| sd_expr(&args[1]))
+        }
+        Expr::Call { callee, args, .. } => sd_call(callee, args),
         other => Some(("expr", other.span().start)),
+    }
+}
+
+/// A call. The allocator builtins (`c_allocator` / `alloc` / `free`, SPEC
+/// §16) joined the subset in stage 28. Only `alloc` needs a bespoke walk:
+/// its second argument is a TYPE slot, and sema checks the allocator and
+/// the count BEFORE resolving it — and, when the argument count is wrong,
+/// never resolves it at all (the recovery path value-checks the first
+/// argument and everything from the third on, deliberately skipping the
+/// slot that would hold a type name).
+fn sd_call(callee: &str, args: &[Expr]) -> Option<Hit> {
+    if callee != "alloc" {
+        return args.iter().find_map(sd_expr);
+    }
+    if args.len() != 3 {
+        return args
+            .first()
+            .and_then(sd_expr)
+            .or_else(|| args.iter().skip(2).find_map(sd_expr));
+    }
+    sd_expr(&args[0])
+        .or_else(|| sd_expr(&args[2]))
+        .or_else(|| sd_targ(&args[1]))
+}
+
+/// An index-assignment PLACE (`resolve_place`'s `Index` arm, which recurses
+/// through `resolve_index_base`): an `[i]` chain rooted in a NAME. Sema
+/// checks the OUTERMOST index expression first and descends, resolving the
+/// root binding last. A field / deref / call root needs a later stage.
+fn sd_place(e: &Expr) -> Option<Hit> {
+    match e {
+        Expr::Ident { .. } => None,
+        Expr::Index { base, index, .. } => sd_expr(index).or_else(|| sd_place(base)),
+        other => Some(("place", other.span().start)),
     }
 }
 
@@ -329,14 +406,23 @@ fn sd_stmt(s: &Stmt) -> Option<Hit> {
         }
         Stmt::Defer { stmt, .. } => sd_stmt(stmt),
         Stmt::Block(b) => sd_block(b),
-        Stmt::FieldAssign { .. } | Stmt::For { .. } | Stmt::Switch { .. } | Stmt::ErrDefer { .. } => {
+        // Index-assignment `a[i] = v` (SPEC §14.2, §15.2) joined the subset
+        // in stage 28; a FIELD or DEREF place needs structs / pointers, so
+        // it stays an out-of-subset statement FORM.
+        Stmt::FieldAssign { place, value, span, .. } => {
+            if !matches!(place, Expr::Index { .. }) {
+                return Some(("stmt", span.start));
+            }
+            sd_place(place).or_else(|| sd_expr(value))
+        }
+        Stmt::For { .. } | Stmt::Switch { .. } | Stmt::ErrDefer { .. } => {
             Some(("stmt", s.span().start))
         }
         Stmt::Expr(e) => sd_expr(e),
     }
 }
 
-/// The flat walk: stage 27 is SINGLE-FILE, so an IMPORT PRE-PASS runs
+/// The flat walk: stage 28 is still SINGLE-FILE, so an IMPORT PRE-PASS runs
 /// first — the first `@import` item across the flattened files (append
 /// order: sub-files precede their importer; the selfhost flattener erases
 /// these items but records exactly this position, `MrOut.first_import`) —
@@ -699,14 +785,225 @@ fn selfhost_sema_differential_targeted_inputs() {
             "diag_block_scope_death",
             "pub fn main() void {\n    {\n        var t: i64 = 5;\n        print(t);\n    }\n    print(t);\n}\n",
         ),
+        // -- the stage-28 aggregate surface: OK programs ------------------------
+        (
+            "ok_aggregate_surface",
+            "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var xs: []i64 = alloc(al, i64, 4);\n    xs[0] = 7;\n    xs[1] = @as(i64, xs.len);\n    var fixed: [3]u8 = [3]u8{ 1, 2, 3 };\n    var view: []u8 = fixed[0..2];\n    var s: []u8 = \"hello\";\n    print(s[1]);\n    print(view.len + fixed.len);\n    print(s[1..3]);\n    free(al, xs);\n}\n",
+        ),
+        (
+            "ok_slice_element_assigns_through_const_binding",
+            "fn fill(s: []i64) void {\n    s[0] = 1;\n    s[1] += 2;\n}\npub fn main() void {\n    var al: Allocator = c_allocator();\n    const xs: []i64 = alloc(al, i64, 2);\n    xs[0] = 9;\n    fill(xs);\n    print(xs[0]);\n    free(al, xs);\n}\n",
+        ),
+        (
+            "ok_array_of_arrays_is_inexpressible_but_nested_index_is_not",
+            "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var xs: []u8 = alloc(al, u8, 3);\n    xs[0] = 1;\n    var n: usize = xs.len;\n    var t: []u8 = xs[0..n];\n    t[2] = 3;\n    print(t.len);\n    free(al, xs);\n}\n",
+        ),
+        (
+            "ok_string_and_array_params",
+            "fn first(s: []u8) u8 { return s[0]; }\nfn total(a: [2]i64) i64 { return a[0] + a[1]; }\npub fn main() void {\n    print(first(\"kx\"));\n    print(total([2]i64{ 4, 5 }));\n}\n",
+        ),
+        // -- the stage-28 aggregate surface: diagnostics ------------------------
+        (
+            "diag_index_non_aggregate_e0220",
+            "pub fn main() void {\n    var n: i64 = 1;\n    print(n[0]);\n}\n",
+        ),
+        (
+            "diag_index_not_integer_e0110",
+            "pub fn main() void {\n    var s: []u8 = \"ab\";\n    print(s[true]);\n}\n",
+        ),
+        (
+            "diag_array_literal_arity_e0221",
+            "pub fn main() void {\n    var xs: [2]i64 = [2]i64{ 1 };\n    print(xs[0]);\n}\n",
+        ),
+        (
+            "diag_array_element_type_e0110",
+            "pub fn main() void {\n    var xs: [2]bool = [2]bool{ true, 3 };\n    print(0);\n}\n",
+        ),
+        (
+            "diag_const_array_element_assign_e0223",
+            "pub fn main() void {\n    const xs: [2]i64 = [2]i64{ 1, 2 };\n    xs[0] = 5;\n}\n",
+        ),
+        (
+            "diag_index_assign_non_array_e0223",
+            "pub fn main() void {\n    var n: i64 = 1;\n    n[0] = 5;\n}\n",
+        ),
+        (
+            "diag_index_assign_value_type_at_value",
+            "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var xs: []i64 = alloc(al, i64, 1);\n    xs[0] = true;\n}\n",
+        ),
+        (
+            "diag_compound_index_assign_at_place",
+            "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var xs: []u8 = alloc(al, u8, 1);\n    var big: i64 = 2;\n    xs[0] += big;\n}\n",
+        ),
+        (
+            "diag_slice_non_place_array_e0232",
+            "pub fn main() void {\n    var v: []i64 = [2]i64{ 1, 2 }[0..1];\n    print(v.len);\n}\n",
+        ),
+        (
+            "diag_slice_non_aggregate_e0232",
+            "pub fn main() void {\n    var n: i64 = 1;\n    print(n[0..1].len);\n}\n",
+        ),
+        (
+            "diag_slice_bound_not_integer_e0110",
+            "pub fn main() void {\n    var s: []u8 = \"abc\";\n    print(s[0..true].len);\n}\n",
+        ),
+        (
+            "diag_free_non_slice_e0242",
+            "pub fn main() void {\n    var al: Allocator = c_allocator();\n    free(al, 1);\n}\n",
+        ),
+        (
+            "diag_free_bad_allocator_e0110",
+            "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var xs: []i64 = alloc(al, i64, 1);\n    free(7, xs);\n}\n",
+        ),
+        (
+            "diag_alloc_arity_at_call",
+            "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var xs: []i64 = alloc(al, i64);\n}\n",
+        ),
+        (
+            "diag_alloc_count_not_integer",
+            "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var xs: []i64 = alloc(al, i64, true);\n}\n",
+        ),
+        (
+            "diag_c_allocator_takes_no_arguments",
+            "pub fn main() void {\n    var al: Allocator = c_allocator(1);\n}\n",
+        ),
+        (
+            "diag_field_of_non_struct_e0165",
+            "pub fn main() void {\n    var s: []u8 = \"ab\";\n    print(s.foo);\n}\n",
+        ),
+        (
+            "diag_len_of_scalar_e0165",
+            "pub fn main() void {\n    var n: i64 = 1;\n    print(n.len);\n}\n",
+        ),
+        (
+            "diag_as_target_not_numeric_e0321",
+            "pub fn main() void { print(@as(bool, 1)); }\n",
+        ),
+        (
+            "diag_as_value_not_numeric_e0321",
+            "pub fn main() void {\n    var s: []u8 = \"ab\";\n    print(@as(i64, s));\n}\n",
+        ),
+        (
+            "diag_as_arity_e0320",
+            "pub fn main() void { print(@as(i64)); }\n",
+        ),
+        (
+            "diag_print_array_e0110",
+            "pub fn main() void {\n    var xs: [2]i64 = [2]i64{ 1, 2 };\n    print(xs);\n}\n",
+        ),
+        (
+            "diag_slice_comparison_e0110",
+            "pub fn main() void {\n    var s: []u8 = \"a\";\n    var t: []u8 = \"b\";\n    if (s == t) { print(1); }\n}\n",
+        ),
+        (
+            "diag_allocator_comparison_e0110",
+            "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var bl: Allocator = c_allocator();\n    if (al == bl) { print(1); }\n}\n",
+        ),
+        (
+            "diag_slice_arithmetic_operand_e0110",
+            "pub fn main() void {\n    var s: []u8 = \"a\";\n    print(s + 1);\n}\n",
+        ),
+        (
+            "diag_string_initializer_type_mismatch",
+            "pub fn main() void {\n    var n: i64 = \"hi\";\n    print(n);\n}\n",
+        ),
+        (
+            "diag_slice_of_wrong_element_at_value",
+            "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var xs: []i64 = alloc(al, u8, 2);\n    free(al, xs);\n}\n",
+        ),
+        (
+            "diag_array_length_mismatch_is_a_type_mismatch",
+            "pub fn main() void {\n    var xs: [3]i64 = [2]i64{ 1, 2 };\n    print(0);\n}\n",
+        ),
+        (
+            "diag_const_string_is_not_constant_e0130",
+            "const S = \"hi\";\npub fn main() void { print(0); }\n",
+        ),
+        (
+            "diag_const_array_literal_e0130",
+            "const XS = [2]i64{ 1, 2 };\npub fn main() void { print(0); }\n",
+        ),
+        (
+            "diag_return_slice_type_mismatch",
+            "fn f() []u8 { return 1; }\npub fn main() void { print(f().len); }\n",
+        ),
+        // -- aggregate edges the corpus under-exercises -------------------------
+        (
+            "ok_zero_length_array_literal",
+            "pub fn main() void {\n    var xs: [0]i64 = [0]i64{};\n    print(xs.len);\n}\n",
+        ),
+        (
+            "ok_index_and_slice_literals_directly",
+            "pub fn main() void {\n    print(\"abc\"[1]);\n    print(\"abc\"[0..2].len);\n    print([2]i64{ 4, 5 }[0]);\n    print([2]i64{ 4, 5 }.len);\n}\n",
+        ),
+        (
+            "diag_alloc_negative_count_is_unsigned_neg",
+            "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var xs: []i64 = alloc(al, i64, 0 - 1);\n}\n",
+        ),
+        (
+            "diag_len_is_usize_not_i64",
+            "pub fn main() void {\n    var s: []u8 = \"ab\";\n    var n: i64 = s.len;\n}\n",
+        ),
+        (
+            "diag_index_as_condition_not_bool",
+            "pub fn main() void {\n    var s: []u8 = \"ab\";\n    while (s[0]) { print(1); }\n}\n",
+        ),
+        (
+            "diag_flexible_lhs_slice_rhs_reports_rhs",
+            "pub fn main() void {\n    var s: []u8 = \"ab\";\n    print(1 + s);\n}\n",
+        ),
+        (
+            "diag_nested_index_assign_non_aggregate_element",
+            "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var xs: []i64 = alloc(al, i64, 2);\n    xs[0][1] = 3;\n}\n",
+        ),
+        (
+            "diag_field_assign_to_len_is_a_place_form",
+            "pub fn main() void {\n    var s: []u8 = \"ab\";\n    s.len = 3;\n}\n",
+        ),
+        (
+            "skip_out_of_subset_index_expression_in_a_place",
+            "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var xs: []i64 = alloc(al, i64, 2);\n    xs[@sizeOf(i64)] = 1;\n}\n",
+        ),
+        (
+            "skip_non_identifier_as_target",
+            "pub fn main() void { print(@as(1 + 1, 2)); }\n",
+        ),
+        (
+            "skip_float_value_of_as",
+            "pub fn main() void { print(@as(i64, 1.5)); }\n",
+        ),
         // -- SKIP verdict positions ---------------------------------------------
         (
             "skip_float_literal_expr",
             "pub fn main() void {\n    var x: f64 = 1.5;\n    print(x);\n}\n",
         ),
         (
-            "skip_string_expr",
-            "pub fn main() void { print(\"hi\"); }\n",
+            "skip_as_float_target_is_a_type_name",
+            "pub fn main() void {\n    var n: i64 = 1;\n    print(@as(f64, n));\n}\n",
+        ),
+        (
+            "skip_alloc_float_element_is_a_type_name",
+            "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var xs: []f64 = alloc(al, f64, 2);\n}\n",
+        ),
+        (
+            "skip_alloc_unknown_element_is_a_type_name",
+            "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var xs: []i64 = alloc(al, Nope, 2);\n}\n",
+        ),
+        (
+            "skip_other_builtin_is_an_expr",
+            "pub fn main() void { print(@sizeOf(i64)); }\n",
+        ),
+        (
+            "skip_field_place_root",
+            "pub fn main() void {\n    var s: []u8 = \"ab\";\n    s.x[0] = 1;\n}\n",
+        ),
+        (
+            "skip_optional_type_form",
+            "pub fn main() void {\n    var s: ?i64 = 5;\n}\n",
+        ),
+        (
+            "skip_comptime_sized_array_param",
+            "fn z(comptime n: usize) [n]i64 { return [n]i64{ 0 }; }\npub fn main() void { print(0); }\n",
         ),
         (
             "skip_struct_item",

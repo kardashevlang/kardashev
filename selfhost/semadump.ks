@@ -1,4 +1,4 @@
-// semadump.ks — driver for the self-hosted stage-27 sema mirror (v0.186).
+// semadump.ks — driver for the self-hosted stage-28 sema mirror (v0.187).
 //
 //   kard run selfhost/semadump.ks -- <file.ks> [stdpath]
 //
@@ -11,10 +11,10 @@
 //                        291–294 structural; pos in concatenated
 //                        coordinates);
 //
-//   SKIP <word> <pos>    the module parses but is outside the stage-27
+//   SKIP <word> <pos>    the module parses but is outside the stage-28
 //                        SEMA subset (`ss_detect`'s fixed walk — see
 //                        selfhost/sema.ks; `import` covers every
-//                        multi-file/std module: stage 27 is single-file);
+//                        multi-file/std module: stage 28 is single-file);
 //
 //   OK                   the module is in the subset and the checker
 //                        finds no diagnostic;
@@ -69,7 +69,7 @@ pub fn main() i32 {
     var a: Allocator = c_allocator();
     var path: []u8 = @arg(a, 1);
     // The bundled std's source path (the cdump convention, v0.182): a std
-    // import RESOLVES with it — and then stage 27's `import` skip fires
+    // import RESOLVES with it — and then the `import` skip fires
     // (multi-file modules are out of the sema subset), keeping the
     // resolver behaviour identical across the dump drivers.
     var stdp: []u8 = @arg(a, 2);

@@ -18,6 +18,59 @@ in `Cargo.toml` and `crates/kardc/src/lib.rs` (`VERSION`, reported by
 pre-tag roadmap history (Phases 0–56), each of which shipped fully green (6 unit
 suites + the smoke aggregate, JIT **and** AOT).
 
+## [0.187.0] — Self-hosting stage 28: sema over strings, slices & arrays
+
+The sema mirror grows the **aggregate data surface** — the same ground the
+emitter covered in its own stages 4–7. Stage 27 checked the scalar core of
+single-file modules; stage 28 adds `[]T` / `[N]T` / `Allocator` types,
+string literals, array literals, indexing, index-assignment, slicing,
+`.len`, `@as` casts and the allocator builtins, still reporting the FIRST
+diagnostic — code AND byte position — or OK, against the REAL `sema::check`
+over the whole repo corpus.
+
+- **`selfhost/sema.ks`** (1,215 → 1,755 lines): types stop being flat
+  scalar codes and become **bands** over them, exactly like the emitter's
+  `ET_*` families — `SY_SLICE_BASE + <elem>` for `[]T` and
+  `SY_ARR_BASE + <index>` into an interned `(elem, len)` table (the
+  `array_info` mirror) for `[N]T`, so structural equality is code
+  equality. Because `parse_type` makes `*T` / `[]T` / `[N]T` mutually
+  exclusive over a plain base NAME, an element is always a scalar
+  (`[][]u8` is inexpressible, §15.2) and the bands never nest — the table's
+  capacity is the node count, an exact upper bound.
+- **New checker rules**, each at sema's own span choice: E0220 (indexing a
+  non-aggregate, at the index expression), E0221 (array-literal arity, at
+  the literal), E0223 (index-assignment: an array element assigns only
+  through a `var` root — a SLICE element always assigns, a slice being a
+  mutable view), E0232 (slicing a non-place array — the slice borrows its
+  storage), E0242 (`free` of a non-slice), E0165 (`.len` is the only field
+  an aggregate has), E0320/E0321 (`@as` arity, and a non-numeric target or
+  value), plus `print` accepting a `[]u8` string and the `check_binary`
+  rules that refuse to compare `Allocator` and aggregate operands.
+- **The detector** learns two positions sema treats specially. A **type-NAME
+  argument** (`@as`'s first, `alloc`'s second) is resolved as a TYPE and
+  never checked as a value, so the walk must not descend into it as an
+  expression; and `alloc` checks its allocator and count BEFORE its type
+  slot — and, at the wrong arity, never resolves that slot at all. Both
+  sides transcribe that order. An index-assignment PLACE is admitted only
+  as an `[i]` chain rooted in a NAME (a field/deref root is the new `place`
+  verdict word).
+- **Differential** (`selfhost_sema.rs`): **129 OK-agreed + 51 DIAG-agreed**
+  (555 SKIP-agreed, 36 ERROR-agreed) across the 771-file corpus — 67 files
+  more than stage 27 compared (78/35 → 129/51) — floors 124/46; **86
+  targeted cases** (53 new: the aggregate diagnostics and their spans, the
+  `alloc`/`@as` argument orders and recovery paths, slice-vs-array
+  assignability, const-eval of a string/array literal, and the new SKIP
+  positions) — all byte-identical on the first full run. In-language
+  suite: `tests/selfhost/sema_suite.ks`, 11 → 14 blocks.
+- The grown mirror still compiles byte-identically through the SELF-HOSTED
+  emitter — the emit differential is unmoved at 512/554 (Program/Test),
+  floors 507/549.
+
+Remaining for the sema arc (deferrals, not stubs): structs/enums/unions,
+optionals, error unions, pointers, multi-file/flattened modules, f64,
+generics/switch/for/captures/labels — stage by stage, exactly as the
+emitter grew.
+
 ## [0.186.0] — Self-hosting stage 27: the sema mirror OPENS
 
 The remaining-work list's headline item begins: `selfhost/sema.ks` is a

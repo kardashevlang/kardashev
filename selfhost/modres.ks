@@ -99,7 +99,7 @@ pub const Mr = struct {
     std_len: usize,
     // The FIRST erased `@import` item's concatenated position in flat
     // append order, or -1 when the flattened module had none (v0.186):
-    // the stage-27 sema differential is single-file, so its drivers
+    // the sema differential is single-file (stage 28), so its drivers
     // report `SKIP import <pos>` for any multi-file module — this is
     // that position, recorded as pass 2 skips the item.
     first_import: i64,
