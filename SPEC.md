@@ -1499,16 +1499,23 @@ outer: while (a) {
 ### 40.1 Semantics (`sema`)
 A labeled `break`/`continue` must name an **enclosing loop's label** (else an
 error); an unlabeled one still requires being inside a loop. Track the stack of
-enclosing loop labels alongside the existing loop-depth check.
+enclosing loop labels alongside the existing loop-depth check. A label may be **reused** — by a sibling loop or by a nested one, which then SHADOWS it — and a labeled jump resolves to the INNERMOST enclosing loop carrying that spelling (v0.190).
 
 ### 40.2 Backend (`emit_c`)
-A labeled loop emits a trailing C break-label `__kd_brk_<label>:;` after it and a
-continue-label `__kd_cont_<label>:;` at its continue point. `break :L` flushes
-`defer`s out to **and including** loop `L`'s scope, then `goto __kd_brk_L;`;
-`continue :L` flushes to loop `L`, runs `L`'s continue-clause, then `goto
-__kd_cont_L;`. Unlabeled `break`/`continue` are unchanged (innermost loop). The
-emitter's loop-body `Scope` records the loop's label so the flush walks to the
-right scope.
+A labeled loop emits a trailing C break-label `__kd_brk_<label>_<id>:;` after it
+and a continue-label `__kd_cont_<label>_<id>:;` at its continue point. `break :L`
+flushes `defer`s out to **and including** loop `L`'s scope, then
+`goto __kd_brk_L_<id>;`; `continue :L` flushes to loop `L`, runs `L`'s
+continue-clause, then `goto __kd_cont_L_<id>;`. Unlabeled `break`/`continue` are
+unchanged (innermost loop). The emitter's loop-body `Scope` records the loop's
+label so the flush walks to the right scope.
+
+`<id>` (v0.190) is a per-loop disambiguator drawn from a monotonic counter
+bumped once per **labeled** loop in emission order. It is required, not
+cosmetic: labels are function-scoped and may **shadow** (§40.1), so two loops in
+one function may spell the same label. Mangling from the source spelling alone
+made such a pair collide on a single C label, and the C compiler — not
+kardashev — reported it, which is never an acceptable observable.
 
 ## 41. stdin / file I/O (v0.148)
 

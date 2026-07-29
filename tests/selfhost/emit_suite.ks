@@ -1253,16 +1253,16 @@ test "labeled loops: goto lowering, targeted flushes, clause rule (v0.176)" {
     // `continue :b` flushes the loop's defers THEN gotos its cont-label;
     // the label precedes the index increment, which runs for the
     // fall-through path too (clause-after-label ordering).
-    expect(eh_find(c, "            if ((kd_y == 1)) {\n                kd_print((long long)(9));\n                goto __kd_cont_b;\n            }\n"));
-    expect(eh_find(c, "            __kd_cont_b:;\n            __kd_fi0 += 1;\n"));
+    expect(eh_find(c, "            if ((kd_y == 1)) {\n                kd_print((long long)(9));\n                goto __kd_cont_b_0;\n            }\n"));
+    expect(eh_find(c, "            __kd_cont_b_0:;\n            __kd_fi0 += 1;\n"));
     // The for's break-label sits past the outer block close; the while's
     // past its own close. `break :outer` from the inner while gotos it.
-    expect(eh_find(c, "    }\n    __kd_brk_b:;\n"));
-    expect(eh_find(c, "                goto __kd_brk_outer;\n"));
-    expect(eh_find(c, "    __kd_brk_outer:;\n"));
+    expect(eh_find(c, "    }\n    __kd_brk_b_0:;\n"));
+    expect(eh_find(c, "                goto __kd_brk_outer_1;\n"));
+    expect(eh_find(c, "    __kd_brk_outer_1:;\n"));
     // The labeled while carries its cont-label before the re-test even
     // with no continue-clause written.
-    expect(eh_find(c, "        __kd_cont_outer:;\n    }\n"));
+    expect(eh_find(c, "        __kd_cont_outer_1:;\n    }\n"));
 }
 
 test "f64: shortest-roundtrip literals, print route, casts (v0.177)" {

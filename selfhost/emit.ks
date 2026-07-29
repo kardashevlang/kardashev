@@ -2274,6 +2274,11 @@ pub const EmScope = struct {
     // The loop's label span (v0.176, `Scope::loop_label`); llen 0 = none.
     loff: usize,
     llen: usize,
+    // The per-loop disambiguator that makes this labeled loop's C labels
+    // unique (v0.190, `Scope::loop_label_id`). Labels are function-scoped
+    // and may SHADOW, so two loops in one function may spell the same one;
+    // mangling from the raw spelling made them collide on a single C label.
+    lblid: i64,
     dstart: i64,
     vstart: i64,
 };
@@ -2428,6 +2433,11 @@ pub const Em = struct {
     pt_count: usize,
     // The pending loop label for the next pushed scope (v0.176).
     pend_loff: usize,
+    // The id to attach to the NEXT pushed loop scope, and the monotonic
+    // sequence it comes from (v0.190). Bumped only for a LABELED loop, in
+    // emission order, so the Rust emitter's sequence is reproduced exactly.
+    pend_lblid: i64,
+    label_seq: i64,
     pend_llen: usize,
     // The GLOBAL error-name table (`error_names` mirror): 1-based codes
     // in first-intern order — error-set members (pass 0), then `error.X`
@@ -2598,6 +2608,8 @@ pub const Em = struct {
             .pt_local = alloc(a, bool, 4),
             .pt_count = 0,
             .pend_loff = 0,
+            .pend_lblid = 0,
+            .label_seq = 0,
             .pend_llen = 0,
             .er_off = alloc(a, i64, 8),
             .er_len = alloc(a, i64, 8),
@@ -4578,9 +4590,15 @@ pub const Em = struct {
     /// The label to attach to the NEXT pushed loop scope (set by the
     /// labeled-`while` arm just before `emit_block`, consumed by
     /// `push_scope`; `emit_for` sets its scope's label directly).
-    fn set_pending_label(self: *Self, off: usize, len: usize) void {
+    /// Also allocates this labeled loop's disambiguator (v0.190) and
+    /// returns it, so the caller can spell the break-label after the
+    /// scope has been popped.
+    fn set_pending_label(self: *Self, off: usize, len: usize) i64 {
         self.pend_loff = off;
         self.pend_llen = len;
+        self.pend_lblid = self.label_seq;
+        self.label_seq += 1;
+        return self.pend_lblid;
     }
 
     fn push_scope(self: *Self, a: Allocator, is_loop: bool, cont: i32, raw_fi: i64) void {
@@ -4597,11 +4615,13 @@ pub const Em = struct {
             .raw_fi = raw_fi,
             .loff = self.pend_loff,
             .llen = self.pend_llen,
+            .lblid = self.pend_lblid,
             .dstart = @as(i64, self.df_len),
             .vstart = @as(i64, self.vt_len),
         };
         self.pend_loff = 0;
         self.pend_llen = 0;
+        self.pend_lblid = 0;
         self.sc_len += 1;
     }
 
@@ -7425,8 +7445,9 @@ pub const Em = struct {
         self.line(a, s3);
         // The loop-body scope: no AST continue-clause, the raw index
         // increment instead; the element/index binding types recorded.
+        var forlid: i64 = 0;
         if ((self.nodes[u].flags & F_LABEL) != 0) {
-            self.set_pending_label(self.nodes[u].zoff, self.nodes[u].zlen);
+            forlid = self.set_pending_label(self.nodes[u].zoff, self.nodes[u].zlen);
         }
         self.push_scope(a, true, 0 - 1, nctr);
         self.push_vt(a, self.nodes[u].xoff, self.nodes[u].xlen, elem_ty);
@@ -7481,6 +7502,8 @@ pub const Em = struct {
             var sbfl: StrBuilder = StrBuilder.init(a);
             sbfl.append(a, "__kd_cont_");
             sbfl.append(a, self.src[self.nodes[u].zoff .. self.nodes[u].zoff + self.nodes[u].zlen]);
+            sbfl.append_byte(a, 95);
+            sbfl.append_i64(a, forlid);
             sbfl.append(a, ":;");
             var sfl: []u8 = sbfl.build(a);
             sbfl.deinit(a);
@@ -7500,6 +7523,8 @@ pub const Em = struct {
             var sbfb: StrBuilder = StrBuilder.init(a);
             sbfb.append(a, "__kd_brk_");
             sbfb.append(a, self.src[self.nodes[u].zoff .. self.nodes[u].zoff + self.nodes[u].zlen]);
+            sbfb.append_byte(a, 95);
+            sbfb.append_i64(a, forlid);
             sbfb.append(a, ":;");
             var sfb: []u8 = sbfb.build(a);
             sbfb.deinit(a);
@@ -7624,8 +7649,9 @@ pub const Em = struct {
             var s: []u8 = sb.build(a);
             sb.deinit(a);
             self.line(a, s);
+            var whlid: i64 = 0;
             if ((self.nodes[u].flags & F_LABEL) != 0) {
-                self.set_pending_label(self.nodes[u].xoff, self.nodes[u].xlen);
+                whlid = self.set_pending_label(self.nodes[u].xoff, self.nodes[u].xlen);
             }
             var d: bool = self.emit_block(a, self.nodes[u].c, true, self.nodes[u].b);
             if (d) { }
@@ -7636,6 +7662,8 @@ pub const Em = struct {
                 var sbb: StrBuilder = StrBuilder.init(a);
                 sbb.append(a, "__kd_brk_");
                 sbb.append(a, self.xname(n));
+                sbb.append_byte(a, 95);
+                sbb.append_i64(a, whlid);
                 sbb.append(a, ":;");
                 var sb2: []u8 = sbb.build(a);
                 sbb.deinit(a);
@@ -7652,10 +7680,13 @@ pub const Em = struct {
                 // `break :L` (v0.176): flush out to and including L's
                 // scope, then `goto` its break-label past the loop close.
                 var bl: i64 = self.flush_to_labeled_loop(a, self.xname(n));
-                if (bl >= 0) { }
+                var blid: i64 = 0;
+                if (bl >= 0) { blid = self.scopes[@as(usize, bl)].lblid; }
                 var sbg: StrBuilder = StrBuilder.init(a);
                 sbg.append(a, "goto __kd_brk_");
                 sbg.append(a, self.xname(n));
+                sbg.append_byte(a, 95);
+                sbg.append_i64(a, blid);
                 sbg.append(a, ";");
                 var sg: []u8 = sbg.build(a);
                 sbg.deinit(a);
@@ -7673,10 +7704,13 @@ pub const Em = struct {
                 // `goto` its continue-label — the TARGET runs L's clause,
                 // so it is not emitted here.
                 var cl: i64 = self.flush_to_labeled_loop(a, self.xname(n));
-                if (cl >= 0) { }
+                var clid: i64 = 0;
+                if (cl >= 0) { clid = self.scopes[@as(usize, cl)].lblid; }
                 var sbg2: StrBuilder = StrBuilder.init(a);
                 sbg2.append(a, "goto __kd_cont_");
                 sbg2.append(a, self.xname(n));
+                sbg2.append_byte(a, 95);
+                sbg2.append_i64(a, clid);
                 sbg2.append(a, ";");
                 var sg2: []u8 = sbg2.build(a);
                 sbg2.deinit(a);
@@ -7788,6 +7822,8 @@ pub const Em = struct {
                 var sbl: StrBuilder = StrBuilder.init(a);
                 sbl.append(a, "__kd_cont_");
                 sbl.append(a, self.src[self.scopes[top].loff .. self.scopes[top].loff + self.scopes[top].llen]);
+                sbl.append_byte(a, 95);
+                sbl.append_i64(a, self.scopes[top].lblid);
                 sbl.append(a, ":;");
                 var sl: []u8 = sbl.build(a);
                 sbl.deinit(a);
