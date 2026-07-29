@@ -18,6 +18,43 @@ in `Cargo.toml` and `crates/kardc/src/lib.rs` (`VERSION`, reported by
 pre-tag roadmap history (Phases 0–56), each of which shipped fully green (6 unit
 suites + the smoke aggregate, JIT **and** AOT).
 
+## [0.190.0] — Labeled loops: a shadowed label no longer breaks the C
+
+A real bug, found by hand-deriving conformance expectations for §40 and
+then disagreeing with the compiler.
+
+**The bug.** kardashev labels are function-scoped and may be REUSED — by a
+sibling loop, or by a nested one that then shadows the outer. Both halves
+of the implementation already handled that correctly: sema resolves a
+labeled jump by membership in the enclosing-label stack, and the emitter's
+defer flush scans scopes in reverse and takes the innermost match. Only
+the C NAMING broke: the break/continue labels were mangled straight from
+the source spelling (`__kd_brk_<label>`), so two loops spelling the same
+label in one function collided on one C label and the **C compiler** — not
+kardashev — reported it:
+
+```
+error: .../kardc_NNN_1.c:23:9: error: redefinition of label '__kd_cont_lp'
+```
+
+A raw `cc` error is never an acceptable observable.
+
+**The fix.** Both emitters now mangle `__kd_brk_<label>_<id>` /
+`__kd_cont_<label>_<id>`, where `<id>` comes from a monotonic counter
+bumped once per LABELED loop in emission order — so unlabeled loops leave
+the sequence, and hence every other loop's C, untouched. The Rust emitter
+and `selfhost/emit.ks` were changed in lockstep and the differential
+confirms the generated C stays **byte-identical between them** (512/554,
+Program/Test), with the bootstrap fixed point intact.
+
+- **SPEC §40.1** now states the shadowing rule outright (a label may be
+  reused; a labeled jump resolves to the INNERMOST enclosing loop carrying
+  that spelling), and **§40.2** records why `<id>` exists rather than
+  leaving it as an emitter detail.
+- Two new conformance programs pin it: `label_shadowing_innermost_wins.ks`
+  (a nested `lp` shadowing an outer `lp` — 33 then 3, hand-derived before
+  the fix existed) and `label_reused_by_sibling_loops.ks`.
+
 ## [0.189.0] — std wave 3: heaps, dates, hashing, text & big integers
 
 Seven new in-language modules, each with a hand-computed suite. The std

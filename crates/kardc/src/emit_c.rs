@@ -515,6 +515,16 @@ struct Scope {
     /// scope. `None` for unlabeled loops and plain scopes, so their lowering is
     /// byte-identical to pre-v0.147.
     loop_label: Option<String>,
+    /// The per-loop disambiguator that makes this labeled loop's C labels
+    /// unique (v0.190). The source label alone is NOT enough: kardashev
+    /// labels are function-scoped and may SHADOW — two loops in one
+    /// function may spell the same label, and sema and the defer flush both
+    /// already resolve such a jump to the innermost match — so mangling
+    /// from the raw spelling made two loops collide on one C label and the
+    /// C compiler, not kardashev, reported it. Assigned from a monotonic
+    /// counter in emission order, so both emitters agree byte-for-byte.
+    /// Meaningless (and 0) when `loop_label` is `None`.
+    loop_label_id: usize,
     /// Types of locals/params introduced in this scope, keyed by source name.
     /// Used both to resolve a method call's receiver to the struct whose
     /// function is invoked (`kd_<Struct>_<method>`) and to decide optional
@@ -531,6 +541,7 @@ impl Scope {
             cont: None,
             cont_raw: None,
             loop_label: None,
+            loop_label_id: 0,
             var_types: HashMap::new(),
         }
     }
@@ -548,6 +559,7 @@ impl Scope {
             cont,
             cont_raw: None,
             loop_label: None,
+            loop_label_id: 0,
             var_types: HashMap::new(),
         }
     }
@@ -669,6 +681,12 @@ struct Emitter<'a> {
     /// two always agree; every other pass ignores it (§43.1: typedefs, enums,
     /// consts, generic instantiations and runtime helpers are unchanged).
     live: LiveFns,
+    /// Monotonic source of `Scope::loop_label_id` (v0.190): bumped once
+    /// per LABELED loop, in emission order, so a shadowed label spelling
+    /// still yields unique C labels. Never reset — uniqueness within a C
+    /// function is all that is required, and a global sequence is the
+    /// easiest thing for the self-hosted emitter to reproduce exactly.
+    label_seq: usize,
 }
 
 impl<'a> Emitter<'a> {
@@ -701,6 +719,7 @@ impl<'a> Emitter<'a> {
             uses_argv: false,
             uses_arg: false,
             live: LiveFns::empty(),
+            label_seq: 0,
         }
     }
 
@@ -2223,8 +2242,9 @@ impl<'a> Emitter<'a> {
         if self.scopes.last().map(|s| s.is_loop_body).unwrap_or(false) {
             let idx = self.scopes.len() - 1;
             let label = self.scopes[idx].loop_label.clone();
+            let lid = self.scopes[idx].loop_label_id;
             if let Some(l) = &label {
-                self.line(&format!("__kd_cont_{}:;", l));
+                self.line(&format!("__kd_cont_{}_{}:;", l, lid));
             }
             if !diverged || label.is_some() {
                 self.emit_loop_cont(idx);
@@ -2591,13 +2611,15 @@ impl<'a> Emitter<'a> {
                 let cont_stmt = cont.as_ref().map(|b| (**b).clone());
                 let mut scope = Scope::loop_body(cont_stmt);
                 scope.loop_label = label.clone();
+                let lid = self.next_label_id(label.is_some());
+                scope.loop_label_id = lid;
                 self.emit_block(body, scope);
                 self.line("}");
                 // A labeled loop (v0.147) places its C break-label after the
                 // closing brace, so a `break :L` `goto __kd_brk_L;` lands past
                 // both this loop and any nested loops it jumped out of.
                 if let Some(l) = label {
-                    self.line(&format!("__kd_brk_{}:;", l));
+                    self.line(&format!("__kd_brk_{}_{}:;", l, lid));
                 }
                 // A `while` may iterate zero times or `break`, so the loop
                 // statement itself never diverges.
@@ -2624,8 +2646,9 @@ impl<'a> Emitter<'a> {
                     // (which sits just past `L`'s closing brace), exiting every
                     // loop in between.
                     Some(l) => {
-                        self.flush_to_labeled_loop(l);
-                        self.line(&format!("goto __kd_brk_{};", l));
+                        let idx = self.flush_to_labeled_loop(l);
+                        let lid = idx.map(|i| self.scopes[i].loop_label_id).unwrap_or(0);
+                        self.line(&format!("goto __kd_brk_{}_{};", l, lid));
                     }
                 }
                 true
@@ -2645,8 +2668,9 @@ impl<'a> Emitter<'a> {
                     // That label runs `L`'s continue-clause and re-tests, so the
                     // clause is *not* emitted here (the `goto` target emits it).
                     Some(l) => {
-                        self.flush_to_labeled_loop(l);
-                        self.line(&format!("goto __kd_cont_{};", l));
+                        let idx = self.flush_to_labeled_loop(l);
+                        let lid = idx.map(|i| self.scopes[i].loop_label_id).unwrap_or(0);
+                        self.line(&format!("goto __kd_cont_{}_{};", l, lid));
                     }
                 }
                 true
@@ -2980,6 +3004,8 @@ impl<'a> Emitter<'a> {
         let mut scope = Scope::loop_body(None);
         scope.cont_raw = Some(format!("{} += 1;", iv));
         scope.loop_label = label.clone();
+        let lid = self.next_label_id(label.is_some());
+        scope.loop_label_id = lid;
         scope.var_types.insert(elem.to_string(), elem_ty);
         if let Some(ix) = index {
             scope.var_types.insert(ix.clone(), Type::Usize);
@@ -3015,7 +3041,7 @@ impl<'a> Emitter<'a> {
         }
         let idx = self.scopes.len() - 1;
         if let Some(l) = label {
-            self.line(&format!("__kd_cont_{}:;", l));
+            self.line(&format!("__kd_cont_{}_{}:;", l, lid));
         }
         if !diverged || label.is_some() {
             self.emit_loop_cont(idx);
@@ -3029,7 +3055,7 @@ impl<'a> Emitter<'a> {
         // A labeled `for` places its break-label past the outer block close, so
         // a `break :L` `goto __kd_brk_L;` lands beyond the whole loop.
         if let Some(l) = label {
-            self.line(&format!("__kd_brk_{}:;", l));
+            self.line(&format!("__kd_brk_{}_{}:;", l, lid));
         }
         // A `for` may iterate zero times, so the loop statement never diverges.
         false
@@ -3534,6 +3560,18 @@ impl<'a> Emitter<'a> {
     /// if no enclosing loop carries the label (which a validated module never
     /// hits — sema rejects an unknown loop label). Like `break`/`continue`,
     /// these are normal exits, so `errdefer`s never run here.
+    /// The next per-loop label disambiguator (v0.190), bumped only for a
+    /// LABELED loop so unlabeled loops leave the sequence — and therefore
+    /// every other loop's C labels — untouched.
+    fn next_label_id(&mut self, labeled: bool) -> usize {
+        if !labeled {
+            return 0;
+        }
+        let n = self.label_seq;
+        self.label_seq += 1;
+        n
+    }
+
     fn flush_to_labeled_loop(&mut self, label: &str) -> Option<usize> {
         let n = self.scopes.len();
         let mut loop_idx = None;
@@ -11770,29 +11808,29 @@ mod tests {
         };
         let out = emit(&m, &StructTable::new(), EmitMode::Program);
         assert!(
-            out.contains("goto __kd_brk_outer;"),
+            out.contains("goto __kd_brk_outer_0;"),
             "labeled break must goto the break-label:\n{out}"
         );
         assert!(
-            out.contains("__kd_brk_outer:;"),
+            out.contains("__kd_brk_outer_0:;"),
             "break-label must be emitted:\n{out}"
         );
         // The break-label sits *after* the outer loop's closing brace, i.e. after
         // the `goto` that jumps to it.
-        let goto_at = out.find("goto __kd_brk_outer;").unwrap();
-        let label_at = out.find("__kd_brk_outer:;").unwrap();
+        let goto_at = out.find("goto __kd_brk_outer_0;").unwrap();
+        let label_at = out.find("__kd_brk_outer_0:;").unwrap();
         assert!(
             goto_at < label_at,
             "the break-label must follow the loop body (and the goto):\n{out}"
         );
         // Exactly one break-label / one continue-label per labeled loop.
         assert_eq!(
-            out.matches("__kd_brk_outer:;").count(),
+            out.matches("__kd_brk_outer_0:;").count(),
             1,
             "exactly one break-label expected:\n{out}"
         );
         assert_eq!(
-            out.matches("__kd_cont_outer:;").count(),
+            out.matches("__kd_cont_outer_0:;").count(),
             1,
             "exactly one continue-label expected (even with no continue):\n{out}"
         );
@@ -11832,11 +11870,11 @@ mod tests {
         };
         let out = emit(&m, &StructTable::new(), EmitMode::Program);
         assert!(
-            out.contains("goto __kd_cont_outer;"),
+            out.contains("goto __kd_cont_outer_0;"),
             "labeled continue must goto the continue-label:\n{out}"
         );
         let label_at = out
-            .find("__kd_cont_outer:;")
+            .find("__kd_cont_outer_0:;")
             .expect("continue-label must be emitted");
         let clause_at = out
             .find("kd_print((long long)(9));")
@@ -11944,7 +11982,7 @@ mod tests {
             .find("kd_print((long long)(7));")
             .expect("the inner defer must flush");
         let goto_at = out
-            .find("goto __kd_brk_outer;")
+            .find("goto __kd_brk_outer_0;")
             .expect("labeled break goto present");
         assert!(
             defer_at < goto_at,
@@ -11974,13 +12012,13 @@ mod tests {
         };
         let out = emit(&m, &structs, EmitMode::Program);
         assert!(
-            out.contains("goto __kd_brk_outer;"),
+            out.contains("goto __kd_brk_outer_0;"),
             "labeled for-break must goto:\n{out}"
         );
         // The continue-label precedes the index increment (a `continue :outer`
         // goto runs it), and both exist even though the body diverges.
         let cont_at = out
-            .find("__kd_cont_outer:;")
+            .find("__kd_cont_outer_0:;")
             .expect("for continue-label present");
         let inc_at = out.find("__kd_fi0 += 1;").expect("index increment present");
         assert!(
@@ -11989,7 +12027,7 @@ mod tests {
         );
         // The break-label sits past the for's outer block close.
         let brk_at = out
-            .find("__kd_brk_outer:;")
+            .find("__kd_brk_outer_0:;")
             .expect("for break-label present");
         assert!(
             inc_at < brk_at,
