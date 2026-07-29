@@ -279,6 +279,8 @@ const SEMA_INVALID: &[&str] = &[
     "tests/spec/s38_floats/float_const_err.ks",                       // E0134
     "tests/spec/s38_floats/mix_int_float_err.ks",                     // E0110
     "tests/spec/s38_floats/rem_f64_err.ks",                           // E0110
+    "tests/spec/s40_labeled/labeled_break_outside_any_loop_err.ks",   // E0121 (wave D)
+    "tests/spec/s40_labeled/labels_are_function_scoped.ks",           // E0121 (wave D)
     "tests/spec/s40_labeled/unknown_label_err.ks",                    // E0301
     "tests/spec/s34_error_sets/dup_member_err.ks",                    // E0331
     "tests/spec/s34_error_sets/init_site_nonmember_err.ks",           // E0330
@@ -308,8 +310,10 @@ const SEMA_INVALID: &[&str] = &[
     "tests/spec/s41_io/read_builtin_not_const_err.ks",                // E0130 (v0.181)
     "tests/spec/s41_io/readfile_first_arg_not_allocator_err.ks",      // E0321 (v0.181)
     "tests/spec/s41_io/readfile_path_not_slice_err.ks",               // E0110 (v0.181)
+    "tests/spec/s44_output_args/arg_first_arg_not_allocator_err.ks",  // E0321 (wave D)
     "tests/spec/s44_output_args/arg_index_not_int_err.ks",            // E0110 (v0.181)
     "tests/spec/s44_output_args/output_builtin_not_const_err.ks",     // E0130 (v0.181)
+    "tests/spec/s44_output_args/write_file_data_not_slice_err.ks",    // E0110 (wave D)
     "tests/spec/s33_casts/err_as_not_constant.ks",                    // E0130
     "tests/spec/s33_casts/err_as_value_not_numeric.ks",               // E0321
     "tests/spec/s03_sema/print_bool_err.ks",                          // E0110 (v0.185: wave-C pins)

@@ -18,6 +18,52 @@ in `Cargo.toml` and `crates/kardc/src/lib.rs` (`VERSION`, reported by
 pre-tag roadmap history (Phases 0–56), each of which shipped fully green (6 unit
 suites + the smoke aggregate, JIT **and** AOT).
 
+## [0.191.0] — Conformance wave D: 73 new pins, 21 rejected, 2 bugs found
+
+The corpus grows **679 → 752 programs**, covering the seven thinnest
+sections (§23 strings, §27 compound assignment, §35 `@panic`/`unreachable`,
+§36 `catch |e|`, §37 enum values, §40 labeled jumps, §44 output/argv).
+Every expectation was hand-derived from SPEC *before* running — which is
+the whole point, and is what produced the two bugs below.
+
+**21 of the 94 authored files were REJECTED, not shipped.** An independent
+audit pass re-derived the numbers and compared each file against the
+existing corpus; what it found is the reason the corpus is worth having:
+
+- **13 duplicates** — files re-pinning a rule already covered, sometimes
+  in another directory (the four `\n`/`\t`/`\\`/`\"` escape-decode files
+  restate `s01_lexical/string_escapes.ks`; two index-evaluated-once files
+  restate `s14_arrays/compound_assign_through_index_field.ks`).
+- **6 non-discriminating** — a `continue :outer` whose label was already
+  the innermost loop (replacing it with a plain `continue` gives
+  byte-identical output, so it can detect no mis-lowering); four
+  `u8`/`i8`/`u16`/`i16` width files where the neighbouring convention is
+  two; a file replaying three siblings' arithmetic through other place
+  forms.
+- **2 with a FALSE directive** — one claimed a NUL byte is not expressible
+  in a string literal (the lexer copies non-escape bytes verbatim, so a
+  raw NUL is accepted and `.len` counts it); one claimed to test that
+  labels are function-scoped while only showing two functions may reuse a
+  spelling, which a module-global namespace would also pass. The latter
+  was REPLACED with the discriminating case (a jump naming a label that
+  exists only in another function → E0121).
+
+Two further corrections rather than rejections: `width_64bit_places.ks`
+pinned `usize` values past 2³² — a HOST fact, not a spec one (§19
+contemplates non-host targets), so it moved to `u64`, matching
+`s03_sema/as_width_zoo.ks`'s convention; and six directives citing §28.4
+were narrowed to §27.2, since a store into a narrow C object truncates by
+C's own rules whether or not §28.4 exists.
+
+**Bugs found.** The labeled-label collision is fixed in v0.190. The second
+is still open and honestly recorded: **a compound-assignment place rooted
+in a CALL is evaluated TWICE**, against §27's normative "the place
+evaluated once" — the existing hoist covers INDEX places only.
+
+**SPEC.** §40.1 now names **E0121** and its precedence over §3's `E0120`
+for a labeled jump outside every loop; the code existed only in `sema.rs`,
+so a corpus file citing it was pinning the compiler rather than the spec.
+
 ## [0.190.0] — Labeled loops: a shadowed label no longer breaks the C
 
 A real bug, found by hand-deriving conformance expectations for §40 and
