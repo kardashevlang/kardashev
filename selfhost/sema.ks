@@ -86,45 +86,54 @@ pub const SY_U64: i64 = 10;
 /// not numeric and never compares (§3).
 pub const SY_ALLOC: i64 = 11;
 
-// Composite types are code BANDS over the scalar codes, exactly like the
-// emitter's `ET_*` families (`selfhost/emit.ks`): a slice is
-// `SY_SLICE_BASE + <elem code>` — one code per element type — and an array
-// is `SY_ARR_BASE + <index into the checker's interned (elem, len) table>`
-// (an `(elem, len)` pair cannot pack into a flat range). A type expression
-// carries at most ONE wrapper — `parse_type` makes `*T` / `[]T` / `[N]T`
-// mutually exclusive, each over a plain base NAME, so `[][]u8` is
-// inexpressible (§15.2) — hence an element is always a scalar and the
-// bands never nest. Structural equality is code equality, exactly as the
-// Rust interning tables dedup `(elem, len)` and slice elements.
-pub const SY_SLICE_BASE: i64 = 100;
-pub const SY_ARR_BASE: i64 = 10000;
+// Every non-scalar type is a code BAND, and a band's OFFSET is an index
+// into one of the checker's INTERNED tables — the `StructTable` mirror. So
+// `Type::Struct(id)` is `SY_STRUCT_BASE + id` (declaration order, exactly
+// the Rust id), and `[]T` / `[N]T` / `*T` are their band base plus the
+// dedup-append index of the element / `(element, length)` / pointee. Because
+// interning dedups structurally — as `intern_slice` / `intern_array` /
+// `intern_ptr` do — TYPE EQUALITY IS CODE EQUALITY, which is the one
+// property the whole checker leans on.
+//
+// v0.187 packed a slice's element into the code arithmetically
+// (`SY_SLICE_BASE + elem`); stage 29 admits STRUCT elements, whose codes
+// are far larger than the scalar set, so the arithmetic form would collide
+// with the neighbouring bands. Interning every composite removes the
+// question — and is what the Rust side has always done.
+pub const SY_STRUCT_BASE: i64 = 1000000;
+pub const SY_SLICE_BASE: i64 = 2000000;
+pub const SY_ARR_BASE: i64 = 3000000;
+pub const SY_PTR_BASE: i64 = 4000000;
 
-/// `Type::Slice(intern_slice(elem))`.
-pub fn sy_slice_of(elem: i64) i64 {
-    return SY_SLICE_BASE + elem;
+/// `Type::Struct(id)` — the id is the struct's declaration index.
+pub fn sy_struct_of(id: i64) i64 {
+    return SY_STRUCT_BASE + id;
+}
+
+pub fn sy_is_struct(t: i64) bool {
+    return t >= SY_STRUCT_BASE and t < SY_SLICE_BASE;
+}
+
+pub fn sy_struct_id(t: i64) i64 {
+    return t - SY_STRUCT_BASE;
 }
 
 pub fn sy_is_slice(t: i64) bool {
     return t >= SY_SLICE_BASE and t < SY_ARR_BASE;
 }
 
-pub fn sy_slice_elem(t: i64) i64 {
-    return t - SY_SLICE_BASE;
-}
-
 pub fn sy_is_arr(t: i64) bool {
-    return t >= SY_ARR_BASE;
+    return t >= SY_ARR_BASE and t < SY_PTR_BASE;
 }
 
-/// `[]u8` — the string type (SPEC §23.1): what a string literal evaluates
-/// to and what `print` accepts alongside the integers.
-pub fn sy_is_str(t: i64) bool {
-    return sy_is_slice(t) and sy_slice_elem(t) == SY_U8;
+pub fn sy_is_ptr(t: i64) bool {
+    return t >= SY_PTR_BASE;
 }
 
 /// The aggregates `check_binary` refuses to compare (§3): slices and
 /// arrays here — optionals, error unions and tagged unions join with their
-/// own stages.
+/// own stages. Structs have their own arm (E0168), and pointers DO compare
+/// (by address, §15.1), so neither is listed.
 pub fn sy_is_aggregate(t: i64) bool {
     return sy_is_slice(t) or sy_is_arr(t);
 }
@@ -585,11 +594,40 @@ const Ck = struct {
     sb_count: usize,
     sc_start: []usize,
     sc_count: usize,
-    // The interned array types (`StructTable::array_info`): parallel
-    // (element, length) columns whose INDEX is the `SY_ARR_BASE` offset.
+    // The interned composite tables (the `StructTable` mirror). Each
+    // column's INDEX is its band's offset: arrays are `(element, length)`
+    // pairs, slices their element, pointers their pointee.
     ar_elem: []i64,
     ar_alen: []i64,
     ar_count: usize,
+    sl_elem: []i64,
+    sl_count: usize,
+    pp_pointee: []i64,
+    pp_count: usize,
+    // Declared structs (`StructTable::defs`), in declaration order — the id
+    // IS the `SY_STRUCT_BASE` offset. Fields live in one flat table; each
+    // struct owns the half-open range `[st_fstart, st_fstart + st_fcount)`.
+    st_noff: []usize,
+    st_nlen: []usize,
+    st_fstart: []usize,
+    st_fcount: []usize,
+    st_count: usize,
+    fd_noff: []usize,
+    fd_nlen: []usize,
+    fd_ty: []i64,
+    fd_count: usize,
+    // Struct methods / associated functions (`struct_funcs`): the owning
+    // struct, the name span, the `ND_FN` node, and the two receiver bits.
+    mt_owner: []i64,
+    mt_noff: []usize,
+    mt_nlen: []usize,
+    mt_node: []i32,
+    mt_ismethod: []bool,
+    mt_isptr: []bool,
+    mt_count: usize,
+    // `Self` inside a struct method's signature and body (`bind_self`):
+    // the enclosing struct's type code, or `SY_NONE` outside one.
+    self_ty: i64,
     in_test: bool,
     loop_depth: i64,
     ret_ty: i64,
@@ -617,13 +655,37 @@ const Ck = struct {
             .sb_count = 0,
             .sc_start = alloc(a, usize, 256),
             .sc_count = 0,
-            // One slot per AST node is an exact upper bound: a new
-            // `(elem, len)` pair can only come from its own `[N]T` type
-            // node, so the table never needs to grow (`+ 1` keeps the
-            // allocation non-empty for a node-less module).
-            .ar_elem = alloc(a, i64, nodes.len + 1),
-            .ar_alen = alloc(a, i64, nodes.len + 1),
+            // One slot per AST node (plus a small constant) is an upper
+            // bound for every interned table: a new entry can only come
+            // from a distinct type node, `alloc` call, slicing expression
+            // or `&place`, each of which IS a node. The `+ 8` covers the
+            // handful of types the checker interns without a node of their
+            // own (the `[]u8` of a string literal, `*Self` receivers), and
+            // keeps the allocation non-empty for a node-less module.
+            .ar_elem = alloc(a, i64, nodes.len + 8),
+            .ar_alen = alloc(a, i64, nodes.len + 8),
             .ar_count = 0,
+            .sl_elem = alloc(a, i64, nodes.len + 8),
+            .sl_count = 0,
+            .pp_pointee = alloc(a, i64, nodes.len + 8),
+            .pp_count = 0,
+            .st_noff = alloc(a, usize, nodes.len + 8),
+            .st_nlen = alloc(a, usize, nodes.len + 8),
+            .st_fstart = alloc(a, usize, nodes.len + 8),
+            .st_fcount = alloc(a, usize, nodes.len + 8),
+            .st_count = 0,
+            .fd_noff = alloc(a, usize, nodes.len + 8),
+            .fd_nlen = alloc(a, usize, nodes.len + 8),
+            .fd_ty = alloc(a, i64, nodes.len + 8),
+            .fd_count = 0,
+            .mt_owner = alloc(a, i64, nodes.len + 8),
+            .mt_noff = alloc(a, usize, nodes.len + 8),
+            .mt_nlen = alloc(a, usize, nodes.len + 8),
+            .mt_node = alloc(a, i32, nodes.len + 8),
+            .mt_ismethod = alloc(a, bool, nodes.len + 8),
+            .mt_isptr = alloc(a, bool, nodes.len + 8),
+            .mt_count = 0,
+            .self_ty = SY_NONE,
             .in_test = false,
             .loop_depth = 0,
             .ret_ty = SY_VOID,
@@ -646,6 +708,21 @@ const Ck = struct {
         free(a, self.sc_start);
         free(a, self.ar_elem);
         free(a, self.ar_alen);
+        free(a, self.sl_elem);
+        free(a, self.pp_pointee);
+        free(a, self.st_noff);
+        free(a, self.st_nlen);
+        free(a, self.st_fstart);
+        free(a, self.st_fcount);
+        free(a, self.fd_noff);
+        free(a, self.fd_nlen);
+        free(a, self.fd_ty);
+        free(a, self.mt_owner);
+        free(a, self.mt_noff);
+        free(a, self.mt_nlen);
+        free(a, self.mt_node);
+        free(a, self.mt_ismethod);
+        free(a, self.mt_isptr);
     }
 
     fn failed(self: *Ck) bool {
@@ -665,7 +742,7 @@ const Ck = struct {
         return self.src[self.nodes[u].xoff .. self.nodes[u].xoff + self.nodes[u].xlen];
     }
 
-    // -- the interned-array table (`array_info`) --------------------------------
+    // -- the interned composite tables (the `StructTable` mirror) ---------------
 
     /// `StructTable::intern_array`: the dedup-append of an `(elem, len)`
     /// pair, returning the array TYPE CODE — so two structurally equal
@@ -694,6 +771,102 @@ const Ck = struct {
         return self.ar_alen[@as(usize, t - SY_ARR_BASE)];
     }
 
+    /// `StructTable::intern_slice`: `[]elem`.
+    fn slice_of(self: *Ck, elem: i64) i64 {
+        var i: usize = 0;
+        while (i < self.sl_count) : (i += 1) {
+            if (self.sl_elem[i] == elem) { return SY_SLICE_BASE + @as(i64, i); }
+        }
+        self.sl_elem[self.sl_count] = elem;
+        self.sl_count += 1;
+        return SY_SLICE_BASE + @as(i64, self.sl_count) - 1;
+    }
+
+    /// The element type of an interned slice code.
+    fn slice_elem_of(self: *Ck, t: i64) i64 {
+        return self.sl_elem[@as(usize, t - SY_SLICE_BASE)];
+    }
+
+    /// `StructTable::intern_ptr`: `*pointee`.
+    fn ptr_of(self: *Ck, pointee: i64) i64 {
+        var i: usize = 0;
+        while (i < self.pp_count) : (i += 1) {
+            if (self.pp_pointee[i] == pointee) { return SY_PTR_BASE + @as(i64, i); }
+        }
+        self.pp_pointee[self.pp_count] = pointee;
+        self.pp_count += 1;
+        return SY_PTR_BASE + @as(i64, self.pp_count) - 1;
+    }
+
+    /// The pointee type of an interned pointer code.
+    fn ptr_pointee_of(self: *Ck, t: i64) i64 {
+        return self.pp_pointee[@as(usize, t - SY_PTR_BASE)];
+    }
+
+    /// `[]u8` — the string type (SPEC §23.1): what a string literal
+    /// evaluates to, and what `print` accepts alongside the integers.
+    fn is_str(self: *Ck, t: i64) bool {
+        return sy_is_slice(t) and self.slice_elem_of(t) == SY_U8;
+    }
+
+    // -- the struct table -------------------------------------------------------
+
+    /// `StructTable::id_of`: the declaration index of struct `name`, or -1.
+    fn struct_id_of_name(self: *Ck, name: []u8) i64 {
+        var i: usize = 0;
+        while (i < self.st_count) : (i += 1) {
+            if (str_eq(self.src[self.st_noff[i] .. self.st_noff[i] + self.st_nlen[i]], name)) {
+                return @as(i64, i);
+            }
+        }
+        return 0 - 1;
+    }
+
+    /// The type of field `fname` on struct `sid`, or `SY_NONE` when it has
+    /// no such field (`StructInfo::field_type`).
+    fn field_ty_of(self: *Ck, sid: i64, fname: []u8) i64 {
+        var s: usize = @as(usize, sid);
+        var i: usize = self.st_fstart[s];
+        var end: usize = i + self.st_fcount[s];
+        while (i < end) : (i += 1) {
+            if (str_eq(self.src[self.fd_noff[i] .. self.fd_noff[i] + self.fd_nlen[i]], fname)) {
+                return self.fd_ty[i];
+            }
+        }
+        return SY_NONE;
+    }
+
+    /// The method table index of `name` on struct `sid`, or -1
+    /// (`Checker::struct_func`). A duplicate name keeps the LAST
+    /// declaration, exactly as the Rust `HashMap::insert` does, so the scan
+    /// runs backwards.
+    fn method_of(self: *Ck, sid: i64, name: []u8) i64 {
+        var i: usize = self.mt_count;
+        while (i > 0) : (i -= 1) {
+            var j: usize = i - 1;
+            if (self.mt_owner[j] == sid) {
+                if (str_eq(self.src[self.mt_noff[j] .. self.mt_noff[j] + self.mt_nlen[j]], name)) {
+                    return @as(i64, j);
+                }
+            }
+        }
+        return 0 - 1;
+    }
+
+    /// `resolve_base`: a base type NAME resolves to a builtin, or — new in
+    /// stage 29 — to a declared struct. `Self` resolves through the active
+    /// binding (`bind_self`), which is how `Self` / `*Self` / `@This()`
+    /// work inside a plain struct's methods (SPEC §32.2). `SY_NONE` when
+    /// the name names no type.
+    fn resolve_base(self: *Ck, name: []u8) i64 {
+        if (str_eq(name, "Self")) { return self.self_ty; }
+        var t: i64 = sy_from_name(name);
+        if (t != SY_NONE) { return t; }
+        var sid: i64 = self.struct_id_of_name(name);
+        if (sid >= 0) { return sy_struct_of(sid); }
+        return SY_NONE;
+    }
+
     /// `resolve_type` over the subset: the detector guarantees a base
     /// spelling in the stage-28 set (defensive i64 otherwise), wrapped by
     /// at most one `[]` / `[N]` — `wrap_type`'s slice and array arms. The
@@ -701,9 +874,22 @@ const Ck = struct {
     /// `parse_array_size` only accepts a non-negative integer literal.
     fn resolve_ty(self: *Ck, tnode: i32) i64 {
         var u: usize = @as(usize, tnode);
-        var base: i64 = sy_from_name(self.cname(tnode));
+        // `@This()` carries no source bytes — the Rust parser desugars it to
+        // the NAME `Self`, so the arena flags it instead (`F_THIS`).
+        var base: i64 = SY_NONE;
+        if ((self.nodes[u].flags & F_THIS) != 0) {
+            base = self.self_ty;
+        } else {
+            base = self.resolve_base(self.cname(tnode));
+        }
+        // `resolve_type_opt`'s `None` becomes the caller's fallback; every
+        // caller in the subset uses `.unwrap_or(I64)` except the return
+        // type, which uses `void` — but the detector guarantees a resolvable
+        // spelling, so this is defensive only.
         if (base == SY_NONE) { base = SY_I64; }
-        if ((self.nodes[u].flags & F_SLICE) != 0) { return sy_slice_of(base); }
+        // `wrap_type`, in its own order: pointer, slice, then array.
+        if ((self.nodes[u].flags & F_PTR) != 0) { return self.ptr_of(base); }
+        if ((self.nodes[u].flags & F_SLICE) != 0) { return self.slice_of(base); }
         if ((self.nodes[u].flags & F_ARRLIT) != 0) {
             return self.arr_intern(base, self.nodes[u].val);
         }
@@ -929,7 +1115,7 @@ const Ck = struct {
         // A string literal is a `[]u8` slice over static bytes (SPEC
         // §23.1) — it reuses the slice machinery, so `.len`, `s[i]` and
         // `s[lo..hi]` all come for free.
-        if (k == ND_STR) { return sy_slice_of(SY_U8); }
+        if (k == ND_STR) { return self.slice_of(SY_U8); }
         if (k == ND_IDENT) {
             var lk: LkOut = self.lookup(self.cname(n));
             if (lk.found) { return lk.ty; }
@@ -1045,7 +1231,7 @@ const Ck = struct {
         var bt: i64 = self.ck_expr(self.nodes[u].a, SY_NONE);
         self.ck_int_at(self.nodes[u].b);
         if (sy_is_arr(bt)) { return self.arr_elem_of(bt); }
-        if (sy_is_slice(bt)) { return sy_slice_elem(bt); }
+        if (sy_is_slice(bt)) { return self.slice_elem_of(bt); }
         if (bt == SY_NONE) { return SY_NONE; }
         self.fail(220, self.nodes[u].off);
         return SY_NONE;
@@ -1064,7 +1250,7 @@ const Ck = struct {
             if (!self.ck_is_place(self.nodes[u].a)) {
                 self.fail(232, self.nodes[u].off);
             }
-            return sy_slice_of(self.arr_elem_of(bt));
+            return self.slice_of(self.arr_elem_of(bt));
         }
         if (sy_is_slice(bt)) { return bt; }
         if (bt == SY_NONE) { return SY_NONE; }
@@ -1274,7 +1460,7 @@ const Ck = struct {
                 // (SPEC §23.1), new in stage 28. (`f64` is still out of the
                 // subset; bool, void, `Allocator`, arrays and non-`u8`
                 // slices reject exactly as in Rust.)
-                if (!sy_is_int(t) and !sy_is_str(t)) {
+                if (!sy_is_int(t) and !self.is_str(t)) {
                     self.fail(110, self.nodes[@as(usize, self.nodes[u].a)].off);
                 }
             }
@@ -1325,7 +1511,7 @@ const Ck = struct {
             if (nt != SY_NONE and !sy_is_int(nt)) {
                 self.fail(110, self.nodes[@as(usize, a2)].off);
             }
-            return sy_slice_of(sy_from_name(self.cname(a1)));
+            return self.slice_of(self.resolve_base(self.cname(a1)));
         }
         if (str_eq(callee, "free")) {
             var f0: i32 = self.nodes[u].a;
@@ -1458,7 +1644,7 @@ const Ck = struct {
             return RbOut{ .ok = true, .ty = self.arr_elem_of(inner.ty), .mutable = inner.mutable };
         }
         if (sy_is_slice(inner.ty)) {
-            return RbOut{ .ok = true, .ty = sy_slice_elem(inner.ty), .mutable = inner.mutable };
+            return RbOut{ .ok = true, .ty = self.slice_elem_of(inner.ty), .mutable = inner.mutable };
         }
         self.fail(223, self.nodes[u].off);
         return none;
@@ -1480,7 +1666,7 @@ const Ck = struct {
             }
             return self.arr_elem_of(b.ty);
         }
-        if (sy_is_slice(b.ty)) { return sy_slice_elem(b.ty); }
+        if (sy_is_slice(b.ty)) { return self.slice_elem_of(b.ty); }
         self.fail(223, self.nodes[u].off);
         return SY_NONE;
     }
