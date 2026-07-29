@@ -1,10 +1,11 @@
-//! Self-host stage 28 (v0.187): differential test of `selfhost/sema.ks` —
-//! the sema mirror over the SCALAR CORE **and the AGGREGATE DATA SURFACE**
-//! of SINGLE-FILE modules: stage 27's v0.111 procedural language at every
-//! integer width, plus `[]T` / `[N]T` / `Allocator` types, string and
-//! array literals, indexing, index-assignment, slicing, `.len`, `@as`
-//! casts and the allocator builtins (see the subset table in
-//! `selfhost/sema.ks`).
+//! Self-host stage 29 (v0.188): differential test of `selfhost/sema.ks` —
+//! the sema mirror over the SCALAR CORE, the AGGREGATE DATA SURFACE and —
+//! new in stage 29 — PLAIN STRUCTS, all over SINGLE-FILE modules: stage
+//! 27's v0.111 procedural language at every integer width, plus `[]T` /
+//! `[N]T` / `Allocator` types, string and array literals, indexing,
+//! index-assignment, slicing, `.len`, `@as` casts, the allocator
+//! builtins, and `struct` declarations with their literals, field access
+//! and field assignment (see the subset table in `selfhost/sema.ks`).
 //!
 //! `selfhost/semadump.ks` is compiled ONCE (full pipeline + `-O0` cc) and
 //! executed on every corpus file; its single-line stdout must be
@@ -13,11 +14,11 @@
 //! - **`ERROR <code> <pos>`** — fails to lex/parse/resolve (the cdump code
 //!   mapping: 1/2 = E0001/E0002, 200/201 = E0200/E0201, 291–294
 //!   structural; concatenated coordinates).
-//! - **`SKIP <word> <pos>`** — parses but is outside the stage-28 SEMA
+//! - **`SKIP <word> <pos>`** — parses but is outside the stage-29 SEMA
 //!   subset, `<word>`/`<pos>` naming the FIRST out-of-subset construct in
 //!   a fixed depth-first walk ([`ss_detect`], mirrored word-for-word by
 //!   `selfhost/sema.ks`). `import` covers EVERY multi-file/std module —
-//!   stage 28 is still single-file (sema over a flattened module is a
+//!   stage 29 is still single-file (sema over a flattened module is a
 //!   later stage) — so the flatten mirror stays modres.ks's proven v0.167
 //!   territory.
 //! - **`OK`** — in the subset and the REAL `sema::check` accepts it.
@@ -36,6 +37,7 @@
 //! `tests/spec`, `tests/std`, `tests/selfhost`, `examples`, `selfhost`,
 //! plus the bundled `crates/kardc/src/std.ks`.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -46,8 +48,8 @@ use kardc::emit_c::EmitMode;
 
 /// Floors on the compared-verdict counts: catch a detector regression that
 /// silently reclassifies what used to be OK/DIAG-compared.
-const MIN_OK_COMPARED: usize = 124;
-const MIN_DIAG_COMPARED: usize = 46;
+const MIN_OK_COMPARED: usize = 148;
+const MIN_DIAG_COMPARED: usize = 60;
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
@@ -234,11 +236,11 @@ fn mirror_resolve(root: &Path) -> Resolved {
     Resolved::Flat(r.out)
 }
 
-// ---- the stage-28 subset detector (the `ss_detect` twin) ---------------------
+// ---- the stage-29 subset detector (the `ss_detect` twin) ---------------------
 
 type Hit = (&'static str, usize);
 
-/// The stage-28 base set — `sy_from_name` (NO f64; floats join a later
+/// The stage-29 base set — `sy_from_name` (NO f64; floats join a later
 /// sema stage). `Allocator` joined in v0.187 with the allocator builtins.
 fn sema_scalar(name: &str) -> bool {
     matches!(
@@ -258,12 +260,13 @@ fn sema_scalar(name: &str) -> bool {
     )
 }
 
-/// A type reference: a bare base spelling, or `[]T` / `[N]T` over one
-/// (v0.187). Any other composite FORM — `?T` `!T` `*T`, a comptime-sized
-/// `[n]T`, `Set!T`, `Name(…)` — is `type-form`; any other base spelling —
-/// `f64`, `type`, a named type, `Self` (written or the desugared
-/// `@This()`) — is `type-name`.
-fn sd_type(t: &TypeExpr) -> Option<Hit> {
+/// A type reference: a bare base spelling — a builtin or, new in stage 29,
+/// a DECLARED STRUCT — or `[]T` / `[N]T` over one. Any other composite FORM
+/// — `?T` `!T` `*T`, a comptime-sized `[n]T`, `Set!T`, `Name(…)` — is
+/// `type-form`; any other base spelling — `f64`, `type`, an undeclared
+/// name, `Self` (written or the desugared `@This()`, which the parser
+/// spells `Self` too) — is `type-name`.
+fn sd_type(t: &TypeExpr, structs: &HashSet<String>) -> Option<Hit> {
     if t.optional
         || t.error_union
         || t.pointer
@@ -273,7 +276,7 @@ fn sd_type(t: &TypeExpr) -> Option<Hit> {
     {
         return Some(("type-form", t.span.start));
     }
-    if !sema_scalar(&t.name) {
+    if !sema_scalar(&t.name) && !structs.contains(&t.name) {
         return Some(("type-name", t.span.start));
     }
     None
@@ -283,29 +286,40 @@ fn sd_type(t: &TypeExpr) -> Option<Hit> {
 /// (`resolve_type_arg`). Sema resolves these as TYPES and never checks them
 /// as values, so the walk must not descend into one as an expression. In
 /// subset only as a bare identifier naming a stage-28 type.
-fn sd_targ(e: &Expr) -> Option<Hit> {
+fn sd_targ(e: &Expr, structs: &HashSet<String>) -> Option<Hit> {
     match e {
-        Expr::Ident { name, .. } if sema_scalar(name) => None,
+        Expr::Ident { name, .. } if sema_scalar(name) || structs.contains(name) => None,
         other => Some(("type-name", other.span().start)),
     }
 }
 
-fn sd_expr(e: &Expr) -> Option<Hit> {
+fn sd_expr(e: &Expr, structs: &HashSet<String>) -> Option<Hit> {
     match e {
         // A string literal (v0.187) is a `[]u8` value with no children.
         Expr::Int { .. } | Expr::Bool { .. } | Expr::Ident { .. } | Expr::StrLit { .. } => None,
-        Expr::Unary { expr, .. } | Expr::Comptime { expr, .. } => sd_expr(expr),
+        Expr::Unary { expr, .. } | Expr::Comptime { expr, .. } => sd_expr(expr, structs),
         // A FIELD access carries its field as a name, so only the base
-        // walks; the checker has the verdict (only `.len` resolves).
-        Expr::Field { base, .. } => sd_expr(base),
-        Expr::Binary { lhs, rhs, .. } => sd_expr(lhs).or_else(|| sd_expr(rhs)),
+        // walks; the checker has the verdict (`.len`, a struct field, or
+        // E0165/E0166).
+        Expr::Field { base, .. } => sd_expr(base, structs),
+        Expr::Binary { lhs, rhs, .. } => {
+            sd_expr(lhs, structs).or_else(|| sd_expr(rhs, structs))
+        }
         // Indexing checks its BASE before its index.
-        Expr::Index { base, index, .. } => sd_expr(base).or_else(|| sd_expr(index)),
-        Expr::SliceExpr { base, lo, hi, .. } => sd_expr(base)
-            .or_else(|| sd_expr(lo))
-            .or_else(|| sd_expr(hi)),
+        Expr::Index { base, index, .. } => {
+            sd_expr(base, structs).or_else(|| sd_expr(index, structs))
+        }
+        Expr::SliceExpr { base, lo, hi, .. } => sd_expr(base, structs)
+            .or_else(|| sd_expr(lo, structs))
+            .or_else(|| sd_expr(hi, structs)),
         Expr::ArrayLit { elem, elems, .. } => {
-            sd_type(elem).or_else(|| elems.iter().find_map(sd_expr))
+            sd_type(elem, structs).or_else(|| elems.iter().find_map(|x| sd_expr(x, structs)))
+        }
+        // A struct literal `Name{ .f = e }` (stage 29): the struct NAME is
+        // a diagnostic question (E0163), not a subset one, so only the
+        // field VALUES walk — in source order, as `check_struct_lit` does.
+        Expr::StructLit { fields, .. } => {
+            fields.iter().find_map(|fi| sd_expr(&fi.value, structs))
         }
         // `@as(T, e)` is the one `@`-builtin in the stage-28 subset. With
         // the wrong argument count sema reports E0320 and checks NOTHING
@@ -317,9 +331,9 @@ fn sd_expr(e: &Expr) -> Option<Hit> {
             if args.len() != 2 {
                 return None;
             }
-            sd_targ(&args[0]).or_else(|| sd_expr(&args[1]))
+            sd_targ(&args[0], structs).or_else(|| sd_expr(&args[1], structs))
         }
-        Expr::Call { callee, args, .. } => sd_call(callee, args),
+        Expr::Call { callee, args, .. } => sd_call(callee, args, structs),
         other => Some(("expr", other.span().start)),
     }
 }
@@ -331,45 +345,49 @@ fn sd_expr(e: &Expr) -> Option<Hit> {
 /// never resolves it at all (the recovery path value-checks the first
 /// argument and everything from the third on, deliberately skipping the
 /// slot that would hold a type name).
-fn sd_call(callee: &str, args: &[Expr]) -> Option<Hit> {
+fn sd_call(callee: &str, args: &[Expr], structs: &HashSet<String>) -> Option<Hit> {
     if callee != "alloc" {
-        return args.iter().find_map(sd_expr);
+        return args.iter().find_map(|a| sd_expr(a, structs));
     }
     if args.len() != 3 {
         return args
             .first()
-            .and_then(sd_expr)
-            .or_else(|| args.iter().skip(2).find_map(sd_expr));
+            .and_then(|a| sd_expr(a, structs))
+            .or_else(|| args.iter().skip(2).find_map(|a| sd_expr(a, structs)));
     }
-    sd_expr(&args[0])
-        .or_else(|| sd_expr(&args[2]))
-        .or_else(|| sd_targ(&args[1]))
+    sd_expr(&args[0], structs)
+        .or_else(|| sd_expr(&args[2], structs))
+        .or_else(|| sd_targ(&args[1], structs))
 }
 
 /// An index-assignment PLACE (`resolve_place`'s `Index` arm, which recurses
 /// through `resolve_index_base`): an `[i]` chain rooted in a NAME. Sema
 /// checks the OUTERMOST index expression first and descends, resolving the
 /// root binding last. A field / deref / call root needs a later stage.
-fn sd_place(e: &Expr) -> Option<Hit> {
+fn sd_place(e: &Expr, structs: &HashSet<String>) -> Option<Hit> {
     match e {
         Expr::Ident { .. } => None,
-        Expr::Index { base, index, .. } => sd_expr(index).or_else(|| sd_place(base)),
+        // A FIELD place `s.f = e` (stage 29) resolves its base as a place.
+        Expr::Field { base, .. } => sd_place(base, structs),
+        Expr::Index { base, index, .. } => {
+            sd_expr(index, structs).or_else(|| sd_place(base, structs))
+        }
         other => Some(("place", other.span().start)),
     }
 }
 
-fn sd_block(b: &kardc::ast::Block) -> Option<Hit> {
-    b.stmts.iter().find_map(sd_stmt)
+fn sd_block(b: &kardc::ast::Block, structs: &HashSet<String>) -> Option<Hit> {
+    b.stmts.iter().find_map(|s| sd_stmt(s, structs))
 }
 
-fn sd_stmt(s: &Stmt) -> Option<Hit> {
+fn sd_stmt(s: &Stmt, structs: &HashSet<String>) -> Option<Hit> {
     match s {
         Stmt::Let { ty, value, .. } => ty
             .as_ref()
-            .and_then(sd_type)
-            .or_else(|| sd_expr(value)),
-        Stmt::Assign { value, .. } => sd_expr(value),
-        Stmt::Return { value, .. } => value.as_ref().and_then(sd_expr),
+            .and_then(|t| sd_type(t, structs))
+            .or_else(|| sd_expr(value, structs)),
+        Stmt::Assign { value, .. } => sd_expr(value, structs),
+        Stmt::Return { value, .. } => value.as_ref().and_then(|v| sd_expr(v, structs)),
         Stmt::If {
             cond,
             capture,
@@ -380,9 +398,9 @@ fn sd_stmt(s: &Stmt) -> Option<Hit> {
             if capture.is_some() {
                 return Some(("capture", span.start));
             }
-            sd_expr(cond)
-                .or_else(|| sd_block(then))
-                .or_else(|| els.as_deref().and_then(sd_stmt))
+            sd_expr(cond, structs)
+                .or_else(|| sd_block(then, structs))
+                .or_else(|| els.as_deref().and_then(|e| sd_stmt(e, structs)))
         }
         Stmt::While {
             cond,
@@ -394,9 +412,9 @@ fn sd_stmt(s: &Stmt) -> Option<Hit> {
             if label.is_some() {
                 return Some(("label", span.start));
             }
-            sd_expr(cond)
-                .or_else(|| cont.as_deref().and_then(sd_stmt))
-                .or_else(|| sd_block(body))
+            sd_expr(cond, structs)
+                .or_else(|| cont.as_deref().and_then(|c| sd_stmt(c, structs)))
+                .or_else(|| sd_block(body, structs))
         }
         Stmt::Break { target, span } | Stmt::Continue { target, span } => {
             if target.is_some() {
@@ -404,25 +422,25 @@ fn sd_stmt(s: &Stmt) -> Option<Hit> {
             }
             None
         }
-        Stmt::Defer { stmt, .. } => sd_stmt(stmt),
-        Stmt::Block(b) => sd_block(b),
+        Stmt::Defer { stmt, .. } => sd_stmt(stmt, structs),
+        Stmt::Block(b) => sd_block(b, structs),
         // Index-assignment `a[i] = v` (SPEC §14.2, §15.2) joined the subset
         // in stage 28; a FIELD or DEREF place needs structs / pointers, so
         // it stays an out-of-subset statement FORM.
         Stmt::FieldAssign { place, value, span, .. } => {
-            if !matches!(place, Expr::Index { .. }) {
+            if !matches!(place, Expr::Index { .. } | Expr::Field { .. }) {
                 return Some(("stmt", span.start));
             }
-            sd_place(place).or_else(|| sd_expr(value))
+            sd_place(place, structs).or_else(|| sd_expr(value, structs))
         }
         Stmt::For { .. } | Stmt::Switch { .. } | Stmt::ErrDefer { .. } => {
             Some(("stmt", s.span().start))
         }
-        Stmt::Expr(e) => sd_expr(e),
+        Stmt::Expr(e) => sd_expr(e, structs),
     }
 }
 
-/// The flat walk: stage 28 is still SINGLE-FILE, so an IMPORT PRE-PASS runs
+/// The flat walk: stage 29 is still SINGLE-FILE, so an IMPORT PRE-PASS runs
 /// first — the first `@import` item across the flattened files (append
 /// order: sub-files precede their importer; the selfhost flattener erases
 /// these items but records exactly this position, `MrOut.first_import`) —
@@ -436,21 +454,41 @@ fn ss_detect(files: &[FlatFile]) -> Option<(String, usize)> {
             }
         }
     }
+    // Every struct NAME is interned before anything resolves (Pass 0a), so
+    // a type may name a struct declared anywhere in the module.
+    let structs: HashSet<String> = files
+        .iter()
+        .flat_map(|ff| ff.module.items.iter())
+        .filter_map(|item| match item {
+            Item::Struct(s) => Some(s.name.clone()),
+            _ => None,
+        })
+        .collect();
+    let structs = &structs;
     for ff in files {
         for item in &ff.module.items {
             let hit: Option<Hit> = match item {
                 Item::Import(_) => None, // handled by the pre-pass
-                Item::Struct(s) => Some(("item", s.span.start)),
+                // A plain struct DECLARATION joins the subset in stage 29 —
+                // fields only; methods bring `Self`, receivers and the
+                // call-resolution stack, so they wait for the next stage.
+                Item::Struct(s) => {
+                    if !s.methods.is_empty() {
+                        Some(("method", s.span.start))
+                    } else {
+                        s.fields.iter().find_map(|f| sd_type(&f.ty, structs))
+                    }
+                }
                 Item::Enum(e) => Some(("item", e.span.start)),
                 Item::Union(u) => Some(("item", u.span.start)),
                 Item::ErrorSet(es) => Some(("item", es.span.start)),
-                Item::Func(f) => fn_hit(f),
+                Item::Func(f) => fn_hit(f, structs),
                 Item::Const(c) => c
                     .ty
                     .as_ref()
-                    .and_then(sd_type)
-                    .or_else(|| sd_expr(&c.value)),
-                Item::Test(t) => sd_block(&t.body),
+                    .and_then(|t| sd_type(t, structs))
+                    .or_else(|| sd_expr(&c.value, structs)),
+                Item::Test(t) => sd_block(&t.body, structs),
             };
             if let Some((word, pos)) = hit {
                 return Some((word.to_string(), ff.base + pos));
@@ -460,16 +498,16 @@ fn ss_detect(files: &[FlatFile]) -> Option<(String, usize)> {
     None
 }
 
-fn fn_hit(f: &Func) -> Option<Hit> {
+fn fn_hit(f: &Func, structs: &HashSet<String>) -> Option<Hit> {
     for p in &f.params {
         if p.is_comptime {
             return Some(("generic-param", p.span.start));
         }
-        if let Some(h) = sd_type(&p.ty) {
+        if let Some(h) = sd_type(&p.ty, structs) {
             return Some(h);
         }
     }
-    sd_type(&f.ret).or_else(|| sd_block(&f.body))
+    sd_type(&f.ret, structs).or_else(|| sd_block(&f.body, structs))
 }
 
 // ---- the reference classifier -------------------------------------------------
@@ -972,6 +1010,99 @@ fn selfhost_sema_differential_targeted_inputs() {
             "skip_float_value_of_as",
             "pub fn main() void { print(@as(i64, 1.5)); }\n",
         ),
+        // -- stage 29: plain structs --------------------------------------------
+        (
+            "ok_struct_declaration_and_use",
+            "const Point = struct {\n    x: i64,\n    y: i64,\n};\nconst Line = struct {\n    a: Point,\n    b: Point,\n    tag: []u8,\n};\nfn dx(l: Line) i64 { return l.b.x - l.a.x; }\npub fn main() void {\n    var p: Point = Point{ .x = 1, .y = 2 };\n    var q: Point = Point{ .y = 4, .x = 3 };\n    var l: Line = Line{ .a = p, .b = q, .tag = \"seg\" };\n    l.a.x = 10;\n    print(dx(l));\n    print(l.tag.len);\n}\n",
+        ),
+        (
+            "ok_struct_in_aggregates",
+            "const P = struct { x: i64 };\npub fn main() void {\n    var al: Allocator = c_allocator();\n    var ps: []P = alloc(al, P, 2);\n    ps[0] = P{ .x = 1 };\n    ps[1].x = 2;\n    var fixed: [2]P = [2]P{ P{ .x = 3 }, P{ .x = 4 } };\n    print(ps[0].x + fixed[1].x);\n    print(ps.len + fixed.len);\n    free(al, ps);\n}\n",
+        ),
+        (
+            "diag_field_forward_reference_e0160",
+            "const A = struct { b: B };\nconst B = struct { n: i64 };\npub fn main() void { print(0); }\n",
+        ),
+        (
+            "diag_field_self_reference_e0160",
+            "const A = struct { me: A };\npub fn main() void { print(0); }\n",
+        ),
+        (
+            "diag_field_unknown_type_e0161",
+            "const A = struct { n: Nope };\npub fn main() void { print(0); }\n",
+        ),
+        (
+            "diag_duplicate_field_e0162",
+            "const A = struct {\n    n: i64,\n    n: i64,\n};\npub fn main() void { print(0); }\n",
+        ),
+        (
+            "diag_struct_literal_unknown_name_e0163",
+            "pub fn main() void {\n    var p = Nope{ .x = 1 };\n}\n",
+        ),
+        (
+            "diag_struct_literal_duplicate_field_e0164",
+            "const P = struct { x: i64, y: i64 };\npub fn main() void {\n    var p: P = P{ .x = 1, .y = 2, .x = 3 };\n}\n",
+        ),
+        (
+            "diag_struct_literal_unknown_field_e0164",
+            "const P = struct { x: i64 };\npub fn main() void {\n    var p: P = P{ .x = 1, .z = 2 };\n}\n",
+        ),
+        (
+            "diag_struct_literal_missing_field_e0164",
+            "const P = struct { x: i64, y: i64 };\npub fn main() void {\n    var p: P = P{ .x = 1 };\n}\n",
+        ),
+        (
+            "diag_struct_literal_field_type_e0110",
+            "const P = struct { x: i64 };\npub fn main() void {\n    var p: P = P{ .x = true };\n}\n",
+        ),
+        (
+            "diag_field_of_non_struct_e0165_scalar",
+            "pub fn main() void {\n    var n: i64 = 1;\n    print(n.x);\n}\n",
+        ),
+        (
+            "diag_no_such_field_e0166",
+            "const P = struct { x: i64 };\npub fn main() void {\n    var p: P = P{ .x = 1 };\n    print(p.z);\n}\n",
+        ),
+        (
+            "diag_field_assign_through_const_e0167",
+            "const P = struct { x: i64 };\npub fn main() void {\n    const p: P = P{ .x = 1 };\n    p.x = 2;\n}\n",
+        ),
+        (
+            "diag_field_assign_value_type_at_value",
+            "const P = struct { x: i64 };\npub fn main() void {\n    var p: P = P{ .x = 1 };\n    p.x = true;\n}\n",
+        ),
+        (
+            "diag_field_compound_assign_at_place",
+            "const P = struct { x: u8 };\npub fn main() void {\n    var p: P = P{ .x = 1 };\n    var big: i64 = 2;\n    p.x += big;\n}\n",
+        ),
+        (
+            "diag_struct_equality_e0168",
+            "const P = struct { x: i64 };\npub fn main() void {\n    var p: P = P{ .x = 1 };\n    var q: P = P{ .x = 1 };\n    if (p == q) { print(1); }\n}\n",
+        ),
+        (
+            "diag_struct_ordering_e0110",
+            "const P = struct { x: i64 };\npub fn main() void {\n    var p: P = P{ .x = 1 };\n    var q: P = P{ .x = 1 };\n    if (p < q) { print(1); }\n}\n",
+        ),
+        (
+            "diag_print_struct_e0110",
+            "const P = struct { x: i64 };\npub fn main() void {\n    var p: P = P{ .x = 1 };\n    print(p);\n}\n",
+        ),
+        (
+            "diag_struct_argument_type_at_argument",
+            "const P = struct { x: i64 };\nconst Q = struct { x: i64 };\nfn take(p: P) void {}\npub fn main() void {\n    var q: Q = Q{ .x = 1 };\n    take(q);\n}\n",
+        ),
+        (
+            "diag_struct_field_place_chain_e0166",
+            "const A = struct { n: i64 };\nconst B = struct { a: A };\npub fn main() void {\n    var b: B = B{ .a = A{ .n = 1 } };\n    b.a.zz = 2;\n}\n",
+        ),
+        (
+            "skip_struct_with_methods",
+            "const P = struct {\n    x: i64,\n\n    fn get(self: P) i64 { return self.x; }\n};\npub fn main() void { print(0); }\n",
+        ),
+        (
+            "skip_struct_field_pointer_form",
+            "const P = struct { p: *i64 };\npub fn main() void { print(0); }\n",
+        ),
         // -- SKIP verdict positions ---------------------------------------------
         (
             "skip_float_literal_expr",
@@ -994,7 +1125,7 @@ fn selfhost_sema_differential_targeted_inputs() {
             "pub fn main() void { print(@sizeOf(i64)); }\n",
         ),
         (
-            "skip_field_place_root",
+            "diag_field_place_root_e0165",
             "pub fn main() void {\n    var s: []u8 = \"ab\";\n    s.x[0] = 1;\n}\n",
         ),
         (

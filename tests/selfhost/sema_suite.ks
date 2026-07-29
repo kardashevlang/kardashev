@@ -1,9 +1,9 @@
-// sema_suite.ks — in-language tests for the self-hosted stage-28 sema
-// mirror (v0.187, `selfhost/sema.ks`): the subset detector's verdicts +
+// sema_suite.ks — in-language tests for the self-hosted stage-29 sema
+// mirror (v0.188, `selfhost/sema.ks`): the subset detector's verdicts +
 // first-hit positions, and the checker's first-diagnostic codes + byte
 // positions, over hand-laid single-file sources. Stage 28 added the
 // aggregate data surface — strings, slices, arrays, indexing, slicing,
-// `.len`, `@as` and the allocator builtins.
+// `.len`, `@as` and the allocator builtins; stage 29 added plain structs.
 //
 // Run: kard test tests/selfhost/sema_suite.ks (driven from
 // `crates/kardc/tests/selfhost_sema.rs` so it is part of `cargo test`).
@@ -70,11 +70,12 @@ test "detector: first-hit words and positions" {
     var d3: SsDet = sh_detect(a, "pub fn main() void { switch (1) { else => { print(0); } } }");
     expect(str_eq(d3.word, "stmt"));
     expect(d3.pos == 21);
-    // An index-assignment place must be an `[i]` chain rooted in a NAME;
-    // a FIELD root needs structs, and is `place` at the field access.
-    var d4: SsDet = sh_detect(a, "pub fn main() void { var s: []u8 = \"ab\"; s.x[0] = 1; }");
+    // An assignment place must be a NAME, a FIELD chain or an `[i]` chain
+    // (stage 29 added the field form); any other root — a call here — is
+    // `place` at that expression.
+    var d4: SsDet = sh_detect(a, "pub fn main() void { f()[0] = 1; }");
     expect(str_eq(d4.word, "place"));
-    expect(d4.pos == 41);
+    expect(d4.pos == 21);
     // A labeled loop.
     var d5: SsDet = sh_detect(a, "pub fn main() void { l: while (true) { break :l; } }");
     expect(str_eq(d5.word, "label"));
@@ -261,4 +262,63 @@ test "checker: calls — arity at the call, argument type at the argument" {
     var v3: SsOut = sh_check(a, "pub fn main() void { nothere(); }");
     expect(v3.code == 100);
     expect(v3.pos == 21);
+}
+
+test "detector: plain structs are in-subset (stage 29)" {
+    var a: Allocator = c_allocator();
+    var d: SsDet = sh_detect(a, "const P = struct { x: i64, y: i64 };\nconst L = struct { a: P, tag: []u8 };\nfn dx(l: L) i64 { return l.a.x; }\npub fn main() void {\n    var p: P = P{ .x = 1, .y = 2 };\n    var l: L = L{ .a = p, .tag = \"s\" };\n    l.a.x = 3;\n    print(dx(l) + l.tag.len);\n}");
+    expect(!d.found);
+    // A struct that declares METHODS brings `Self`, receivers and the
+    // call-resolution stack: still out, at the struct item.
+    var d2: SsDet = sh_detect(a, "const P = struct {\n    x: i64,\n\n    fn get(self: P) i64 { return self.x; }\n};\npub fn main() void {}");
+    expect(str_eq(d2.word, "method"));
+    expect(d2.pos == 0);
+}
+
+test "checker: struct declaration diagnostics — E0160 / E0161 / E0162" {
+    var a: Allocator = c_allocator();
+    // A field naming a struct declared LATER is a forward reference.
+    var v1: SsOut = sh_check(a, "const A = struct { b: B };\nconst B = struct { n: i64 };\npub fn main() void {}");
+    expect(v1.code == 160);
+    expect(v1.pos == 22);
+    // An unknown field type.
+    var v2: SsOut = sh_check(a, "const A = struct { n: Nope };\npub fn main() void {}");
+    expect(v2.code == 161);
+    expect(v2.pos == 22);
+    // A repeated field name, reported at the SECOND field.
+    var v3: SsOut = sh_check(a, "const A = struct { n: i64, n: i64 };\npub fn main() void {}");
+    expect(v3.code == 162);
+    expect(v3.pos == 27);
+}
+
+test "checker: struct literal diagnostics — E0163 / E0164" {
+    var a: Allocator = c_allocator();
+    var v1: SsOut = sh_check(a, "pub fn main() void { var p = Nope{ .x = 1 }; }");
+    expect(v1.code == 163);
+    expect(v1.pos == 29);
+    // A field initialized twice: E0164 at the SECOND initializer.
+    var v2: SsOut = sh_check(a, "const P = struct { x: i64 };\npub fn main() void { var p: P = P{ .x = 1, .x = 2 }; }");
+    expect(v2.code == 164);
+    expect(v2.pos == 72);
+    // A field never initialized: E0164 at the LITERAL.
+    var v3: SsOut = sh_check(a, "const P = struct { x: i64, y: i64 };\npub fn main() void { var p: P = P{ .x = 1 }; }");
+    expect(v3.code == 164);
+    expect(v3.pos == 69);
+}
+
+test "checker: fields — E0166 / E0167 / E0168" {
+    var a: Allocator = c_allocator();
+    // A field the struct does not declare. The access span starts at the
+    // ROOT of the postfix chain, not at the field name.
+    var v1: SsOut = sh_check(a, "const P = struct { x: i64 };\npub fn main() void { var p: P = P{ .x = 1 }; print(p.z); }");
+    expect(v1.code == 166);
+    expect(v1.pos == 80);
+    // Assigning a field through a `const` binding.
+    var v2: SsOut = sh_check(a, "const P = struct { x: i64 };\npub fn main() void { const p: P = P{ .x = 1 }; p.x = 2; }");
+    expect(v2.code == 167);
+    expect(v2.pos == 76);
+    // Struct values never compare.
+    var v3: SsOut = sh_check(a, "const P = struct { x: i64 };\npub fn main() void { var p: P = P{ .x = 1 }; if (p == p) { print(1); } }");
+    expect(v3.code == 168);
+    expect(v3.pos == 78);
 }

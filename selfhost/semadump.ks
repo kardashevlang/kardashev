@@ -1,4 +1,4 @@
-// semadump.ks — driver for the self-hosted stage-28 sema mirror (v0.187).
+// semadump.ks — driver for the self-hosted stage-29 sema mirror (v0.188).
 //
 //   kard run selfhost/semadump.ks -- <file.ks> [stdpath]
 //
@@ -11,10 +11,10 @@
 //                        291–294 structural; pos in concatenated
 //                        coordinates);
 //
-//   SKIP <word> <pos>    the module parses but is outside the stage-28
+//   SKIP <word> <pos>    the module parses but is outside the stage-29
 //                        SEMA subset (`ss_detect`'s fixed walk — see
 //                        selfhost/sema.ks; `import` covers every
-//                        multi-file/std module: stage 28 is single-file);
+//                        multi-file/std module: stage 29 is single-file);
 //
 //   OK                   the module is in the subset and the checker
 //                        finds no diagnostic;

@@ -18,6 +18,53 @@ in `Cargo.toml` and `crates/kardc/src/lib.rs` (`VERSION`, reported by
 pre-tag roadmap history (Phases 0–56), each of which shipped fully green (6 unit
 suites + the smoke aggregate, JIT **and** AOT).
 
+## [0.188.0] — Self-hosting stage 29: sema over plain structs
+
+The sema mirror learns the first USER-DEFINED type. Stage 29 admits plain
+`struct` declarations — fields only — with their literals, field access,
+field assignment and every rule that hangs off them, still reporting the
+FIRST diagnostic (code AND byte position) or OK against the REAL
+`sema::check`. Structs were the single largest out-of-subset group in the
+corpus (177 files hit `item` first).
+
+- **The type system re-founds on interning.** A struct's code is far
+  larger than the scalar set, so v0.187's arithmetic slice encoding
+  (`SY_SLICE_BASE + elem`) would have collided with the neighbouring
+  bands. Every non-scalar type now sits in its own band whose OFFSET is a
+  dedup-append index into an interned table — the `StructTable` mirror:
+  `SY_STRUCT_BASE + <struct id>` (declaration order, the Rust id),
+  `SY_SLICE_BASE + <interned elem>`, `SY_ARR_BASE + <interned (elem,
+  len)>`, `SY_PTR_BASE + <interned pointee>`. Type equality stays code
+  equality, which is the one property the whole checker leans on.
+- **Passes 0a/0b** join the replay: every struct NAME interns first (so a
+  field, signature or local may name a struct declared anywhere), then
+  field types resolve in declaration order — where the `declared` set is
+  exactly every id BELOW the owner's, making a forward or cyclic
+  reference E0160, an unknown name E0161 and a repeated field E0162, each
+  at its own span, with the `i64` fallback so later field access still
+  recognises the name.
+- **New checker rules** at sema's own span choices: E0163 (a literal
+  naming no struct, at the literal), E0164 (a repeated or unknown field at
+  the FIELD-INIT, a missing one at the LITERAL — after the whole init
+  loop), E0110 (a field's value, at the VALUE), E0165/E0166 (field access
+  on a non-struct / an undeclared field — at the access, whose span starts
+  at the ROOT of the postfix chain because the parser merges left to
+  right), E0167 (assigning through a non-`var` place — which still yields
+  its type, so the rhs is checked against it), and E0168 (struct `==`/`!=`;
+  an ORDERING comparison stays the general E0110). `resolve_place` becomes
+  the real three-armed resolver — name, field chain, index chain — and
+  `resolve_index_base` gains its field arm.
+- **Differential** (`selfhost_sema.rs`): **153 OK-agreed + 65 DIAG-agreed**
+  (517 SKIP-agreed, 36 ERROR-agreed) across the 771-file corpus — 38 files
+  more than stage 28 compared (129/51 → 153/65) — floors 148/60; **109
+  targeted cases** (23 new) — all byte-identical on the first full run.
+  In-language suite: 14 → 18 blocks.
+
+Deferred to the next stage (detected, never silently skipped): a struct
+that declares METHODS or associated functions — which brings `Self`,
+`@This()`, value and pointer receivers and the call-resolution stack — is
+the new `method` verdict word; pointers, enums, unions and switch follow.
+
 ## [0.187.0] — Self-hosting stage 28: sema over strings, slices & arrays
 
 The sema mirror grows the **aggregate data surface** — the same ground the
