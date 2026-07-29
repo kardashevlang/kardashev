@@ -3098,3 +3098,2863 @@ pub fn json_emit(a: Allocator, j: Json) []u8 {
     b.deinit(a);
     return out;
 }
+
+
+// --- heap — a binary max-heap / priority queue over i64 ----------------------
+//
+// One array-backed binary MAX-heap, exposed two ways: `Heap` is the growable
+// priority queue over an explicit `Allocator` (doubling by alloc + copy +
+// free — there is no `realloc`, SPEC §16.3), and `heapify` / `heap_sort` /
+// `heap_is_valid` are free functions over storage the CALLER owns, so a
+// fixed `[N]i64` array can be heaped and sorted without allocating at all.
+// Both share the same two sift primitives, so the heap the container
+// maintains is byte-for-byte the heap the free functions accept.
+//
+// Layout: the largest element sits at index 0; the children of index `i` are
+// `2i+1` and `2i+2`, its parent is `(i-1)/2`. The invariant is
+// `xs[parent] >= xs[child]` for every child — exactly what `heap_is_valid`
+// checks. Equal elements are allowed everywhere; nothing here is stable, so
+// the order among equal elements is unspecified.
+//
+// Empty-heap convention (honest): `peek_max`, `pop_max` and `replace_max`
+// return `?i64` and yield `null` on an empty heap — no panic, and no stale
+// read of whatever the buffer still holds (`Deque.pop_front` is explicitly
+// unchecked; this is not). `?i64` IS expressible (§11, unlike `?[]u8`), and
+// a heap of `i64` may legitimately contain i64 min, so a sentinel return
+// would be genuinely ambiguous — the optional is worth its unwrap. Use
+// `h.pop_max().?` when `len()` has already been checked, `orelse <default>`
+// otherwise. `drain_desc`/`heap_k_largest` allocate; every other operation
+// except `push` is allocation-free.
+
+// Move the element at `start` UP toward the root while it is greater than
+// its parent, restoring the heap property after an insertion at `start`.
+// Only the path to the root is touched: O(log n) comparisons. The slice
+// length is irrelevant here (sifting up never looks at children), so callers
+// may pass the whole backing buffer.
+fn heap_sift_up(xs: []i64, start: usize) void {
+    var i: usize = start;
+    while (i > 0) {
+        var parent: usize = (i - 1) / 2;
+        if (xs[parent] >= xs[i]) {
+            break;
+        }
+        var t: i64 = xs[parent];
+        xs[parent] = xs[i];
+        xs[i] = t;
+        i = parent;
+    }
+}
+
+// Move the element at `start` DOWN past the LARGER of its two children while
+// it is smaller than that child, restoring the heap property inside the
+// region `xs[0..n]`. `n` may be smaller than `xs.len`: `heap_sort` shrinks
+// the heap region while the sorted tail stays in the same slice, and `Heap`
+// passes its live count rather than its capacity.
+fn heap_sift_down(xs: []i64, n: usize, start: usize) void {
+    var i: usize = start;
+    while (true) {
+        var l: usize = i * 2 + 1;
+        if (l >= n) {
+            break;                      // no children: done
+        }
+        var big: usize = l;
+        var r: usize = l + 1;
+        if (r < n and xs[r] > xs[l]) {
+            big = r;
+        }
+        if (xs[i] >= xs[big]) {
+            break;                      // parent already dominates
+        }
+        var t: i64 = xs[i];
+        xs[i] = xs[big];
+        xs[big] = t;
+        i = big;
+    }
+}
+
+/// Is `xs` a valid binary max-heap — is every node at index `i` at least as
+/// large as its children at `2i+1` and `2i+2`? Empty and single-element
+/// slices are heaps, and so is any slice of equal elements. O(n), no
+/// allocation, `xs` untouched.
+pub fn heap_is_valid(xs: []i64) bool {
+    var i: usize = 0;
+    while (i < xs.len) : (i += 1) {
+        var l: usize = i * 2 + 1;
+        if (l < xs.len and xs[i] < xs[l]) {
+            return false;
+        }
+        var r: usize = l + 1;
+        if (r < xs.len and xs[i] < xs[r]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// Rearrange `xs` in place into a valid binary max-heap (Floyd's bottom-up
+/// build: sift every internal node down, from the last one — index
+/// `xs.len / 2 - 1` — back to the root). O(n), strictly cheaper than
+/// `xs.len` separate insertions. Slices shorter than 2 elements are already
+/// heaps and are left untouched. `heap_is_valid(xs)` is true afterwards for
+/// every input.
+pub fn heapify(xs: []i64) void {
+    if (xs.len < 2) {
+        return;
+    }
+    var i: usize = xs.len / 2;          // one past the last internal node
+    while (i > 0) {
+        i -= 1;
+        heap_sift_down(xs, xs.len, i);
+    }
+}
+
+/// Sort `xs` in place, ASCENDING, by heapsort: build a max-heap over the
+/// whole slice, then repeatedly swap the root (the largest element still in
+/// the heap) with the last unsorted slot and sift the new root down over the
+/// heap region, which shrinks by one each round. O(n log n) in the WORST
+/// case with no allocation and no recursion — the trade against the
+/// `sort(i64, xs)` quicksort, which is faster on average but O(n^2) on an
+/// adversarial input and recurses. Not stable. Empty and single-element
+/// slices are no-ops.
+pub fn heap_sort(xs: []i64) void {
+    if (xs.len < 2) {
+        return;
+    }
+    heapify(xs);
+    var n: usize = xs.len;
+    while (n > 1) {
+        n -= 1;                         // xs[n] becomes its final slot
+        var t: i64 = xs[0];
+        xs[0] = xs[n];
+        xs[n] = t;
+        heap_sift_down(xs, n, 0);
+    }
+}
+
+/// A growable binary MAX-heap (priority queue) of `i64` on an explicit
+/// allocator: `push` in O(log n), `peek_max` in O(1), `pop_max` in
+/// O(log n). Build one with `Heap.init(a)`, `Heap.init_capacity(a, n)` or
+/// `Heap.from_slice(a, xs)`; release it with `deinit(a)`. Pass the SAME
+/// allocator to every call. `peek_max`/`pop_max`/`replace_max` return
+/// `?i64` — `null` means empty (see the module header). The live elements
+/// are `items[0..count]`, always a valid heap between calls, so
+/// `heap_is_valid(h.items[0..h.len()])` holds at every observation point.
+pub const Heap = struct {
+    items: []i64,       // backing storage; only items[0..count] is live
+    count: usize,       // number of live elements
+
+    /// An empty heap with a small initial capacity (4 slots). Free it with
+    /// `deinit(a)`.
+    fn init(a: Allocator) Self {
+        return Self{ .items = alloc(a, i64, 4), .count = 0 };
+    }
+
+    /// An empty heap whose buffer already holds at least `cap` elements, so
+    /// `cap` pushes cannot reallocate. `cap == 0` still allocates one slot
+    /// (doubling from zero would never grow). Free it with `deinit(a)`.
+    fn init_capacity(a: Allocator, cap: usize) Self {
+        var c: usize = cap;
+        if (c == 0) {
+            c = 1;
+        }
+        return Self{ .items = alloc(a, i64, c), .count = 0 };
+    }
+
+    /// A heap holding a COPY of every element of `xs`, built in O(n) with
+    /// Floyd's `heapify` instead of `xs.len` sift-ups. `xs` itself is not
+    /// modified and need not outlive the heap. Free it with `deinit(a)`.
+    fn from_slice(a: Allocator, xs: []i64) Self {
+        var cap: usize = xs.len;
+        if (cap == 0) {
+            cap = 1;
+        }
+        var buf: []i64 = alloc(a, i64, cap);
+        var i: usize = 0;
+        while (i < xs.len) : (i += 1) {
+            buf[i] = xs[i];
+        }
+        heapify(buf[0..xs.len]);
+        return Self{ .items = buf, .count = xs.len };
+    }
+
+    // Double the backing buffer: allocate, copy the live prefix, free the
+    // old storage (there is no `realloc`, SPEC §16.3).
+    fn grow(self: *Self, a: Allocator) void {
+        var grown: []i64 = alloc(a, i64, self.items.len * 2);
+        var i: usize = 0;
+        while (i < self.count) : (i += 1) {
+            grown[i] = self.items[i];
+        }
+        free(a, self.items);
+        self.items = grown;
+    }
+
+    /// Insert `x`, restoring the heap property by sifting it up, O(log n).
+    /// The buffer doubles when full (amortised O(1) allocation cost).
+    fn push(self: *Self, a: Allocator, x: i64) void {
+        if (self.count == self.items.len) {
+            self.grow(a);
+        }
+        self.items[self.count] = x;
+        self.count += 1;
+        heap_sift_up(self.items, self.count - 1);
+    }
+
+    /// Push every element of `xs`, in order. Equivalent to a `push` loop;
+    /// for a heap that is still EMPTY, `Heap.from_slice` is the O(n) way.
+    fn push_slice(self: *Self, a: Allocator, xs: []i64) void {
+        for (xs) |x| {
+            self.push(a, x);
+        }
+    }
+
+    /// The largest element without removing it, or `null` when the heap is
+    /// empty. O(1).
+    fn peek_max(self: Self) ?i64 {
+        if (self.count == 0) {
+            return null;
+        }
+        return self.items[0];
+    }
+
+    /// Remove and return the largest element, or `null` when the heap is
+    /// empty (the heap is then left untouched). The last element takes the
+    /// root's place and sifts down, O(log n). The buffer never shrinks.
+    fn pop_max(self: *Self) ?i64 {
+        if (self.count == 0) {
+            return null;
+        }
+        var top: i64 = self.items[0];
+        self.count -= 1;
+        if (self.count > 0) {
+            self.items[0] = self.items[self.count];
+            heap_sift_down(self.items, self.count, 0);
+        }
+        return top;
+    }
+
+    /// Replace the largest element with `x` in ONE sift-down and return the
+    /// element replaced. On an empty heap this returns `null` and changes
+    /// nothing — `x` is NOT inserted, because growing needs an allocator
+    /// this signature does not take; use `push` for that case. Cheaper than
+    /// `pop_max` then `push` (one sift instead of two) and it never
+    /// reallocates, which makes it the bounded top-k primitive.
+    fn replace_max(self: *Self, x: i64) ?i64 {
+        if (self.count == 0) {
+            return null;
+        }
+        var top: i64 = self.items[0];
+        self.items[0] = x;
+        heap_sift_down(self.items, self.count, 0);
+        return top;
+    }
+
+    /// Number of elements currently held.
+    fn len(self: Self) usize {
+        return self.count;
+    }
+
+    /// True when the heap holds no elements.
+    fn is_empty(self: Self) bool {
+        return self.count == 0;
+    }
+
+    /// Slots the backing buffer currently holds — always `>= len()`. Grows
+    /// by doubling and never shrinks (`clear` and `pop_max` keep it).
+    fn capacity(self: Self) usize {
+        return self.items.len;
+    }
+
+    /// Drop every element, KEEPING the backing buffer for reuse: no
+    /// allocation and no free, so the heap stays usable and `deinit(a)` is
+    /// still required to release the storage.
+    fn clear(self: *Self) void {
+        self.count = 0;
+    }
+
+    /// Every element in DESCENDING order in a freshly-allocated `[]i64` of
+    /// exactly `len()` elements, DRAINING the heap (empty afterwards, but
+    /// still usable — its buffer is retained). Free the result with
+    /// `free(a, result)`; an empty heap yields a zero-length slice that is
+    /// still freeable. O(n log n).
+    fn drain_desc(self: *Self, a: Allocator) []i64 {
+        var out: []i64 = alloc(a, i64, self.count);
+        var i: usize = 0;
+        while (self.count > 0) : (i += 1) {
+            out[i] = self.pop_max().?;
+        }
+        return out;
+    }
+
+    /// Release the backing buffer. The heap must not be used afterwards.
+    fn deinit(self: Self, a: Allocator) void {
+        free(a, self.items);
+    }
+};
+
+/// The `k` largest elements of `xs` in DESCENDING order, in a
+/// freshly-allocated `[]i64` — free it with `free(a, result)`. `k` above
+/// `xs.len` is clamped, so the result always holds `min(k, xs.len)`
+/// elements; `k == 0` yields a zero-length (still freeable) slice. `xs` is
+/// NOT modified: the work happens in a private copy. O(n + k log n) — one
+/// Floyd build plus `k` pops, cheaper than sorting when `k` is small.
+pub fn heap_k_largest(a: Allocator, xs: []i64, k: usize) []i64 {
+    var n: usize = k;
+    if (n > xs.len) {
+        n = xs.len;
+    }
+    var h: Heap = Heap.from_slice(a, xs);
+    var out: []i64 = alloc(a, i64, n);
+    var i: usize = 0;
+    while (i < n) : (i += 1) {
+        out[i] = h.pop_max().?;
+    }
+    h.deinit(a);
+    return out;
+}
+
+
+// --- datetime — proleptic-Gregorian civil date arithmetic on i64 -------------
+//
+// Pure CIVIL DATE math: no OS clock, no time zones, no time of day. The
+// calendar is the PROLEPTIC Gregorian one — the Gregorian rules projected
+// backwards through the 1582 reform and past year 1 into year 0 and negative
+// ("astronomical") years, where year 0 is 1 BC, year -1 is 2 BC, and so on.
+// Every year has the usual twelve months and the plain Gregorian leap rule
+// applies at every point in time, so dates before 1582 will NOT agree with
+// the Julian calendar that was in civil use back then — that is the standard
+// ISO-8601 convention and it is what makes date arithmetic total.
+//
+// The pivot is the `days_from_civil` / `civil_from_days` pair (Howard
+// Hinnant's chronological algorithms, the ones behind C++20 `<chrono>`):
+// they shift the year to start on March 1 — so the leap day is last and
+// every other month length is regular — and count 400-year "eras" of exactly
+// 146097 days. The result is branch-light integer arithmetic that is exact
+// for negative days without any special casing, and an epoch day count that
+// round-trips: `civil_from_days(days_from_civil(y, m, d))` is `y`-`m`-`d`
+// for every real date. Day 0 is 1970-01-01 (a Thursday), 1969-12-31 is -1.
+//
+// Everything here is `i64` and allocation-free except `fmt_iso_date` (and
+// the `CivilDate.fmt` method), which take an explicit `Allocator` like the
+// rest of std. Nothing panics on nonsense input: predicates return false,
+// `days_in_month` returns 0 for a month outside 1..12, and `parse_iso_date`
+// reports a validity flag instead of failing. Caveat: the arithmetic is not
+// overflow-checked — keep years within roughly +/-25 million (the day count
+// and the `y * 12` in `add_months` must fit in i64), which every real
+// calendar use does by a wide margin.
+
+/// Is `y` a leap year in the proleptic Gregorian calendar? Divisible by 4,
+/// except centuries, except multiples of 400. The test is sign-agnostic, so
+/// it applies unchanged to year 0 and to negative years: 0 and -400 are
+/// leap, -100 is not, -4 is.
+pub fn is_leap_year(y: i64) bool {
+    if (y % 4 != 0) {
+        return false;
+    }
+    if (y % 100 != 0) {
+        return true;
+    }
+    return y % 400 == 0;
+}
+
+/// The number of days in month `m` (1..12) of year `y` — 31/30 as usual and
+/// 28 or 29 for February according to `is_leap_year`. A month outside 1..12
+/// returns 0 (no panic), which also makes `is_valid_date` reject it.
+pub fn days_in_month(y: i64, m: i64) i64 {
+    if (m < 1 or m > 12) {
+        return 0;
+    }
+    if (m == 2) {
+        if (is_leap_year(y)) {
+            return 29;
+        }
+        return 28;
+    }
+    if (m == 4 or m == 6 or m == 9 or m == 11) {
+        return 30;
+    }
+    return 31;
+}
+
+/// The number of days in year `y`: 366 in a leap year, 365 otherwise.
+pub fn days_in_year(y: i64) i64 {
+    if (is_leap_year(y)) {
+        return 366;
+    }
+    return 365;
+}
+
+/// Is `y`-`m`-`d` a real calendar date? The month must be 1..12 and the day
+/// 1..`days_in_month(y, m)`; the year is unrestricted (every i64 year exists
+/// in the proleptic calendar).
+pub fn is_valid_date(y: i64, m: i64, d: i64) bool {
+    if (m < 1 or m > 12) {
+        return false;
+    }
+    if (d < 1) {
+        return false;
+    }
+    return d <= days_in_month(y, m);
+}
+
+/// Days since the epoch 1970-01-01 for the civil date `y`-`m`-`d` (negative
+/// before the epoch): 1970-01-01 -> 0, 1970-01-02 -> 1, 1969-12-31 -> -1,
+/// 2000-03-01 -> 11017, 0000-03-01 -> -719468.
+///
+/// Hinnant's algorithm: March-based years (`m <= 2` counts as the tail of
+/// the previous year, putting the leap day last) turn the month lengths into
+/// the regular pattern `(153 * mp + 2) / 5`; the year is then split into a
+/// 400-year era of exactly 146097 days plus a year-of-era in 0..399, so
+/// every division below has a non-negative dividend and C's truncating `/`
+/// is already the floor. `d` outside the month's real range is not rejected
+/// — it simply extends past the month end (`days_from_civil(2024, 1, 32)`
+/// equals `days_from_civil(2024, 2, 1)`), which is occasionally useful and
+/// always consistent.
+pub fn days_from_civil(y: i64, m: i64, d: i64) i64 {
+    var ay: i64 = y;
+    if (m <= 2) {
+        ay -= 1;
+    }
+    var era: i64 = ay / 400;
+    if (ay < 0) {
+        era = (ay - 399) / 400;         // floor for negative years
+    }
+    var yoe: i64 = ay - era * 400;      // [0, 399]
+    var mp: i64 = m - 3;                // March-based month index
+    if (m <= 2) {
+        mp = m + 9;
+    }
+    var doy: i64 = (153 * mp + 2) / 5 + d - 1;              // [0, 365]
+    var doe: i64 = yoe * 365 + yoe / 4 - yoe / 100 + doy;   // [0, 146096]
+    return era * 146097 + doe - 719468;
+}
+
+/// The day of the week of `y`-`m`-`d`, 0 = Sunday through 6 = Saturday.
+/// 1970-01-01 (day 0) was a Thursday, so this is `(days + 4) mod 7` taken
+/// with a FLOOR remainder (`mod_floor`) — correct for pre-epoch dates too.
+pub fn day_of_week(y: i64, m: i64, d: i64) i64 {
+    return mod_floor(days_from_civil(y, m, d) + 4, 7);
+}
+
+/// The 1-based day of the year of `y`-`m`-`d`: 1 for January 1, 365 in a
+/// common year and 366 in a leap year for December 31. Computed as the
+/// distance from January 1 of the same year, so it needs a valid month.
+pub fn day_of_year(y: i64, m: i64, d: i64) i64 {
+    return days_from_civil(y, m, d) - days_from_civil(y, 1, 1) + 1;
+}
+
+/// Signed number of days from the FIRST date to the SECOND — the value `n`
+/// for which `add_days(y1, m1, d1, n)` is `y2`-`m2`-`d2`. Positive when the
+/// second date is later, 0 when they are the same day, negative when it is
+/// earlier.
+pub fn date_diff_days(y1: i64, m1: i64, d1: i64, y2: i64, m2: i64, d2: i64) i64 {
+    return days_from_civil(y2, m2, d2) - days_from_civil(y1, m1, d1);
+}
+
+/// Chronological comparison of two civil dates: -1 when the first is
+/// earlier, 0 when they are the same date, 1 when the first is later.
+/// Compares the (year, month, day) fields directly, so it is allocation- and
+/// division-free and orders out-of-range field values sensibly too.
+pub fn date_cmp(y1: i64, m1: i64, d1: i64, y2: i64, m2: i64, d2: i64) i64 {
+    if (y1 != y2) {
+        return sign(y1 - y2);
+    }
+    if (m1 != m2) {
+        return sign(m1 - m2);
+    }
+    return sign(d1 - d2);
+}
+
+/// ISO-8601 weekday number of `y`-`m`-`d`: Monday 1 … Sunday 7. Same
+/// information as `day_of_week`, renumbered for the ISO week rules below.
+pub fn iso_weekday(y: i64, m: i64, d: i64) i64 {
+    var w: i64 = day_of_week(y, m, d);
+    if (w == 0) {
+        return 7;
+    }
+    return w;
+}
+
+// The number of ISO weeks in year `y`: 53 when the year starts on a Thursday
+// or when a leap year starts on a Wednesday (either way it contains 53
+// Thursdays), 52 otherwise.
+fn datetime_iso_weeks_in_year(y: i64) i64 {
+    var jan1: i64 = day_of_week(y, 1, 1);
+    if (jan1 == 4) {
+        return 53;
+    }
+    if (jan1 == 3 and is_leap_year(y)) {
+        return 53;
+    }
+    return 52;
+}
+
+// The raw ISO week index of a date within its own calendar year: 0 when the
+// date belongs to the last week of the previous year, and one past
+// `datetime_iso_weeks_in_year(y)` when it belongs to week 1 of the next.
+// The dividend is at least 1 - 7 + 10 = 4, so `/` is exact here.
+fn datetime_iso_week_raw(y: i64, m: i64, d: i64) i64 {
+    return (day_of_year(y, m, d) - iso_weekday(y, m, d) + 10) / 7;
+}
+
+/// The ISO-8601 week number (1..53) containing `y`-`m`-`d`. Weeks run Monday
+/// to Sunday and week 1 is the one holding the year's first Thursday, so the
+/// first days of January can belong to week 52/53 of the previous
+/// week-numbering year and the last days of December to week 1 of the next —
+/// use `iso_week_year` for the year that pairs with this number
+/// (2021-01-01 is 2020-W53, 2019-12-30 is 2020-W01).
+pub fn iso_week_of_year(y: i64, m: i64, d: i64) i64 {
+    var w: i64 = datetime_iso_week_raw(y, m, d);
+    if (w < 1) {
+        return datetime_iso_weeks_in_year(y - 1);
+    }
+    if (w > datetime_iso_weeks_in_year(y)) {
+        return 1;
+    }
+    return w;
+}
+
+/// The ISO-8601 week-numbering year of `y`-`m`-`d` — the year that owns the
+/// week `iso_week_of_year` returns. It is `y` itself except for the few days
+/// at either end of January/December that fall into a neighbouring year's
+/// week (2021-01-01 -> 2020, 2019-12-30 -> 2020).
+pub fn iso_week_year(y: i64, m: i64, d: i64) i64 {
+    var w: i64 = datetime_iso_week_raw(y, m, d);
+    if (w < 1) {
+        return y - 1;
+    }
+    if (w > datetime_iso_weeks_in_year(y)) {
+        return y + 1;
+    }
+    return y;
+}
+
+/// The English name of weekday `w` in `day_of_week`'s numbering (0 = Sunday
+/// … 6 = Saturday), or `""` when `w` is out of range. A static view — there
+/// is nothing to free.
+pub fn weekday_name(w: i64) []u8 {
+    if (w == 0) {
+        return "Sunday";
+    }
+    if (w == 1) {
+        return "Monday";
+    }
+    if (w == 2) {
+        return "Tuesday";
+    }
+    if (w == 3) {
+        return "Wednesday";
+    }
+    if (w == 4) {
+        return "Thursday";
+    }
+    if (w == 5) {
+        return "Friday";
+    }
+    if (w == 6) {
+        return "Saturday";
+    }
+    return "";
+}
+
+/// The English name of month `m` (1 = January … 12 = December), or `""` when
+/// `m` is out of range. A static view — there is nothing to free.
+pub fn month_name(m: i64) []u8 {
+    if (m == 1) {
+        return "January";
+    }
+    if (m == 2) {
+        return "February";
+    }
+    if (m == 3) {
+        return "March";
+    }
+    if (m == 4) {
+        return "April";
+    }
+    if (m == 5) {
+        return "May";
+    }
+    if (m == 6) {
+        return "June";
+    }
+    if (m == 7) {
+        return "July";
+    }
+    if (m == 8) {
+        return "August";
+    }
+    if (m == 9) {
+        return "September";
+    }
+    if (m == 10) {
+        return "October";
+    }
+    if (m == 11) {
+        return "November";
+    }
+    if (m == 12) {
+        return "December";
+    }
+    return "";
+}
+
+// Append `v` to `b` as two digits, zero-padded (values 0..9 gain a leading
+// '0'). Anything outside 0..99 is appended by `fmt_i64`'s plain rendering,
+// so a malformed field stays visible instead of being silently truncated.
+fn datetime_pad2(b: *StrBuilder, a: Allocator, v: i64) void {
+    if (v >= 0 and v < 10) {
+        b.append_byte(a, 48);           // '0'
+    }
+    b.append_i64(a, v);
+}
+
+/// Render the civil date `y`-`m`-`d` as ISO-8601 `YYYY-MM-DD` into a
+/// freshly-allocated `[]u8` (free it with `free(a, result)`). The year is
+/// zero-padded to four digits and keeps any extra digits ("10000-01-01"); a
+/// negative year uses ISO-8601's expanded form — a leading '-' then four
+/// padded digits ("-0044-03-15"). Month and day are exactly two digits.
+/// Nothing is validated here: the caller's fields are rendered as given
+/// (`fmt_iso_date(a, 2024, 13, 40)` is "2024-13-40"), which keeps the
+/// formatter total and makes bad data legible. Round-trip note: the output
+/// feeds straight back into `parse_iso_date` for years -9999..9999; a year
+/// needing five or more digits still renders, but `parse_iso_date` reads
+/// exactly four year digits and will reject it.
+pub fn fmt_iso_date(a: Allocator, y: i64, m: i64, d: i64) []u8 {
+    var b: StrBuilder = StrBuilder.init(a);
+    if (y < 0) {
+        b.append_byte(a, 45);           // '-'
+    }
+    var ay: i64 = iabs64(y);
+    var digits: i64 = 1;
+    var t: i64 = ay;
+    while (t >= 10) : (t = t / 10) {
+        digits += 1;
+    }
+    while (digits < 4) : (digits += 1) {
+        b.append_byte(a, 48);           // '0' left-pad of the year
+    }
+    b.append_i64(a, ay);
+    b.append_byte(a, 45);               // '-'
+    datetime_pad2(&b, a, m);
+    b.append_byte(a, 45);               // '-'
+    datetime_pad2(&b, a, d);
+    var out: []u8 = b.build(a);
+    b.deinit(a);
+    return out;
+}
+
+/// A civil date as a plain (year, month, day) triple — the result type of
+/// `civil_from_days`, `add_days`, `add_months`, `add_years` and the payload
+/// of `ParsedDate`. `y` is the astronomical year (0 == 1 BC, negatives
+/// before that), `m` is 1..12 and `d` is 1..31; the struct itself imposes
+/// nothing, so `valid()` is the check. The methods mirror the free functions
+/// of this module for a fluent style: `CivilDate.from_days(0).plus_days(59)`.
+pub const CivilDate = struct {
+    /// The (astronomical, possibly negative or zero) year.
+    y: i64,
+    /// The month, 1 = January … 12 = December.
+    m: i64,
+    /// The day of the month, 1-based.
+    d: i64,
+
+    /// The civil date `z` days after the epoch 1970-01-01 (negative `z` is
+    /// before it) — the inverse of `days_from_civil`, exact for every i64
+    /// day count that keeps the year in range.
+    ///
+    /// Hinnant's algorithm run backwards: shift into the March-based era
+    /// scale, recover the era and day-of-era, invert the leap pattern for
+    /// the year-of-era, then the regular March-based month lengths for the
+    /// month and day, and finally shift January/February back into the
+    /// following calendar year.
+    fn from_days(z0: i64) Self {
+        var z: i64 = z0 + 719468;               // shift epoch to 0000-03-01
+        var era: i64 = z / 146097;
+        if (z < 0) {
+            era = (z - 146096) / 146097;        // floor for negative days
+        }
+        var doe: i64 = z - era * 146097;                                // [0, 146096]
+        var yoe: i64 = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;  // [0, 399]
+        var yy: i64 = yoe + era * 400;
+        var doy: i64 = doe - (365 * yoe + yoe / 4 - yoe / 100);         // [0, 365]
+        var mp: i64 = (5 * doy + 2) / 153;                              // [0, 11]
+        var dd: i64 = doy - (153 * mp + 2) / 5 + 1;                     // [1, 31]
+        var mm: i64 = mp + 3;
+        if (mp >= 10) {
+            mm = mp - 9;                        // January / February
+        }
+        if (mm <= 2) {
+            yy += 1;                            // back to the calendar year
+        }
+        return Self{ .y = yy, .m = mm, .d = dd };
+    }
+
+    /// Days since 1970-01-01 for this date (`days_from_civil`).
+    fn to_days(self: Self) i64 {
+        return days_from_civil(self.y, self.m, self.d);
+    }
+
+    /// Is this a real calendar date (`is_valid_date`)?
+    fn valid(self: Self) bool {
+        return is_valid_date(self.y, self.m, self.d);
+    }
+
+    /// The day of the week, 0 = Sunday … 6 = Saturday (`day_of_week`).
+    fn weekday(self: Self) i64 {
+        return day_of_week(self.y, self.m, self.d);
+    }
+
+    /// The 1-based day of the year (`day_of_year`).
+    fn yday(self: Self) i64 {
+        return day_of_year(self.y, self.m, self.d);
+    }
+
+    /// This date shifted by `n` days (negative shifts backwards).
+    fn plus_days(self: Self, n: i64) Self {
+        return Self.from_days(self.to_days() + n);
+    }
+
+    /// Chronological comparison with `other`: -1 earlier, 0 equal, 1 later
+    /// (`date_cmp`).
+    fn cmp(self: Self, other: Self) i64 {
+        return date_cmp(self.y, self.m, self.d, other.y, other.m, other.d);
+    }
+
+    /// Is this the same date as `other`? (Structs have no `==`.)
+    fn eq(self: Self, other: Self) bool {
+        return self.y == other.y and self.m == other.m and self.d == other.d;
+    }
+
+    /// This date as freshly-allocated ISO-8601 `YYYY-MM-DD` text (free it
+    /// with `free(a, result)`) — see `fmt_iso_date`.
+    fn fmt(self: Self, a: Allocator) []u8 {
+        return fmt_iso_date(a, self.y, self.m, self.d);
+    }
+};
+
+/// The civil date `z` days after the epoch 1970-01-01 (negative `z` is
+/// before it): `civil_from_days(0)` is 1970-01-01, `civil_from_days(-1)` is
+/// 1969-12-31. Exact inverse of `days_from_civil` for every real date.
+pub fn civil_from_days(z: i64) CivilDate {
+    return CivilDate.from_days(z);
+}
+
+/// The date `n` days after `y`-`m`-`d` (negative `n` counts backwards):
+/// `add_days(2024, 2, 28, 1)` is 2024-02-29 and `add_days(1970, 1, 1, -1)`
+/// is 1969-12-31. Exact for any span — it is a day-count round trip, not a
+/// month-by-month walk.
+pub fn add_days(y: i64, m: i64, d: i64, n: i64) CivilDate {
+    return civil_from_days(days_from_civil(y, m, d) + n);
+}
+
+/// The date `n` months after `y`-`m`-`d` (negative `n` counts backwards),
+/// with the day CLAMPED to the end of the target month — the usual calendar
+/// convention, since "one month after January 31" has no exact meaning:
+/// `add_months(2023, 1, 31, 1)` is 2023-02-28, `add_months(2024, 1, 31, 1)`
+/// is 2024-02-29 and `add_months(2024, 3, 31, -1)` is 2024-02-29. Clamping
+/// makes the operation non-invertible (adding then subtracting a month can
+/// move the day), unlike `add_days`.
+pub fn add_months(y: i64, m: i64, d: i64, n: i64) CivilDate {
+    var total: i64 = y * 12 + (m - 1) + n;      // months since year 0, January
+    var ny: i64 = div_floor(total, 12);
+    var nm: i64 = mod_floor(total, 12) + 1;
+    var last: i64 = days_in_month(ny, nm);
+    var nd: i64 = d;
+    if (nd > last) {
+        nd = last;
+    }
+    return CivilDate{ .y = ny, .m = nm, .d = nd };
+}
+
+/// The date `n` years after `y`-`m`-`d` (negative `n` counts backwards),
+/// clamping February 29 to February 28 when the target year is not a leap
+/// year: `add_years(2024, 2, 29, 1)` is 2025-02-28 while
+/// `add_years(2024, 2, 29, 4)` is 2028-02-29. Exactly `add_months` by
+/// `12 * n`.
+pub fn add_years(y: i64, m: i64, d: i64, n: i64) CivilDate {
+    return add_months(y, m, d, n * 12);
+}
+
+/// The result of `parse_iso_date`: a `CivilDate` plus the validity flag that
+/// says whether the input really was a well-formed, calendar-valid ISO date.
+/// When `ok` is false, `date` is the epoch 1970-01-01 — a defined value, not
+/// a meaningful one, so always test `ok` first.
+pub const ParsedDate = struct {
+    /// True iff the whole input parsed AND named a real calendar date.
+    ok: bool,
+    /// The parsed date; 1970-01-01 when `ok` is false.
+    date: CivilDate,
+};
+
+// Are the `n` bytes of `s` starting at `at` all ASCII digits? (`at + n` is
+// assumed in range — every caller has already checked the length.)
+fn datetime_all_digits(s: []u8, at: usize, n: usize) bool {
+    var i: usize = 0;
+    while (i < n) : (i += 1) {
+        var c: u8 = s[at + i];
+        if (c < 48 or c > 57) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The unsigned value of the `n` decimal digits of `s` starting at `at`
+// (digits already validated by `datetime_all_digits`).
+fn datetime_digits(s: []u8, at: usize, n: usize) i64 {
+    var v: i64 = 0;
+    var i: usize = 0;
+    while (i < n) : (i += 1) {
+        v = v * 10 + (@as(i64, s[at + i]) - 48);
+    }
+    return v;
+}
+
+/// Parse ISO-8601 `YYYY-MM-DD` (optionally with a leading '-' for a negative
+/// year, ISO's expanded form: "-0044-03-15") into a `ParsedDate`. STRICT —
+/// the whole string must be exactly the date, with four year digits, two
+/// month digits, two day digits and '-' separators; no spaces, no sign other
+/// than a leading '-', no trailing text, no shortened fields ("1970-1-1" is
+/// rejected). The date must also exist: "2023-02-29" and "1970-13-01" parse
+/// syntactically but come back with `ok == false`, as does "-0000-01-01"
+/// (ISO-8601 forbids a negative zero year). On any rejection `date` is the
+/// epoch 1970-01-01.
+pub fn parse_iso_date(s: []u8) ParsedDate {
+    var bad: ParsedDate = ParsedDate{
+        .ok = false,
+        .date = CivilDate{ .y = 1970, .m = 1, .d = 1 },
+    };
+    var off: usize = 0;
+    var neg: bool = false;
+    if (s.len > 0 and s[0] == 45) {             // '-' expanded negative year
+        neg = true;
+        off = 1;
+    }
+    if (s.len != off + 10) {
+        return bad;
+    }
+    if (s[off + 4] != 45 or s[off + 7] != 45) { // the two separators
+        return bad;
+    }
+    if (!datetime_all_digits(s, off, 4)) {
+        return bad;
+    }
+    if (!datetime_all_digits(s, off + 5, 2)) {
+        return bad;
+    }
+    if (!datetime_all_digits(s, off + 8, 2)) {
+        return bad;
+    }
+    var y: i64 = datetime_digits(s, off, 4);
+    if (neg) {
+        if (y == 0) {
+            return bad;                         // "-0000" is not a year
+        }
+        y = 0 - y;
+    }
+    var m: i64 = datetime_digits(s, off + 5, 2);
+    var d: i64 = datetime_digits(s, off + 8, 2);
+    if (!is_valid_date(y, m, d)) {
+        return bad;
+    }
+    return ParsedDate{
+        .ok = true,
+        .date = CivilDate{ .y = y, .m = m, .d = d },
+    };
+}
+
+
+// --- sha256 — SHA-256 (FIPS 180-4) + HMAC-SHA-256 (RFC 2104/4231) -----------
+//
+// A byte-oriented SHA-256 over `[]u8`: the streaming `Sha256` hasher, one-shot
+// `sha256` / `sha256_hex`, and keyed `hmac_sha256` / `hmac_sha256_verify`.
+// Messages are whole bytes only (the bit-oriented variants of FIPS 180-4 are
+// not offered), so the padded length always lands on a byte boundary.
+//
+// All state arithmetic is `u32`, which wraps modulo 2^32 by definition — the
+// additions of the compression function and the `(x >> n) | (x << (32 - n))`
+// rotations therefore need no explicit masking (a u32 shift-left truncates,
+// so the wrapped-out high bits are already gone). Rotation distances are all
+// in 1..31, so neither shift is ever by 32 (which would be undefined).
+//
+// Nothing here is allocation-hungry: the hasher is a value type holding a
+// 64-byte block buffer, so `Sha256`, `sha256_into` and `hmac_sha256_into`
+// allocate nothing at all. The `[]u8`-returning wrappers (`sha256`,
+// `sha256_hex`, `hmac_sha256`, `hmac_sha256_hex`) take an explicit Allocator
+// and hand back fresh storage — free it with `free(a, result)`.
+//
+// Digests are big-endian, per the standard: `h[0]` supplies bytes 0..3, and
+// `sha256_hex` is the usual lowercase 64-character spelling.
+
+/// Length of a SHA-256 digest in bytes (32).
+pub const SHA256_DIGEST_LEN: usize = 32;
+
+/// SHA-256's block size in bytes (64) — also HMAC's key-block size.
+pub const SHA256_BLOCK_LEN: usize = 64;
+
+/// Length of the lowercase hex spelling of a digest, in bytes (64).
+pub const SHA256_HEX_LEN: usize = 64;
+
+// The 64 round constants K[0..63] of FIPS 180-4 §4.2.2 (the first 32 bits of
+// the fractional parts of the cube roots of the first 64 primes), in decimal.
+fn sha256_k_table() [64]u32 {
+    return [64]u32{
+        1116352408, 1899447441, 3049323471, 3921009573,
+        961987163, 1508970993, 2453635748, 2870763221,
+        3624381080, 310598401, 607225278, 1426881987,
+        1925078388, 2162078206, 2614888103, 3248222580,
+        3835390401, 4022224774, 264347078, 604807628,
+        770255983, 1249150122, 1555081692, 1996064986,
+        2554220882, 2821834349, 2952996808, 3210313671,
+        3336571891, 3584528711, 113926993, 338241895,
+        666307205, 773529912, 1294757372, 1396182291,
+        1695183700, 1986661051, 2177026350, 2456956037,
+        2730485921, 2820302411, 3259730800, 3345764771,
+        3516065817, 3600352804, 4094571909, 275423344,
+        430227734, 506948616, 659060556, 883997877,
+        958139571, 1322822218, 1537002063, 1747873779,
+        1955562222, 2024104815, 2227730452, 2361852424,
+        2428436474, 2756734187, 3204031479, 3329325298,
+    };
+}
+
+// A zeroed 64-word message schedule (the language has no array-typed consts,
+// so zeroed arrays come from a literal).
+fn sha256_zero_w() [64]u32 {
+    return [64]u32{
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    };
+}
+
+// A zeroed 64-byte block (used for the hasher's buffer and HMAC's key block).
+fn sha256_zero_block() [64]u8 {
+    return [64]u8{
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    };
+}
+
+// Rotate `x` right by `n` bits. `n` must be in 1..31: the companion left
+// shift is by `32 - n`, and a shift by 32 (or more) is undefined in C.
+fn sha256_rotr(x: u32, n: u32) u32 {
+    return (x >> n) | (x << (32 - n));
+}
+
+// Byte-slice equality that always inspects every byte of `x` (no early exit
+// on the first difference) — used to compare MACs, where a timing signal
+// would leak how much of a forged tag was correct. Lengths differing is
+// reported immediately: the tag length is not a secret.
+fn sha256_ct_eq(x: []u8, y: []u8) bool {
+    if (x.len != y.len) {
+        return false;
+    }
+    var diff: u8 = 0;
+    var i: usize = 0;
+    while (i < x.len) : (i += 1) {
+        diff = diff | (x[i] ^ y[i]);
+    }
+    return diff == 0;
+}
+
+/// A streaming SHA-256 hasher (FIPS 180-4). Feed the message with any number
+/// of `update` calls, then write the 32-byte digest with `finish`:
+///
+///     var h: Sha256 = Sha256.init();
+///     h.update("ab");
+///     h.update("c");
+///     var out: []u8 = alloc(a, u8, 32);
+///     h.finish(out);              // digest of "abc"
+///
+/// `finish` takes the hasher BY VALUE and pads a private copy, so it neither
+/// consumes nor disturbs the state: calling it twice yields the same digest,
+/// and more `update`s may follow (the next digest then covers every byte fed
+/// so far). A `Sha256` is a plain value — copying the variable snapshots the
+/// hash state, which is exactly how a prefix can be hashed once and extended
+/// several different ways. Nothing is allocated and there is nothing to free.
+pub const Sha256 = struct {
+    /// The eight chaining words H[0..7]; serialized big-endian (H[0] first)
+    /// they form the digest.
+    h: [8]u32,
+    /// The partial block: `buf_len` (< 64) bytes of the current block.
+    buf: [64]u8,
+    buf_len: usize,
+    /// Total message bytes fed so far (the padded length is `total * 8` bits,
+    /// taken modulo 2^64 as the standard prescribes).
+    total: u64,
+
+    /// A fresh hasher over the empty message. Its `finish` is the digest of
+    /// "" (e3b0c442...7852b855).
+    fn init() Self {
+        return Self{
+            // The initial hash value of FIPS 180-4 §5.3.3 (the first 32 bits
+            // of the fractional parts of the square roots of the first eight
+            // primes), in decimal.
+            .h = [8]u32{
+                1779033703, 3144134277, 1013904242, 2773480762,
+                1359893119, 2600822924, 528734635, 1541459225,
+            },
+            .buf = sha256_zero_block(),
+            .buf_len = 0,
+            .total = 0,
+        };
+    }
+
+    /// Discard all fed bytes and return to the `init` state, so the hasher
+    /// can be reused for another message.
+    fn reset(self: *Self) void {
+        self.* = Self.init();
+    }
+
+    // Hash the full 64-byte block sitting in `buf` into `h` (FIPS 180-4
+    // §6.2.2): big-endian load of W[0..15], the 48-word schedule expansion,
+    // then 64 rounds over the working variables a..h.
+    fn compress(self: *Self) void {
+        var k: [64]u32 = sha256_k_table();
+        var w: [64]u32 = sha256_zero_w();
+        var t: usize = 0;
+        while (t < 16) : (t += 1) {
+            w[t] = (@as(u32, self.buf[t * 4]) << 24)
+                | (@as(u32, self.buf[t * 4 + 1]) << 16)
+                | (@as(u32, self.buf[t * 4 + 2]) << 8)
+                | @as(u32, self.buf[t * 4 + 3]);
+        }
+        var i: usize = 16;
+        while (i < 64) : (i += 1) {
+            var x: u32 = w[i - 15];
+            var y: u32 = w[i - 2];
+            // sigma0(x) = ROTR^7 ^ ROTR^18 ^ SHR^3
+            var s0: u32 = sha256_rotr(x, 7) ^ sha256_rotr(x, 18) ^ (x >> 3);
+            // sigma1(y) = ROTR^17 ^ ROTR^19 ^ SHR^10
+            var s1: u32 = sha256_rotr(y, 17) ^ sha256_rotr(y, 19) ^ (y >> 10);
+            w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+        }
+        var a: u32 = self.h[0];
+        var b: u32 = self.h[1];
+        var c: u32 = self.h[2];
+        var d: u32 = self.h[3];
+        var e: u32 = self.h[4];
+        var f: u32 = self.h[5];
+        var g: u32 = self.h[6];
+        var hv: u32 = self.h[7];
+        var r: usize = 0;
+        while (r < 64) : (r += 1) {
+            // Sigma1(e) = ROTR^6 ^ ROTR^11 ^ ROTR^25; Ch(e,f,g)
+            var bs1: u32 = sha256_rotr(e, 6) ^ sha256_rotr(e, 11) ^ sha256_rotr(e, 25);
+            var ch: u32 = (e & f) ^ (~e & g);
+            var t1: u32 = hv + bs1 + ch + k[r] + w[r];
+            // Sigma0(a) = ROTR^2 ^ ROTR^13 ^ ROTR^22; Maj(a,b,c)
+            var bs0: u32 = sha256_rotr(a, 2) ^ sha256_rotr(a, 13) ^ sha256_rotr(a, 22);
+            var maj: u32 = (a & b) ^ (a & c) ^ (b & c);
+            var t2: u32 = bs0 + maj;
+            hv = g;
+            g = f;
+            f = e;
+            e = d + t1;
+            d = c;
+            c = b;
+            b = a;
+            a = t1 + t2;
+        }
+        self.h[0] = self.h[0] + a;
+        self.h[1] = self.h[1] + b;
+        self.h[2] = self.h[2] + c;
+        self.h[3] = self.h[3] + d;
+        self.h[4] = self.h[4] + e;
+        self.h[5] = self.h[5] + f;
+        self.h[6] = self.h[6] + g;
+        self.h[7] = self.h[7] + hv;
+    }
+
+    /// Feed every byte of `data` (an empty slice is a no-op). Any split of a
+    /// message across `update` calls yields the same digest as one call with
+    /// the whole message.
+    fn update(self: *Self, data: []u8) void {
+        var i: usize = 0;
+        while (i < data.len) : (i += 1) {
+            self.buf[self.buf_len] = data[i];
+            self.buf_len += 1;
+            if (self.buf_len == SHA256_BLOCK_LEN) {
+                self.compress();
+                self.buf_len = 0;
+            }
+        }
+        self.total += @as(u64, data.len);
+    }
+
+    /// Write the 32-byte digest of everything fed so far into `out`, most
+    /// significant byte first. `out` should be at least `SHA256_DIGEST_LEN`
+    /// bytes; a shorter slice receives the leading `out.len` bytes (a
+    /// truncated digest — the RFC 4231 truncation convention) rather than
+    /// panicking, and a longer one keeps its tail untouched. The receiver is
+    /// taken by value, so the hasher is left exactly as it was.
+    fn finish(self: Self, out: []u8) void {
+        var s: Self = self;
+        var bits: u64 = s.total * 8;        // length in bits, mod 2^64
+        // Padding: a single 1 bit (0x80), zeros, then the 64-bit length in
+        // the last 8 bytes of the final block. `p` walks the block being
+        // padded (`buf_len` is always < 64, so the 0x80 always fits).
+        var p: usize = s.buf_len;
+        s.buf[p] = 128;
+        p += 1;
+        if (p > 56) {
+            while (p < SHA256_BLOCK_LEN) : (p += 1) {
+                s.buf[p] = 0;
+            }
+            s.compress();
+            p = 0;
+        }
+        while (p < 56) : (p += 1) {
+            s.buf[p] = 0;
+        }
+        var k: usize = 0;
+        while (k < 8) : (k += 1) {
+            s.buf[56 + k] = @as(u8, (bits >> @as(u64, (7 - k) * 8)) & 255);
+        }
+        s.compress();
+        var n: usize = out.len;
+        if (n > SHA256_DIGEST_LEN) {
+            n = SHA256_DIGEST_LEN;
+        }
+        var j: usize = 0;
+        while (j < n) : (j += 1) {
+            out[j] = @as(u8, (s.h[j / 4] >> @as(u32, (3 - j % 4) * 8)) & 255);
+        }
+    }
+
+    /// Number of message bytes fed so far.
+    fn byte_len(self: Self) u64 {
+        return self.total;
+    }
+};
+
+/// SHA-256 of `msg` written into `out` (see `Sha256.finish` for the
+/// `out`-length rules: 32 bytes wanted, shorter truncates, longer keeps its
+/// tail). Allocates nothing.
+pub fn sha256_into(msg: []u8, out: []u8) void {
+    var h: Sha256 = Sha256.init();
+    h.update(msg);
+    h.finish(out);
+}
+
+/// SHA-256 of `msg` as a freshly-allocated 32-byte digest (free it with
+/// `free(a, result)`). `sha256(a, "abc")` is the FIPS 180-4 sample digest
+/// ba7816bf 8f01cfea 414140de 5dae2223 b00361a3 96177a9c b410ff61 f20015ad.
+pub fn sha256(a: Allocator, msg: []u8) []u8 {
+    var out: []u8 = alloc(a, u8, SHA256_DIGEST_LEN);
+    sha256_into(msg, out);
+    return out;
+}
+
+/// SHA-256 of `msg` as a freshly-allocated 64-byte lowercase hex string (free
+/// it with `free(a, result)`) — the customary way a digest is written down.
+pub fn sha256_hex(a: Allocator, msg: []u8) []u8 {
+    var d: []u8 = sha256(a, msg);
+    var out: []u8 = hex_encode(a, d);
+    free(a, d);
+    return out;
+}
+
+/// HMAC-SHA-256 (RFC 2104) of `msg` under `key`, written into `out` (same
+/// `out`-length rules as `Sha256.finish`, so a short `out` gives the
+/// truncated MAC of RFC 4231's "HMAC-SHA-256-128"). Keys longer than
+/// `SHA256_BLOCK_LEN` are replaced by their own SHA-256 digest and shorter
+/// ones are zero-padded on the right, exactly as the RFC specifies — note
+/// that a key and its padding therefore denote the same MAC. Allocates
+/// nothing.
+pub fn hmac_sha256_into(key: []u8, msg: []u8, out: []u8) void {
+    // K0: the key reduced to exactly one block.
+    var k0: [64]u8 = sha256_zero_block();
+    if (key.len > SHA256_BLOCK_LEN) {
+        sha256_into(key, k0[0..SHA256_DIGEST_LEN]);     // tail stays zero
+    } else {
+        var i: usize = 0;
+        while (i < key.len) : (i += 1) {
+            k0[i] = key[i];
+        }
+    }
+    // Inner hash: H((K0 ^ ipad) || msg), ipad = 0x36 repeated.
+    var pad: [64]u8 = sha256_zero_block();
+    var j: usize = 0;
+    while (j < SHA256_BLOCK_LEN) : (j += 1) {
+        pad[j] = k0[j] ^ 54;
+    }
+    var inner: Sha256 = Sha256.init();
+    inner.update(pad[0..SHA256_BLOCK_LEN]);
+    inner.update(msg);
+    var idig: [64]u8 = sha256_zero_block();             // first 32 bytes used
+    inner.finish(idig[0..SHA256_DIGEST_LEN]);
+    // Outer hash: H((K0 ^ opad) || inner), opad = 0x5c repeated.
+    var m: usize = 0;
+    while (m < SHA256_BLOCK_LEN) : (m += 1) {
+        pad[m] = k0[m] ^ 92;
+    }
+    var outer: Sha256 = Sha256.init();
+    outer.update(pad[0..SHA256_BLOCK_LEN]);
+    outer.update(idig[0..SHA256_DIGEST_LEN]);
+    outer.finish(out);
+}
+
+/// HMAC-SHA-256 of `msg` under `key` as a freshly-allocated 32-byte MAC (free
+/// it with `free(a, result)`). RFC 4231 test case 1 (a 20-byte 0x0b key over
+/// "Hi There") is b0344c61...2e32cff7. See `hmac_sha256_into` for the key
+/// reduction rules.
+pub fn hmac_sha256(a: Allocator, key: []u8, msg: []u8) []u8 {
+    var out: []u8 = alloc(a, u8, SHA256_DIGEST_LEN);
+    hmac_sha256_into(key, msg, out);
+    return out;
+}
+
+/// HMAC-SHA-256 of `msg` under `key` as a freshly-allocated 64-byte lowercase
+/// hex string (free it with `free(a, result)`).
+pub fn hmac_sha256_hex(a: Allocator, key: []u8, msg: []u8) []u8 {
+    var d: []u8 = hmac_sha256(a, key, msg);
+    var out: []u8 = hex_encode(a, d);
+    free(a, d);
+    return out;
+}
+
+/// Does `tag` match the HMAC-SHA-256 of `msg` under `key`? The comparison
+/// runs over every byte of `tag` without an early exit, so a wrong tag takes
+/// the same time whatever its first mismatching byte — always verify a MAC
+/// with this rather than `str_eq`. A `tag` shorter than 32 bytes is checked
+/// against the correspondingly truncated MAC (RFC 4231 allows truncation);
+/// an empty or over-long `tag` never matches. Allocates nothing.
+pub fn hmac_sha256_verify(key: []u8, msg: []u8, tag: []u8) bool {
+    if (tag.len == 0 or tag.len > SHA256_DIGEST_LEN) {
+        return false;
+    }
+    var want: [64]u8 = sha256_zero_block();
+    hmac_sha256_into(key, msg, want[0..tag.len]);
+    return sha256_ct_eq(want[0..tag.len], tag);
+}
+
+
+// --- utf8 — UTF-8 validation & code point handling over []u8 ----------------
+//
+// Strict RFC 3629 / Unicode Table 3-7 UTF-8. A sequence is accepted only in
+// its SHORTEST form (no overlongs), the surrogate range U+D800..U+DFFF is
+// rejected (surrogates are not scalar values) and the code space stops at
+// U+10FFFF — so the lead bytes C0, C1 and F5..FF never begin a sequence, and
+// `E0`/`ED`/`F0`/`F4` constrain their first continuation byte. Every decode
+// is bounds-checked, so no function here reads past the end of its input.
+//
+// Code points are `u32` and byte positions are `usize`. The decoder reports
+// its outcome in a `Utf8Cp` value rather than `?u32` (an optional wraps named
+// types only, and a decode must also report how many bytes it consumed). The
+// canonical scan is:
+//
+//     var i: usize = 0;
+//     while (i < s.len) {
+//         var c: Utf8Cp = utf8_decode_at(s, i);
+//         if (!c.ok) { ... }          // c.size is 1: skip the bad byte
+//         i += c.size;
+//     }
+//
+// `size` is never 0 while `i < s.len`, so such a loop always terminates.
+// The boundary helpers (`utf8_is_boundary`, `utf8_next_boundary`,
+// `utf8_prev_boundary`) work purely off the lead/continuation bit pattern, so
+// they stay useful — and total — on possibly-invalid bytes.
+
+/// The result of decoding one code point: `cp` is the scalar value, `size`
+/// the number of bytes it occupied and `ok` whether the sequence was valid.
+/// On a decode error `cp` is 0, `ok` is false and `size` is 1 (resynchronise
+/// by skipping one byte); for a start index at or past the end of the string
+/// `size` is 0 instead, so a scan can distinguish "bad byte" from "no byte".
+pub const Utf8Cp = struct {
+    /// The decoded Unicode scalar value; 0 when `ok` is false.
+    cp: u32,
+    /// Bytes consumed: 1..4 when `ok`, 1 on a decode error, 0 when the start
+    /// index was at or past `s.len`.
+    size: usize,
+    /// True iff a valid, shortest-form, non-surrogate sequence was decoded.
+    ok: bool,
+};
+
+// The failure result: no value, `n` bytes for the caller to skip.
+fn utf8_bad(n: usize) Utf8Cp {
+    return Utf8Cp{ .cp = 0, .size = n, .ok = false };
+}
+
+// Is `b` a continuation byte (0b10xxxxxx, i.e. 0x80..0xBF)?
+fn utf8_is_cont(b: u8) bool {
+    return (b & 192) == 128;
+}
+
+/// Decode the code point starting at byte index `i` of `s`. Returns a
+/// `Utf8Cp`: on success `cp` is the scalar value and `size` its 1..4 byte
+/// length; on any violation of strict UTF-8 — a continuation or C0/C1/F5..FF
+/// byte in lead position, a truncated sequence, a bad continuation byte, an
+/// overlong encoding, a surrogate, or a value above U+10FFFF — `ok` is false
+/// and `size` is 1. An `i` at or past `s.len` yields `size == 0`.
+pub fn utf8_decode_at(s: []u8, i: usize) Utf8Cp {
+    if (i >= s.len) {
+        return utf8_bad(0);
+    }
+    var b0: u8 = s[i];
+    if (b0 < 128) {
+        return Utf8Cp{ .cp = @as(u32, b0), .size = 1, .ok = true };
+    }
+    var need: usize = 0;        // continuation bytes still required
+    var lo: u8 = 128;           // allowed range of the FIRST continuation
+    var hi: u8 = 191;
+    var acc: u32 = 0;           // the code point being assembled
+    if (b0 >= 194 and b0 <= 223) {
+        // C2..DF: two bytes, U+0080..U+07FF (C0/C1 would be overlong).
+        need = 1;
+        acc = @as(u32, b0 & 31);
+    } else if (b0 >= 224 and b0 <= 239) {
+        // E0..EF: three bytes, U+0800..U+FFFF.
+        need = 2;
+        acc = @as(u32, b0 & 15);
+        if (b0 == 224) {
+            lo = 160;           // E0 A0..BF: below U+0800 would be overlong
+        }
+        if (b0 == 237) {
+            hi = 159;           // ED 80..9F: keeps out U+D800..U+DFFF
+        }
+    } else if (b0 >= 240 and b0 <= 244) {
+        // F0..F4: four bytes, U+10000..U+10FFFF.
+        need = 3;
+        acc = @as(u32, b0 & 7);
+        if (b0 == 240) {
+            lo = 144;           // F0 90..BF: below U+10000 would be overlong
+        }
+        if (b0 == 244) {
+            hi = 143;           // F4 80..8F: caps the range at U+10FFFF
+        }
+    } else {
+        return utf8_bad(1);     // 80..C1 and F5..FF never lead a sequence
+    }
+    if (i + need >= s.len) {
+        return utf8_bad(1);     // truncated at the end of the string
+    }
+    var b1: u8 = s[i + 1];
+    if (b1 < lo or b1 > hi) {
+        return utf8_bad(1);
+    }
+    acc = (acc << 6) | @as(u32, b1 & 63);
+    var k: usize = 2;
+    while (k <= need) : (k += 1) {
+        var bk: u8 = s[i + k];
+        if (!utf8_is_cont(bk)) {
+            return utf8_bad(1);
+        }
+        acc = (acc << 6) | @as(u32, bk & 63);
+    }
+    return Utf8Cp{ .cp = acc, .size = need + 1, .ok = true };
+}
+
+/// Byte offset of the first invalid sequence in `s`, or -1 when all of `s` is
+/// valid UTF-8 (the empty string is valid). The offset is the index of the
+/// sequence's FIRST byte, which is what an error message wants to point at.
+pub fn utf8_first_invalid(s: []u8) i64 {
+    var i: usize = 0;
+    while (i < s.len) {
+        var c: Utf8Cp = utf8_decode_at(s, i);
+        if (!c.ok) {
+            return @as(i64, i);
+        }
+        i += c.size;
+    }
+    return 0 - 1;
+}
+
+/// Is `s` valid strict UTF-8? Equivalent to `utf8_first_invalid(s) < 0`; the
+/// empty string is valid, and so is any pure-ASCII string.
+pub fn utf8_is_valid(s: []u8) bool {
+    return utf8_first_invalid(s) < 0;
+}
+
+/// The number of code points in `s`, or -1 when `s` is not valid UTF-8. For
+/// valid input the result is at most `s.len` (equal exactly for ASCII).
+pub fn utf8_len(s: []u8) i64 {
+    var n: i64 = 0;
+    var i: usize = 0;
+    while (i < s.len) {
+        var c: Utf8Cp = utf8_decode_at(s, i);
+        if (!c.ok) {
+            return 0 - 1;
+        }
+        i += c.size;
+        n += 1;
+    }
+    return n;
+}
+
+/// How many bytes `cp` needs in UTF-8: 1 below U+0080, 2 below U+0800, 3
+/// below U+10000, 4 up to U+10FFFF — and 0 for a value that has NO encoding
+/// (a surrogate U+D800..U+DFFF, or anything above U+10FFFF).
+pub fn utf8_encoded_len(cp: u32) usize {
+    if (cp < 128) {
+        return 1;
+    }
+    if (cp < 2048) {
+        return 2;
+    }
+    if (cp < 65536) {
+        if (cp >= 55296 and cp <= 57343) {
+            return 0;                       // U+D800..U+DFFF: not a scalar
+        }
+        return 3;
+    }
+    if (cp <= 1114111) {
+        return 4;                           // up to U+10FFFF
+    }
+    return 0;
+}
+
+/// Encode `cp` into the front of `dst` and return the number of bytes
+/// written. Writes nothing and returns 0 when `cp` has no encoding
+/// (`utf8_encoded_len(cp) == 0`) or when `dst` is too short — so a 4-byte
+/// `dst` never fails on an encodable code point. Allocation-free.
+pub fn utf8_encode_into(dst: []u8, cp: u32) usize {
+    var n: usize = utf8_encoded_len(cp);
+    if (n == 0 or n > dst.len) {
+        return 0;
+    }
+    if (n == 1) {
+        dst[0] = @as(u8, cp);
+        return 1;
+    }
+    if (n == 2) {
+        dst[0] = @as(u8, 192 | (cp >> 6));
+        dst[1] = @as(u8, 128 | (cp & 63));
+        return 2;
+    }
+    if (n == 3) {
+        dst[0] = @as(u8, 224 | (cp >> 12));
+        dst[1] = @as(u8, 128 | ((cp >> 6) & 63));
+        dst[2] = @as(u8, 128 | (cp & 63));
+        return 3;
+    }
+    dst[0] = @as(u8, 240 | (cp >> 18));
+    dst[1] = @as(u8, 128 | ((cp >> 12) & 63));
+    dst[2] = @as(u8, 128 | ((cp >> 6) & 63));
+    dst[3] = @as(u8, 128 | (cp & 63));
+    return 4;
+}
+
+/// Encode `cp` into a freshly-allocated `[]u8` of exactly
+/// `utf8_encoded_len(cp)` bytes — free it with `free(a, result)`. A code
+/// point with no encoding (surrogate or above U+10FFFF) yields an EMPTY
+/// (zero-length, still freeable) slice, the same error convention the base64
+/// and hex codecs use.
+pub fn utf8_encode(a: Allocator, cp: u32) []u8 {
+    var n: usize = utf8_encoded_len(cp);
+    var out: []u8 = alloc(a, u8, n);
+    // `out` is exactly the encoded length, so the write always fills it and
+    // the returned count (discarded here) is always `n` — including the 0 of
+    // an unencodable `cp`, which allocates and writes nothing.
+    utf8_encode_into(out, cp);
+    return out;
+}
+
+/// Does byte index `i` sit on a code point boundary of `s`? True for 0 and
+/// for `s.len`, false for an index inside a multi-byte sequence (a
+/// continuation byte) and for any `i > s.len`. Judged from the byte pattern
+/// alone, so it is meaningful on invalid input too.
+pub fn utf8_is_boundary(s: []u8, i: usize) bool {
+    if (i > s.len) {
+        return false;
+    }
+    if (i == s.len) {
+        return true;
+    }
+    return !utf8_is_cont(s[i]);
+}
+
+/// The first code point boundary STRICTLY after `i`: skips one byte, then
+/// any continuation bytes. `s.len` when there is no later boundary (and for
+/// any `i >= s.len`), so repeated calls always terminate at `s.len`.
+pub fn utf8_next_boundary(s: []u8, i: usize) usize {
+    if (i >= s.len) {
+        return s.len;
+    }
+    var j: usize = i + 1;
+    while (j < s.len) {
+        if (!utf8_is_cont(s[j])) {
+            return j;
+        }
+        j += 1;
+    }
+    return s.len;
+}
+
+/// The last code point boundary STRICTLY before `i` (an `i` past `s.len` is
+/// treated as `s.len`): steps back one byte, then over any continuation
+/// bytes. 0 when there is no earlier boundary, so repeated calls always
+/// terminate at 0.
+pub fn utf8_prev_boundary(s: []u8, i: usize) usize {
+    var j: usize = i;
+    if (j > s.len) {
+        j = s.len;
+    }
+    if (j == 0) {
+        return 0;
+    }
+    j -= 1;
+    while (j > 0) {
+        if (!utf8_is_cont(s[j])) {
+            return j;
+        }
+        j -= 1;
+    }
+    return 0;
+}
+
+/// Byte offset at which code point number `n` (0-based) starts. `n` equal to
+/// the code point count yields `s.len` (the one-past-the-end offset), and -1
+/// means `n` is beyond that or `s` is invalid before reaching it. O(n).
+pub fn utf8_cp_offset(s: []u8, n: usize) i64 {
+    var i: usize = 0;
+    var k: usize = 0;
+    while (k < n) : (k += 1) {
+        if (i >= s.len) {
+            return 0 - 1;               // fewer than n code points
+        }
+        var c: Utf8Cp = utf8_decode_at(s, i);
+        if (!c.ok) {
+            return 0 - 1;
+        }
+        i += c.size;
+    }
+    return @as(i64, i);
+}
+
+/// The substring of `s` holding code points `start_cp` (inclusive) through
+/// `end_cp` (exclusive), copied into a freshly-allocated `[]u8` — free it
+/// with `free(a, result)`. Both indexes are CLAMPED to the code point count,
+/// so an over-long range simply reaches the end of the string; an empty or
+/// reversed range (`start_cp >= end_cp` after clamping) and an INVALID `s`
+/// both yield an empty (zero-length, still freeable) slice. The result is
+/// always whole code points, never a split sequence.
+pub fn utf8_sub_cp(a: Allocator, s: []u8, start_cp: usize, end_cp: usize) []u8 {
+    var total: i64 = utf8_len(s);
+    if (total < 0) {
+        return alloc(a, u8, 0);         // not valid UTF-8: nothing to cut
+    }
+    var count: usize = @as(usize, total);
+    var st: usize = start_cp;
+    var en: usize = end_cp;
+    if (st > count) {
+        st = count;
+    }
+    if (en > count) {
+        en = count;
+    }
+    if (st >= en) {
+        return alloc(a, u8, 0);
+    }
+    // Both offsets are >= 0 here: st and en are within the code point count
+    // of an already-validated string.
+    var lo: usize = @as(usize, utf8_cp_offset(s, st));
+    var hi: usize = @as(usize, utf8_cp_offset(s, en));
+    var out: []u8 = alloc(a, u8, hi - lo);
+    var i: usize = 0;
+    while (i < out.len) : (i += 1) {
+        out[i] = s[lo + i];
+    }
+    return out;
+}
+
+
+// --- csv — RFC 4180 CSV parsing & emission over []u8 -------------------------
+//
+// A record-at-a-time reader (`CsvReader`), a one-record parser
+// (`csv_parse_line`) and the two emitters (`csv_emit_field` / `csv_emit_row`),
+// all over raw bytes. Fields are DECODED on the way in (the surrounding quotes
+// are removed and a doubled `""` collapses to one `"`) and RE-ENCODED on the
+// way out (quoted only when the field holds a comma, a quote, CR or LF), so
+// `csv_emit_row(a, csv_parse_line(a, line))` reproduces every well-formed
+// `line` — modulo unnecessary quoting in the input, which is dropped.
+//
+// A parsed record is a `CsvRow`: the decoded bytes of all its fields packed
+// into one owned buffer plus one `(off, len)` `SpanPair` per field. The same
+// type is what the emitters consume, so a row can equally be BUILT with
+// `CsvRow.init` + `push` and then written out.
+//
+// Supported (the RFC 4180 grammar):
+//   - comma-separated fields; a record always has separator-count + 1 fields,
+//     so the empty line is one empty field;
+//   - quoted fields carrying commas, CR, LF and doubled quotes (`""` -> `"`);
+//   - records terminated by CRLF, by a bare LF or by a bare CR, plus a final
+//     record with no terminator at all.
+//
+// Deliberately NOT supported (never silently — the behaviour below is what
+// you get, and it is tested):
+//   - any delimiter but `,` and any quote but `"` (no TSV, no semicolons);
+//   - backslash escapes: `\` is an ordinary data byte, so `"a\"` is the two
+//     bytes `a\`, not `a"`;
+//   - header rows, per-column types, and column-count checking — a row is a
+//     list of byte fields and ragged records are all accepted;
+//   - comment lines, blank-line skipping (a blank line IS a record holding
+//     one empty field) and whitespace trimming (spaces are data: ` a , b `
+//     has the fields ` a ` and ` b `);
+//   - character encodings: everything is bytes. No BOM is stripped, no UTF-8
+//     validation happens, and multibyte sequences simply flow through;
+//   - streaming: the reader works over one in-memory `[]u8` (read the file
+//     with `@readFile` first), and there is no error channel — malformed
+//     quoting is accepted under the three leniency rules documented on
+//     `CsvReader`.
+//
+// Byte values appear as literals throughout (the language has no character
+// literals): 44 `,`, 34 `"`, 13 CR, 10 LF.
+
+/// One decoded CSV record: every field's bytes concatenated into one owned
+/// buffer (`data`, `dlen` live bytes) plus one `SpanPair` per field
+/// (`spans`, `count` live). Field text is therefore always a zero-copy
+/// subslice of the row itself — `get(i)` — and never a view into the CSV
+/// source, so a row outlives the text it was parsed from.
+///
+/// Both a parse result (`csv_parse_line`, `CsvReader`) and a builder:
+/// `CsvRow.init(a)` then `push(a, field)` per field, then `csv_emit_row`.
+/// Release it with `deinit(a)`, and pass the SAME allocator to every call.
+pub const CsvRow = struct {
+    /// Decoded field bytes, all fields back to back; `data.len` is capacity.
+    data: []u8,
+    /// Live byte count in `data`.
+    dlen: usize,
+    /// One `(off, len)` span into `data` per field; `spans.len` is capacity.
+    spans: []SpanPair,
+    /// Number of fields held.
+    count: usize,
+
+    /// An empty row — no fields, small initial capacity. Free it with
+    /// `deinit(a)`.
+    fn init(a: Allocator) Self {
+        return Self{
+            .data = alloc(a, u8, 16),
+            .dlen = 0,
+            .spans = alloc(a, SpanPair, 4),
+            .count = 0,
+        };
+    }
+
+    // Grow `data` (doubling) until `extra` further bytes fit.
+    fn reserve_data(self: *Self, a: Allocator, extra: usize) void {
+        if (self.dlen + extra <= self.data.len) {
+            return;
+        }
+        var cap: usize = self.data.len * 2;
+        while (cap < self.dlen + extra) {
+            cap = cap * 2;
+        }
+        var grown: []u8 = alloc(a, u8, cap);
+        var i: usize = 0;
+        while (i < self.dlen) : (i += 1) {
+            grown[i] = self.data[i];
+        }
+        free(a, self.data);
+        self.data = grown;
+    }
+
+    // Append one decoded byte to the field currently under construction.
+    fn push_byte(self: *Self, a: Allocator, b: u8) void {
+        self.reserve_data(a, 1);
+        self.data[self.dlen] = b;
+        self.dlen += 1;
+    }
+
+    // Close the field that began at byte offset `off`, recording its span
+    // (growing the span array by doubling when it is full).
+    fn end_field(self: *Self, a: Allocator, off: usize) void {
+        if (self.count == self.spans.len) {
+            var grown: []SpanPair = alloc(a, SpanPair, self.spans.len * 2);
+            var i: usize = 0;
+            while (i < self.count) : (i += 1) {
+                grown[i] = self.spans[i];
+            }
+            free(a, self.spans);
+            self.spans = grown;
+        }
+        self.spans[self.count] = SpanPair{ .off = off, .len = self.dlen - off };
+        self.count += 1;
+    }
+
+    /// Append `f` as one more field. Its bytes are COPIED into the row, so
+    /// `f` may be freed or overwritten afterwards. `f` is taken as decoded
+    /// data: quoting happens only at emission time.
+    fn push(self: *Self, a: Allocator, f: []u8) void {
+        var off: usize = self.dlen;
+        self.reserve_data(a, f.len);
+        var i: usize = 0;
+        while (i < f.len) : (i += 1) {
+            self.data[off + i] = f[i];
+        }
+        self.dlen += f.len;
+        self.end_field(a, off);
+    }
+
+    /// Number of fields in the record.
+    fn len(self: Self) usize {
+        return self.count;
+    }
+
+    /// The `(off, len)` span of field `i` into `data`, or `(0, 0)` when `i`
+    /// is out of range (which is also a legitimate empty field — use `len()`
+    /// to tell them apart).
+    fn span(self: Self, i: usize) SpanPair {
+        if (i >= self.count) {
+            return SpanPair{ .off = 0, .len = 0 };
+        }
+        return self.spans[i];
+    }
+
+    /// Field `i`, decoded, as a zero-copy view into the row's own buffer —
+    /// the empty string when `i` is out of range. The view is invalidated by
+    /// the next `push`, `clear`, `deinit`, or reader `next` on this row.
+    fn get(self: Self, i: usize) []u8 {
+        if (i >= self.count) {
+            return "";
+        }
+        var p: SpanPair = self.spans[i];
+        return self.data[p.off..p.off + p.len];
+    }
+
+    /// Drop every field, keeping the buffers for reuse (what the reader does
+    /// between records). Capacity is unchanged; earlier `get` views die.
+    fn clear(self: *Self) void {
+        self.dlen = 0;
+        self.count = 0;
+    }
+
+    /// Release both buffers. The row must not be used afterwards.
+    fn deinit(self: Self, a: Allocator) void {
+        free(a, self.data);
+        free(a, self.spans);
+    }
+
+    // Parse exactly ONE record out of `src` starting at byte `from`,
+    // appending its fields to `self`, and return the index just past the
+    // record (past its terminator, if it had one). The three leniency rules
+    // documented on `CsvReader` live here.
+    fn scan_from(self: *Self, a: Allocator, src: []u8, from: usize) usize {
+        var p: usize = from;
+        while (true) {
+            var start: usize = self.dlen;
+            if (p < src.len and src[p] == 34) {
+                // Quoted field: `""` is one literal quote, everything else up
+                // to the closing quote (commas, CR, LF included) is data.
+                p += 1;
+                var closed: bool = false;
+                while (p < src.len and !closed) {
+                    var c: u8 = src[p];
+                    if (c == 34) {
+                        if (p + 1 < src.len and src[p + 1] == 34) {
+                            self.push_byte(a, 34);
+                            p += 2;
+                        } else {
+                            p += 1;
+                            closed = true;
+                        }
+                    } else {
+                        self.push_byte(a, c);
+                        p += 1;
+                    }
+                }
+            }
+            // Unquoted field, or the tail after a closing quote: raw bytes up
+            // to the next delimiter or record terminator.
+            while (p < src.len and src[p] != 44 and src[p] != 13 and src[p] != 10) {
+                self.push_byte(a, src[p]);
+                p += 1;
+            }
+            self.end_field(a, start);
+            if (p >= src.len) {
+                return p;                      // last record, no terminator
+            }
+            if (src[p] == 44) {
+                p += 1;                        // another field follows
+            } else {
+                if (src[p] == 13) {
+                    p += 1;
+                    if (p < src.len and src[p] == 10) {
+                        p += 1;                // CRLF counts as one terminator
+                    }
+                } else {
+                    p += 1;                    // bare LF
+                }
+                return p;
+            }
+        }
+        return p;                              // unreachable: the loop returns
+    }
+};
+
+/// A record-at-a-time reader over an in-memory CSV text. Protocol (the
+/// language has no closures, so iteration is call-based):
+///
+///     var r: CsvReader = CsvReader.init(a, src);
+///     while (r.next(a)) {
+///         var k: usize = 0;
+///         while (k < r.field_count()) : (k += 1) {
+///             var f: []u8 = r.field(k);      // decoded, zero-copy
+///         }
+///     }
+///     r.deinit(a);
+///
+/// `next` decodes the following record into the reader's single reusable
+/// `CsvRow` and returns `true` while one was produced; the fields of the
+/// previous record die at that point. `src` is borrowed only during
+/// iteration (fields are copied into the row), and the whole reader costs
+/// one row's worth of heap.
+///
+/// Records end at CRLF, at a bare LF or at a bare CR; the final record may
+/// end at the input's end instead. A terminator at the very end of the input
+/// does NOT produce a further empty record, but a blank line in the middle
+/// does produce a record of one empty field. An EMPTY input yields no
+/// records at all (`next` is false immediately) — unlike `csv_parse_line`,
+/// which is asked for exactly one record and answers with one empty field.
+///
+/// Malformed quoting never fails — the reader is lenient in exactly three
+/// documented ways:
+///   - an unterminated quoted field runs to the end of the input
+///     (`"abc` yields the single field `abc`);
+///   - bytes between a closing quote and the next delimiter/terminator are
+///     appended to the same field (`"ab"cd` yields `abcd`);
+///   - a quote inside an unquoted field is an ordinary data byte
+///     (`a"b` yields `a"b`).
+pub const CsvReader = struct {
+    /// The borrowed CSV text.
+    src: []u8,
+    /// Byte offset of the next record.
+    pos: usize,
+    /// The reusable row holding the current record's decoded fields.
+    row: CsvRow,
+    /// How many records `next` has produced so far.
+    rec: usize,
+
+    /// A reader positioned at the first record of `src`. Release it with
+    /// `deinit(a)`; pass the same allocator to `next`.
+    fn init(a: Allocator, src: []u8) Self {
+        return Self{ .src = src, .pos = 0, .row = CsvRow.init(a), .rec = 0 };
+    }
+
+    /// Decode the next record into the reader; `true` while one was produced.
+    fn next(self: *Self, a: Allocator) bool {
+        if (self.pos >= self.src.len) {
+            return false;
+        }
+        self.row.clear();
+        self.pos = self.row.scan_from(a, self.src, self.pos);
+        self.rec += 1;
+        return true;
+    }
+
+    /// Number of fields in the current record (0 before the first `next`).
+    fn field_count(self: Self) usize {
+        return self.row.len();
+    }
+
+    /// Field `i` of the current record — a decoded, zero-copy view that is
+    /// valid until the next `next`. Out-of-range `i` gives the empty string.
+    fn field(self: Self, i: usize) []u8 {
+        return self.row.get(i);
+    }
+
+    /// How many records have been produced so far (1 during the first).
+    fn record_count(self: Self) usize {
+        return self.rec;
+    }
+
+    /// The current record itself, for handing to `csv_emit_row` or for
+    /// span-level access. A copy of the row header sharing the reader's
+    /// buffers — do NOT `deinit` it, and do not use it after the next
+    /// `next`.
+    fn current(self: Self) CsvRow {
+        return self.row;
+    }
+
+    /// Release the reader's row buffers (`src` is borrowed and is not freed).
+    fn deinit(self: Self, a: Allocator) void {
+        self.row.deinit(a);
+    }
+};
+
+/// Parse `line` as exactly ONE CSV record and return its decoded fields as a
+/// fresh `CsvRow` (`row.len()` fields, `row.get(i)` / `row.span(i)` each) —
+/// release it with `row.deinit(a)`.
+///
+/// The record ends at the first UNQUOTED CRLF/LF/CR, or at the end of the
+/// input; anything after that terminator is ignored, so this is a
+/// single-record entry point — use `CsvReader` for a multi-record text. Every
+/// leniency rule of `CsvReader` applies. `csv_parse_line(a, "")` yields one
+/// empty field, matching the "separator count + 1" rule.
+pub fn csv_parse_line(a: Allocator, line: []u8) CsvRow {
+    var row: CsvRow = CsvRow.init(a);
+    row.scan_from(a, line, 0);                 // end offset not needed here
+    return row;
+}
+
+/// Does `s` have to be quoted to survive a CSV round trip? True exactly when
+/// it holds a comma (44), a double quote (34), a CR (13) or an LF (10).
+/// Leading/trailing spaces do NOT force quoting (RFC 4180 keeps them as
+/// data, and this parser preserves them).
+pub fn csv_needs_quote(s: []u8) bool {
+    for (s) |b| {
+        if (b == 44 or b == 34 or b == 13 or b == 10) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Encode `s` as one CSV field in a freshly-allocated `[]u8` (free it with
+/// `free(a, result)`). Minimal quoting: when `csv_needs_quote(s)` is false
+/// the result is a plain copy of `s`; otherwise it is `s` wrapped in double
+/// quotes with every interior quote doubled — `a"b` becomes `"a""b"`. The
+/// empty field encodes as the empty string (not `""`).
+pub fn csv_emit_field(a: Allocator, s: []u8) []u8 {
+    if (!csv_needs_quote(s)) {
+        var plain: []u8 = alloc(a, u8, s.len);
+        var k: usize = 0;
+        while (k < s.len) : (k += 1) {
+            plain[k] = s[k];
+        }
+        return plain;
+    }
+    // Exact size: the two wrapping quotes plus one extra byte per doubling.
+    var out: []u8 = alloc(a, u8, s.len + 2 + str_count(s, 34));
+    out[0] = 34;
+    var i: usize = 1;
+    var j: usize = 0;
+    while (j < s.len) : (j += 1) {
+        var c: u8 = s[j];
+        out[i] = c;
+        i += 1;
+        if (c == 34) {
+            out[i] = 34;
+            i += 1;
+        }
+    }
+    out[i] = 34;
+    return out;
+}
+
+/// Encode every field of `row` as one CSV record — `csv_emit_field` of each,
+/// joined with commas — into a freshly-allocated `[]u8` (free it with
+/// `free(a, result)`). NO line terminator is appended: the caller chooses
+/// CRLF or LF between records. A row with no fields emits the empty string;
+/// a row of one empty field emits the empty string too (they are the same
+/// CSV line, which is why a blank line parses back as one empty field).
+pub fn csv_emit_row(a: Allocator, row: CsvRow) []u8 {
+    var b: StrBuilder = StrBuilder.init(a);
+    var i: usize = 0;
+    while (i < row.len()) : (i += 1) {
+        if (i > 0) {
+            b.append_byte(a, 44);
+        }
+        var f: []u8 = csv_emit_field(a, row.get(i));
+        b.append(a, f);
+        free(a, f);
+    }
+    var out: []u8 = b.build(a);
+    b.deinit(a);
+    return out;
+}
+
+/// Decode ONE already-split raw CSV field into a freshly-allocated `[]u8`
+/// (free it with `free(a, result)`) — the exact inverse of
+/// `csv_emit_field`, so `csv_unescape_field(a, csv_emit_field(a, s))` equals
+/// `s` for every `s`. A field that does not start with `"` is copied
+/// verbatim; a quoted one loses its wrapping quotes and collapses each `""`
+/// to one `"`, with the same leniency as the reader (an unterminated quote
+/// runs to the end, bytes after the closing quote are appended).
+pub fn csv_unescape_field(a: Allocator, raw: []u8) []u8 {
+    var b: StrBuilder = StrBuilder.init(a);
+    if (raw.len < 2 or raw[0] != 34) {
+        b.append(a, raw);
+    } else {
+        var i: usize = 1;
+        var closed: bool = false;
+        while (i < raw.len and !closed) {
+            var c: u8 = raw[i];
+            if (c == 34) {
+                if (i + 1 < raw.len and raw[i + 1] == 34) {
+                    b.append_byte(a, 34);
+                    i += 2;
+                } else {
+                    i += 1;
+                    closed = true;
+                }
+            } else {
+                b.append_byte(a, c);
+                i += 1;
+            }
+        }
+        while (i < raw.len) : (i += 1) {
+            b.append_byte(a, raw[i]);          // tail after the closing quote
+        }
+    }
+    var out: []u8 = b.build(a);
+    b.deinit(a);
+    return out;
+}
+
+
+// --- stats — descriptive statistics over []i64 and []f64 ---------------------
+//
+// Centre (`mean_i64`, `mean_f64`, `median_i64`, `mode_i64`), spread
+// (`variance_f64`/`stddev_f64` and their population twins, `min_max_f64`,
+// `percentile_f64`) and association (`covariance_f64`, `pearson_f64`), plus
+// the two summation kernels everything else is built on (`sum_f64` naive,
+// `sum_f64_kahan` compensated) and the `sqrt_f64` the language has no
+// builtin for.
+//
+// Conventions across the whole module:
+//
+//   - SAMPLE statistics by default: `variance_f64`, `stddev_f64`,
+//     `covariance_f64` divide by n-1 (Bessel's correction — the unbiased
+//     estimator for a sample drawn from a larger population). Divide-by-n
+//     population versions are the separate `variance_pop_f64` /
+//     `stddev_pop_f64`.
+//   - EMPTY / too-short inputs never panic and never divide by zero: they
+//     return 0.0 (`mode_i64`, which returns `?i64`, returns null instead).
+//     n < 2 is "too short" for every n-1 statistic.
+//   - Functions that need sorted data (`median_i64`, `percentile_f64`,
+//     `mode_i64`) COPY their input onto the passed Allocator and sort the
+//     copy, so the caller's slice is never reordered; the copy is freed
+//     before returning. They are the only allocating functions here — every
+//     other one is a straight-line scan over the input.
+//   - Accumulation uses Kahan-Babuska compensated summation everywhere
+//     except in `sum_f64`, which is deliberately the naive left-to-right
+//     loop so the two can be compared.
+
+// Compensated (Kahan-Babuska) sum of `xs`: `c` carries the low-order part
+// lost by the previous addition and is folded back into the next term, so
+// the running error stays bounded instead of growing with n. Shared by
+// `sum_f64_kahan`, `mean_f64` and the two-pass moment routines.
+fn stats_kahan_sum(xs: []f64) f64 {
+    var s: f64 = 0.0;
+    var c: f64 = 0.0;
+    for (xs) |x| {
+        var y: f64 = x - c;
+        var t: f64 = s + y;
+        c = (t - s) - y;        // the part of y that did not fit into t
+        s = t;
+    }
+    return s;
+}
+
+// Compensated sum of (x - m)^2 over `xs` — the second-pass kernel of the
+// two-pass variance. `m` is the already-computed mean, so the deviations
+// are small and no catastrophic cancellation happens here.
+fn stats_dev2_sum(xs: []f64, m: f64) f64 {
+    var s: f64 = 0.0;
+    var c: f64 = 0.0;
+    for (xs) |x| {
+        var d: f64 = x - m;
+        var y: f64 = d * d - c;
+        var t: f64 = s + y;
+        c = (t - s) - y;
+        s = t;
+    }
+    return s;
+}
+
+// Compensated sum of (x - mx) * (y - my) over the first `n` elements of both
+// slices — the second pass of the two-pass covariance.
+fn stats_codev_sum(xs: []f64, ys: []f64, n: usize, mx: f64, my: f64) f64 {
+    var s: f64 = 0.0;
+    var c: f64 = 0.0;
+    var i: usize = 0;
+    while (i < n) : (i += 1) {
+        var y: f64 = (xs[i] - mx) * (ys[i] - my) - c;
+        var t: f64 = s + y;
+        c = (t - s) - y;
+        s = t;
+    }
+    return s;
+}
+
+// The usable pair length of two samples: the shorter of the two.
+fn stats_pair_len(xs: []f64, ys: []f64) usize {
+    if (ys.len < xs.len) {
+        return ys.len;
+    }
+    return xs.len;
+}
+
+/// Square root of `x` (the language has no `@sqrt` builtin, so `stddev_f64`
+/// and `pearson_f64` need this one). `x` is first reduced by exact
+/// multiplication/division by 4 into `[1, 4)` — powers of two never lose a
+/// bit — then Newton-Raphson (`g = (g + m/g) / 2`) runs on the reduced
+/// value and the result is scaled back by the recorded power of two. From
+/// the AM-GM start `(m + 1) / 2` the iterates are non-increasing and stay at
+/// or above the true root, so the loop stops as soon as a step fails to make
+/// progress; the answer is within an ulp of the exact root and is EXACT
+/// whenever the root is (`sqrt_f64(100.0) == 10.0`, `sqrt_f64(2.25) == 1.5`).
+/// Guards: NaN returns NaN, `+inf` returns `+inf`, and every `x <= 0`
+/// (including -0.0 and all negatives — there is no imaginary result and no
+/// error union over f64) returns 0.0.
+pub fn sqrt_f64(x: f64) f64 {
+    if (x != x) {
+        return x;                       // NaN propagates
+    }
+    if (x <= 0.0) {
+        return 0.0;                     // negatives, +0.0 and -0.0
+    }
+    if (x / 2.0 == x) {
+        return x;                       // +inf (finite x always halves)
+    }
+    var m: f64 = x;
+    var s: f64 = 1.0;                   // sqrt(x) == sqrt(m) * s
+    while (m >= 4.0) {
+        m = m / 4.0;
+        s = s * 2.0;
+    }
+    while (m < 1.0) {
+        m = m * 4.0;
+        s = s / 2.0;
+    }
+    var g: f64 = (m + 1.0) / 2.0;       // >= sqrt(m) by AM-GM
+    var i: i64 = 0;
+    while (i < 40) : (i += 1) {
+        var ng: f64 = (g + m / g) / 2.0;
+        if (ng >= g) {
+            break;                      // converged (or would oscillate)
+        }
+        g = ng;
+    }
+    return g * s;                       // exact: s is a power of two
+}
+
+/// Naive left-to-right sum of `xs` (empty -> 0.0). Fast and obvious, but the
+/// rounding error grows with n and small terms vanish entirely once the
+/// running total dwarfs them — see `sum_f64_kahan` for the compensated
+/// alternative.
+pub fn sum_f64(xs: []f64) f64 {
+    var s: f64 = 0.0;
+    for (xs) |x| {
+        s = s + x;
+    }
+    return s;
+}
+
+/// Compensated (Kahan-Babuska) sum of `xs` (empty -> 0.0): each addition's
+/// lost low bits are carried in a running compensation term and folded into
+/// the next one, so the error does not accumulate with n. Adding eight 1.0s
+/// to 20000000000000000.0 gives 20000000000000000.0 with `sum_f64` (every
+/// 1.0 falls off the bottom of the mantissa) but 20000000000000008.0 here.
+pub fn sum_f64_kahan(xs: []f64) f64 {
+    return stats_kahan_sum(xs);
+}
+
+/// Arithmetic mean of `xs` (empty -> 0.0), summed with compensation, so the
+/// result is the correctly rounded mean for any input a compensated sum
+/// resolves exactly.
+pub fn mean_f64(xs: []f64) f64 {
+    if (xs.len == 0) {
+        return 0.0;
+    }
+    return stats_kahan_sum(xs) / @as(f64, xs.len);
+}
+
+/// Arithmetic mean of `xs` as an f64 (empty -> 0.0). The elements are added
+/// in i64 (exactly), then converted once — so the only rounding is the final
+/// division, and integers beyond 2^53 round when converted. Caveat: the
+/// total must fit in i64; overflow is not checked (same rule as `sum64`).
+pub fn mean_i64(xs: []i64) f64 {
+    if (xs.len == 0) {
+        return 0.0;
+    }
+    var acc: i64 = 0;
+    for (xs) |x| {
+        acc += x;
+    }
+    return @as(f64, acc) / @as(f64, xs.len);
+}
+
+/// Median of `xs` as an f64 (empty -> 0.0): the middle element for an odd
+/// count, the average of the two middle elements for an even one (so
+/// `median_i64` of `{1, 2}` is 1.5). `xs` is COPIED onto `a` and the copy is
+/// sorted, so the caller's slice keeps its original order; the copy is freed
+/// before returning. Caveat: elements beyond 2^53 lose their low bits in the
+/// conversion to f64.
+pub fn median_i64(a: Allocator, xs: []i64) f64 {
+    if (xs.len == 0) {
+        return 0.0;
+    }
+    var tmp: []i64 = alloc(a, i64, xs.len);
+    copy_into(i64, tmp, xs);
+    sort(i64, tmp);
+    var n: usize = tmp.len;
+    var m: f64 = 0.0;
+    if (n % 2 == 1) {
+        m = @as(f64, tmp[n / 2]);
+    } else {
+        var lo: f64 = @as(f64, tmp[n / 2 - 1]);
+        var hi: f64 = @as(f64, tmp[n / 2]);
+        m = (lo + hi) / 2.0;
+    }
+    free(a, tmp);
+    return m;
+}
+
+/// The most frequently occurring value of `xs`, or null when `xs` is empty.
+/// Ties go to the SMALLEST tied value (`mode_i64` of `{2, 2, 1, 1}` is 1).
+/// `xs` is COPIED onto `a` and the copy is sorted so equal values form runs;
+/// the caller's slice is left untouched and the copy is freed before
+/// returning. O(n log n) time, O(n) space.
+pub fn mode_i64(a: Allocator, xs: []i64) ?i64 {
+    if (xs.len == 0) {
+        return null;
+    }
+    var tmp: []i64 = alloc(a, i64, xs.len);
+    copy_into(i64, tmp, xs);
+    sort(i64, tmp);
+    var best: i64 = tmp[0];
+    var best_n: usize = 1;
+    var cur: i64 = tmp[0];
+    var cur_n: usize = 1;
+    var i: usize = 1;
+    while (i < tmp.len) : (i += 1) {
+        if (tmp[i] == cur) {
+            cur_n += 1;
+        } else {
+            cur = tmp[i];
+            cur_n = 1;
+        }
+        if (cur_n > best_n) {           // strict: the first (smallest) run wins ties
+            best_n = cur_n;
+            best = cur;
+        }
+    }
+    free(a, tmp);
+    return best;
+}
+
+/// SAMPLE variance of `xs` — the sum of squared deviations divided by
+/// n-1 (Bessel's correction), the unbiased estimate of the variance of the
+/// population `xs` was drawn from. Fewer than two elements -> 0.0 (there is
+/// no sample variance of a single observation). Two-pass: the mean first,
+/// then a compensated sum of squared deviations, which avoids the
+/// cancellation that ruins the textbook `E[x^2] - E[x]^2` form. Use
+/// `variance_pop_f64` when `xs` IS the whole population.
+pub fn variance_f64(xs: []f64) f64 {
+    if (xs.len < 2) {
+        return 0.0;
+    }
+    var m: f64 = mean_f64(xs);
+    return stats_dev2_sum(xs, m) / @as(f64, xs.len - 1);
+}
+
+/// SAMPLE standard deviation of `xs`: the square root of `variance_f64`
+/// (n-1 denominator). Fewer than two elements -> 0.0.
+pub fn stddev_f64(xs: []f64) f64 {
+    return sqrt_f64(variance_f64(xs));
+}
+
+/// POPULATION variance of `xs` — squared deviations divided by n, for when
+/// `xs` is the entire population rather than a sample of one. Empty -> 0.0;
+/// a single element -> 0.0 (its only deviation is zero). This is
+/// `variance_f64` scaled by (n-1)/n.
+pub fn variance_pop_f64(xs: []f64) f64 {
+    if (xs.len == 0) {
+        return 0.0;
+    }
+    var m: f64 = mean_f64(xs);
+    return stats_dev2_sum(xs, m) / @as(f64, xs.len);
+}
+
+/// POPULATION standard deviation of `xs`: the square root of
+/// `variance_pop_f64` (n denominator). Empty or single element -> 0.0.
+pub fn stddev_pop_f64(xs: []f64) f64 {
+    return sqrt_f64(variance_pop_f64(xs));
+}
+
+/// The smallest and largest element of a sample, as returned by
+/// `min_max_f64` — one pass instead of two, and the pair travels together.
+pub const MinMaxF64 = struct {
+    /// The smallest element (0.0 for an empty sample).
+    min: f64,
+    /// The largest element (0.0 for an empty sample).
+    max: f64,
+
+    /// `max - min`: the spread of the sample. Zero for a constant sample
+    /// and for the empty one.
+    fn range(self: Self) f64 {
+        return self.max - self.min;
+    }
+
+    /// The midpoint `(min + max) / 2` — the centre of the range, which is
+    /// not in general the mean or the median.
+    fn midpoint(self: Self) f64 {
+        return (self.min + self.max) / 2.0;
+    }
+};
+
+/// The smallest and largest element of `xs` in ONE pass, as a `MinMaxF64`.
+/// An empty `xs` yields `{ .min = 0.0, .max = 0.0 }` (there are no
+/// infinities to name in the language, and the pair stays usable). NaN
+/// elements are never smaller or larger than the running extremes, so they
+/// are skipped unless `xs[0]` is one.
+pub fn min_max_f64(xs: []f64) MinMaxF64 {
+    if (xs.len == 0) {
+        return MinMaxF64{ .min = 0.0, .max = 0.0 };
+    }
+    var lo: f64 = xs[0];
+    var hi: f64 = xs[0];
+    for (xs) |x| {
+        if (x < lo) {
+            lo = x;
+        }
+        if (x > hi) {
+            hi = x;
+        }
+    }
+    return MinMaxF64{ .min = lo, .max = hi };
+}
+
+/// The `p`-th percentile of `xs` (`p` in 0..100, clamped) by LINEAR
+/// INTERPOLATION between the two neighbouring order statistics — the
+/// "inclusive" / C=1 method, the default of NumPy's `percentile` and of
+/// spreadsheet `PERCENTILE.INC`:
+///
+///     rank = p / 100 * (n - 1);  lo = floor(rank);
+///     result = v[lo] + (rank - lo) * (v[lo + 1] - v[lo])
+///
+/// so `p == 0` is the minimum, `p == 100` the maximum, and for
+/// `{1, 2, 3, 4}` the quartiles are 1.75, 2.5 and 3.25. `p == 50` therefore
+/// agrees with the usual median definition. Empty `xs` -> 0.0. `xs` is
+/// COPIED onto `a` and the copy sorted (the caller's slice is not
+/// reordered); the copy is freed before returning.
+pub fn percentile_f64(a: Allocator, xs: []f64, p: f64) f64 {
+    if (xs.len == 0) {
+        return 0.0;
+    }
+    var q: f64 = p;
+    if (q < 0.0) {
+        q = 0.0;
+    }
+    if (q > 100.0) {
+        q = 100.0;
+    }
+    var tmp: []f64 = alloc(a, f64, xs.len);
+    copy_into(f64, tmp, xs);
+    sort(f64, tmp);
+    var rank: f64 = q / 100.0 * @as(f64, tmp.len - 1);
+    var lo: usize = @as(usize, @as(i64, rank));     // rank >= 0: truncation == floor
+    var out: f64 = tmp[lo];
+    if (lo + 1 < tmp.len) {
+        var frac: f64 = rank - @as(f64, lo);
+        out = out + frac * (tmp[lo + 1] - tmp[lo]);
+    }
+    free(a, tmp);
+    return out;
+}
+
+/// SAMPLE covariance of the paired samples `xs` and `ys`: the sum of
+/// `(x - mean(x)) * (y - mean(y))` divided by n-1. When the slices differ in
+/// length only the first `min(xs.len, ys.len)` pairs are used; fewer than two
+/// pairs -> 0.0. Two-pass with a compensated accumulator, like
+/// `variance_f64` — and `covariance_f64(xs, xs) == variance_f64(xs)`.
+pub fn covariance_f64(xs: []f64, ys: []f64) f64 {
+    var n: usize = stats_pair_len(xs, ys);
+    if (n < 2) {
+        return 0.0;
+    }
+    var mx: f64 = mean_f64(xs[0..n]);
+    var my: f64 = mean_f64(ys[0..n]);
+    return stats_codev_sum(xs, ys, n, mx, my) / @as(f64, n - 1);
+}
+
+/// Pearson product-moment correlation coefficient of the paired samples `xs`
+/// and `ys`: `covariance_f64(xs, ys) / (stddev_f64(xs) * stddev_f64(ys))`.
+/// The n-1 denominators cancel, so this is also the population correlation.
+/// The result lies in [-1, 1] — +1 for an exactly increasing linear
+/// relation, -1 for a decreasing one, 0 for none — and is clamped to that
+/// range, since rounding can push a perfect fit a bit past 1.0. As with
+/// `covariance_f64`, only the first `min(xs.len, ys.len)` pairs are used and
+/// fewer than two pairs -> 0.0. A CONSTANT sample has zero deviation and
+/// hence an undefined correlation; rather than divide by zero this returns
+/// 0.0 ("no linear relation detected").
+pub fn pearson_f64(xs: []f64, ys: []f64) f64 {
+    var n: usize = stats_pair_len(xs, ys);
+    if (n < 2) {
+        return 0.0;
+    }
+    var sx: f64 = stddev_f64(xs[0..n]);
+    var sy: f64 = stddev_f64(ys[0..n]);
+    if (sx == 0.0 or sy == 0.0) {
+        return 0.0;
+    }
+    var r: f64 = covariance_f64(xs[0..n], ys[0..n]) / (sx * sy);
+    if (r > 1.0) {
+        return 1.0;
+    }
+    if (r < 0.0 - 1.0) {
+        return 0.0 - 1.0;
+    }
+    return r;
+}
+
+
+// --- bigint — arbitrary-precision integers over base-10^9 limbs --------------
+//
+// `BigInt` is a SIGN-MAGNITUDE integer: a `bool` sign flag beside a
+// non-negative magnitude held little-endian in a `[]i64` of base-1000000000
+// limbs on an explicit Allocator. Limb 0 is the least significant and every
+// limb is in `[0, 1000000000)`, so one limb is exactly 9 decimal digits and a
+// limb pair multiplies to less than 10^18 — the schoolbook accumulator peaks
+// just above 10^18, far inside i64, so no step of `mul` can overflow.
+//
+// The representation is CANONICAL: leading zero limbs are trimmed, so `n` is
+// always the exact live limb count (never 0 — zero is one limb holding 0), and
+// the sign of zero is always `false`. There is no "-0": `from_str(a, "-0")`
+// and `x.sub(a, x)` both compare equal to `from_i64(a, 0)` and render as "0".
+//
+// NEGATIVE-RESULT CONVENTION: subtraction crossing zero is exact, never
+// wrapped or clamped — `3 - 5` is the value -2 (magnitude 2, `neg == true`),
+// `to_str` renders it "-2", `cmp` orders it below every non-negative value and
+// `signum` reports -1. Sign is carried entirely by the flag; the magnitude is
+// always the absolute value.
+//
+// OWNERSHIP: every value-producing operation (`from_i64`, `from_str`, `add`,
+// `sub`, `mul`, `divmod_small`, `clone`, `abs`, `negated`) allocates fresh limb
+// storage — release each result exactly once with `deinit(a)`, passing the
+// allocator it was built with. Operands are borrowed read-only: they stay
+// valid and their owner must still release them. Inspectors (`cmp`, `is_zero`,
+// `signum`, `eq`, `to_i64`) allocate nothing; `to_str` returns a fresh `[]u8`
+// to release with `free(a, result)`.
+
+/// The limb radix: every limb of a `BigInt` magnitude holds a value in
+/// `[0, BIGINT_BASE)`, so one limb carries exactly 9 decimal digits.
+pub const BIGINT_BASE: i64 = 1000000000;
+
+/// Decimal digits per limb — `BIGINT_BASE == 10^BIGINT_LIMB_DIGITS`.
+pub const BIGINT_LIMB_DIGITS: usize = 9;
+
+/// Largest absolute divisor `divmod_small` accepts. The inner step forms
+/// `rem * BIGINT_BASE + limb` with `rem < |d|`, whose maximum is
+/// `|d| * 10^9 - 1`; that stays at or below i64 max exactly while
+/// `|d| <= 9223372036`.
+pub const BIGINT_MAX_SMALL: i64 = 9223372036;
+
+// Is `c` an ASCII decimal digit?
+fn bigint_is_digit(c: u8) bool {
+    return c >= 48 and c <= 57;
+}
+
+// Add the magnitudes x[0..xn] + y[0..yn] into `out`, writing exactly
+// max(xn, yn) + 1 limbs (the top one is the final carry, often 0 — every
+// caller hands the result to `BigInt.wrap`, which trims). Each limb sum is
+// below 2 * 10^9, so the carry is always 0 or 1.
+fn bigint_add_into(x: []i64, xn: usize, y: []i64, yn: usize, out: []i64) void {
+    var n: usize = xn;
+    if (yn > n) {
+        n = yn;
+    }
+    var carry: i64 = 0;
+    var i: usize = 0;
+    while (i < n) : (i += 1) {
+        var s: i64 = carry;
+        if (i < xn) {
+            s += x[i];
+        }
+        if (i < yn) {
+            s += y[i];
+        }
+        if (s >= BIGINT_BASE) {
+            s -= BIGINT_BASE;
+            carry = 1;
+        } else {
+            carry = 0;
+        }
+        out[i] = s;
+    }
+    out[n] = carry;
+}
+
+// Subtract the magnitudes x[0..xn] - y[0..yn] into `out`, writing exactly xn
+// limbs (leading zeros included — `BigInt.wrap` trims them). REQUIRES
+// |x| >= |y|; the caller compares magnitudes first.
+fn bigint_sub_into(x: []i64, xn: usize, y: []i64, yn: usize, out: []i64) void {
+    var borrow: i64 = 0;
+    var i: usize = 0;
+    while (i < xn) : (i += 1) {
+        var d: i64 = x[i] - borrow;
+        if (i < yn) {
+            d -= y[i];
+        }
+        if (d < 0) {
+            d += BIGINT_BASE;
+            borrow = 1;
+        } else {
+            borrow = 0;
+        }
+        out[i] = d;
+    }
+}
+
+// Schoolbook product of the magnitudes x[0..xn] * y[0..yn] into `out`, writing
+// exactly xn + yn limbs (zeroed first; a zero top limb is trimmed by
+// `BigInt.wrap`). The accumulator `out[i+j] + x[i]*y[j] + carry` is bounded by
+// (10^9-1) + (10^9-1)^2 + (10^9-1) = 10^18 - 1, so it never overflows i64, and
+// the row carry stays below 10^9. The carry fix-up after each row runs at most
+// twice: limbs above row i-1's reach are still 0.
+fn bigint_mul_into(x: []i64, xn: usize, y: []i64, yn: usize, out: []i64) void {
+    var t: usize = 0;
+    while (t < xn + yn) : (t += 1) {
+        out[t] = 0;
+    }
+    var i: usize = 0;
+    while (i < xn) : (i += 1) {
+        var carry: i64 = 0;
+        var j: usize = 0;
+        while (j < yn) : (j += 1) {
+            var cur: i64 = out[i + j] + x[i] * y[j] + carry;
+            out[i + j] = cur % BIGINT_BASE;
+            carry = cur / BIGINT_BASE;
+        }
+        var k: usize = i + yn;
+        while (carry > 0) {
+            var up: i64 = out[k] + carry;
+            out[k] = up % BIGINT_BASE;
+            carry = up / BIGINT_BASE;
+            k += 1;
+        }
+    }
+}
+
+// Compare the magnitudes x[0..xn] and y[0..yn]: -1, 0 or 1. Both must be
+// trimmed (no leading zero limbs), which every `BigInt` guarantees, so the
+// limb counts decide first and a most-significant-first scan breaks ties.
+fn bigint_cmp_mag(x: []i64, xn: usize, y: []i64, yn: usize) i32 {
+    if (xn != yn) {
+        if (xn < yn) {
+            return 0 - 1;
+        }
+        return 1;
+    }
+    var i: usize = xn;
+    while (i > 0) {
+        i -= 1;
+        if (x[i] != y[i]) {
+            if (x[i] < y[i]) {
+                return 0 - 1;
+            }
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/// An arbitrary-precision integer: sign flag + base-10^9 magnitude limbs on an
+/// Allocator. Build with `BigInt.from_i64` / `BigInt.from_str`, combine with
+/// `add` / `sub` / `mul` / `divmod_small`, inspect with `cmp` / `is_zero` /
+/// `signum` / `eq` / `to_i64`, render with `to_str`, and release EVERY value
+/// you were handed with `deinit(a)`. See the module header for the canonical
+/// form (no "-0", trimmed limbs) and the exact-negative convention.
+pub const BigInt = struct {
+    /// Backing limb storage, little-endian base-10^9; only `limbs[0..n]` is
+    /// live (the allocation may be longer). Freed by `deinit`.
+    limbs: []i64,
+    /// Live limb count — always at least 1, and `limbs[n - 1] != 0` unless the
+    /// value is zero.
+    n: usize,
+    /// Sign flag: true when the value is strictly negative. Always false for
+    /// zero (there is no "-0").
+    neg: bool,
+
+    // Wrap raw limb storage as a canonical BigInt: trim leading zero limbs and
+    // force the sign of a zero magnitude to positive. Takes ownership of
+    // `limbs`.
+    fn wrap(limbs: []i64, n: usize, neg: bool) Self {
+        var m: usize = n;
+        while (m > 1 and limbs[m - 1] == 0) {
+            m -= 1;
+        }
+        var s: bool = neg;
+        if (m == 1 and limbs[0] == 0) {
+            s = false;
+        }
+        return Self{ .limbs = limbs, .n = m, .neg = s };
+    }
+
+    /// The exact value of `v`, including i64 min (the magnitude is built from
+    /// the NEGATIVE absolute value, so no negation overflows). Three limbs
+    /// always suffice: 10^27 exceeds the whole i64 range.
+    pub fn from_i64(a: Allocator, v: i64) Self {
+        var limbs: []i64 = alloc(a, i64, 3);
+        // m = -|v| <= 0 is representable for every i64; C `%` and `/` truncate
+        // toward zero, so `0 - (m % BASE)` is the non-negative low limb.
+        var m: i64 = v;
+        if (v > 0) {
+            m = 0 - v;
+        }
+        var i: usize = 0;
+        while (true) {
+            limbs[i] = 0 - (m % BIGINT_BASE);
+            m = m / BIGINT_BASE;
+            i += 1;
+            if (m == 0) {
+                break;
+            }
+        }
+        return Self.wrap(limbs, i, v < 0);
+    }
+
+    /// Parse a decimal integer of any length: an optional leading `+`/`-` then
+    /// one or more ASCII digits, nothing else (no spaces, no underscores, no
+    /// exponent). Returns null — allocating nothing — on an empty string, a
+    /// lone sign, or any non-digit byte. Leading zeros are accepted and
+    /// dropped ("007" parses as 7), and "-0" yields canonical zero.
+    pub fn from_str(a: Allocator, s: []u8) ?Self {
+        var i: usize = 0;
+        var neg: bool = false;
+        if (s.len > 0 and (s[0] == 45 or s[0] == 43)) {   // '-' / '+'
+            neg = s[0] == 45;
+            i = 1;
+        }
+        if (i >= s.len) {
+            return null;                                  // empty or sign alone
+        }
+        var k: usize = i;
+        while (k < s.len) : (k += 1) {
+            if (!bigint_is_digit(s[k])) {
+                return null;
+            }
+        }
+        // First significant digit; an all-zero body keeps the final '0'.
+        var f: usize = i;
+        while (f + 1 < s.len and s[f] == 48) {
+            f += 1;
+        }
+        var digits: usize = s.len - f;
+        var nlimbs: usize = (digits + BIGINT_LIMB_DIGITS - 1) / BIGINT_LIMB_DIGITS;
+        var limbs: []i64 = alloc(a, i64, nlimbs);
+        var li: usize = 0;
+        var hi: usize = s.len;
+        while (hi > f) {
+            var lo: usize = f;
+            if (hi - f > BIGINT_LIMB_DIGITS) {
+                lo = hi - BIGINT_LIMB_DIGITS;
+            }
+            var acc: i64 = 0;
+            var d: usize = lo;
+            while (d < hi) : (d += 1) {
+                acc = acc * 10 + (@as(i64, s[d]) - 48);
+            }
+            limbs[li] = acc;
+            li += 1;
+            hi = lo;
+        }
+        return Self.wrap(limbs, li, neg);
+    }
+
+    /// Decimal text of this value in a freshly-allocated `[]u8` (free it with
+    /// `free(a, result)`): a leading '-' for negatives, no '+' for positives,
+    /// no leading zeros, "0" for zero. Every limb but the most significant is
+    /// zero-padded to its full 9 digits.
+    pub fn to_str(self: Self, a: Allocator) []u8 {
+        var b: StrBuilder = StrBuilder.init(a);
+        if (self.neg) {
+            b.append_byte(a, 45);                         // '-'
+        }
+        var i: usize = self.n - 1;
+        b.append_i64(a, self.limbs[i]);                   // top limb, unpadded
+        while (i > 0) {
+            i -= 1;
+            var v: i64 = self.limbs[i];
+            var p: i64 = 100000000;                       // 10^8
+            while (p > 0) : (p = p / 10) {
+                b.append_byte(a, @as(u8, 48 + (v / p) % 10));
+            }
+        }
+        var out: []u8 = b.build(a);
+        b.deinit(a);
+        return out;
+    }
+
+    // self + (other with its sign replaced by `other_neg`) — the shared engine
+    // of `add` and `sub`. Like signs add magnitudes; unlike signs subtract the
+    // smaller magnitude from the larger and take the larger's sign (equal
+    // magnitudes cancel to canonical zero).
+    fn add_signed(self: Self, a: Allocator, other: Self, other_neg: bool) Self {
+        if (self.neg == other_neg) {
+            var cap: usize = self.n;
+            if (other.n > cap) {
+                cap = other.n;
+            }
+            var out: []i64 = alloc(a, i64, cap + 1);
+            bigint_add_into(self.limbs, self.n, other.limbs, other.n, out);
+            return Self.wrap(out, cap + 1, self.neg);
+        }
+        var c: i32 = bigint_cmp_mag(self.limbs, self.n, other.limbs, other.n);
+        if (c == 0) {
+            return Self.from_i64(a, 0);
+        }
+        if (c > 0) {
+            var big: []i64 = alloc(a, i64, self.n);
+            bigint_sub_into(self.limbs, self.n, other.limbs, other.n, big);
+            return Self.wrap(big, self.n, self.neg);
+        }
+        var small: []i64 = alloc(a, i64, other.n);
+        bigint_sub_into(other.limbs, other.n, self.limbs, self.n, small);
+        return Self.wrap(small, other.n, other_neg);
+    }
+
+    /// `self + other` as a fresh value (release it with `deinit(a)`); both
+    /// operands are left untouched.
+    pub fn add(self: Self, a: Allocator, other: Self) Self {
+        return self.add_signed(a, other, other.neg);
+    }
+
+    /// `self - other` as a fresh value (release it with `deinit(a)`). Crossing
+    /// zero is exact: the result is the true negative value, sign flag set and
+    /// magnitude equal to the absolute difference.
+    pub fn sub(self: Self, a: Allocator, other: Self) Self {
+        return self.add_signed(a, other, !other.neg);
+    }
+
+    /// `self * other` as a fresh value (release it with `deinit(a)`).
+    /// Schoolbook O(n*m) over the limbs; the sign is the XOR of the operand
+    /// signs, and a zero product is canonically positive.
+    pub fn mul(self: Self, a: Allocator, other: Self) Self {
+        var out: []i64 = alloc(a, i64, self.n + other.n);
+        bigint_mul_into(self.limbs, self.n, other.limbs, other.n, out);
+        return Self.wrap(out, self.n + other.n, self.neg != other.neg);
+    }
+
+    /// Divide by the machine-sized `d`, returning the quotient (a fresh
+    /// `BigInt` — release `.q` with `deinit(a)`) and the remainder `.r` as an
+    /// i64. TRUNCATING division, exactly like i64 `/` and `%`: the quotient
+    /// rounds toward zero and the remainder takes the sign of `self`, so
+    /// `q * d + r == self` always. `d` must be non-zero (division by zero is C
+    /// UB) and `|d| <= BIGINT_MAX_SMALL`.
+    pub fn divmod_small(self: Self, a: Allocator, d: i64) BigDivMod {
+        var dm: i64 = d;
+        if (d < 0) {
+            dm = 0 - d;
+        }
+        var out: []i64 = alloc(a, i64, self.n);
+        var rem: i64 = 0;
+        var i: usize = self.n;
+        while (i > 0) {
+            i -= 1;
+            var cur: i64 = rem * BIGINT_BASE + self.limbs[i];
+            out[i] = cur / dm;
+            rem = cur % dm;
+        }
+        var r: i64 = rem;
+        if (self.neg) {
+            r = 0 - rem;
+        }
+        return BigDivMod{ .q = Self.wrap(out, self.n, self.neg != (d < 0)), .r = r };
+    }
+
+    /// Three-way signed comparison: -1 when `self < other`, 0 when equal, 1
+    /// when greater. Allocation-free; signs decide first, then magnitudes.
+    pub fn cmp(self: Self, other: Self) i32 {
+        if (self.neg != other.neg) {
+            if (self.neg) {
+                return 0 - 1;
+            }
+            return 1;
+        }
+        var c: i32 = bigint_cmp_mag(self.limbs, self.n, other.limbs, other.n);
+        if (self.neg) {
+            return 0 - c;
+        }
+        return c;
+    }
+
+    /// Do `self` and `other` hold the same value? (`cmp(other) == 0`.)
+    pub fn eq(self: Self, other: Self) bool {
+        return self.cmp(other) == 0;
+    }
+
+    /// Is this value zero? True only for the canonical zero (one limb of 0).
+    pub fn is_zero(self: Self) bool {
+        return self.n == 1 and self.limbs[0] == 0;
+    }
+
+    /// Sign of the value: -1 when negative, 0 when zero, 1 when positive.
+    pub fn signum(self: Self) i32 {
+        if (self.is_zero()) {
+            return 0;
+        }
+        if (self.neg) {
+            return 0 - 1;
+        }
+        return 1;
+    }
+
+    /// An independent copy sharing no storage with `self` (release it with
+    /// `deinit(a)`); the copy holds exactly `self.n` limbs.
+    pub fn clone(self: Self, a: Allocator) Self {
+        var out: []i64 = alloc(a, i64, self.n);
+        var i: usize = 0;
+        while (i < self.n) : (i += 1) {
+            out[i] = self.limbs[i];
+        }
+        return Self{ .limbs = out, .n = self.n, .neg = self.neg };
+    }
+
+    /// `|self|` as a fresh value (release it with `deinit(a)`).
+    pub fn abs(self: Self, a: Allocator) Self {
+        var c: Self = self.clone(a);
+        c.neg = false;
+        return c;
+    }
+
+    /// `-self` as a fresh value (release it with `deinit(a)`). Negating zero
+    /// yields canonical (positive) zero, never "-0".
+    pub fn negated(self: Self, a: Allocator) Self {
+        var c: Self = self.clone(a);
+        if (!c.is_zero()) {
+            c.neg = !c.neg;
+        }
+        return c;
+    }
+
+    /// The value as an i64, or null when it does not fit (the whole i64 range
+    /// works, including i64 min). Allocation-free: the accumulation runs on
+    /// the negative magnitude and checks each step before it could overflow.
+    pub fn to_i64(self: Self) ?i64 {
+        var min: i64 = (0 - 9223372036854775807) - 1;
+        var acc: i64 = 0;
+        var i: usize = self.n;
+        while (i > 0) {
+            i -= 1;
+            if (acc < min / BIGINT_BASE) {
+                return null;                    // acc * BASE would pass i64 min
+            }
+            acc = acc * BIGINT_BASE;
+            if (acc < min + self.limbs[i]) {
+                return null;                    // acc - limb would pass i64 min
+            }
+            acc = acc - self.limbs[i];
+        }
+        if (self.neg) {
+            return acc;
+        }
+        if (acc == min) {
+            return null;                        // |i64 min| is not a positive i64
+        }
+        return 0 - acc;
+    }
+
+    /// Release the limb storage (pass the allocator the value was built with).
+    /// The value must not be used afterwards, and each value must be released
+    /// exactly once — `clone`, `add`, `mul` and friends never share storage.
+    pub fn deinit(self: Self, a: Allocator) void {
+        free(a, self.limbs);
+    }
+};
+
+/// The result of `BigInt.divmod_small`: the quotient `q` (a fresh `BigInt` the
+/// caller must `deinit`) beside the i64 remainder `r`. Truncating semantics —
+/// `q * d + r == the dividend`, with `r` carrying the dividend's sign.
+pub const BigDivMod = struct {
+    /// The quotient — owned by the caller, release it with `q.deinit(a)`.
+    q: BigInt,
+    /// The remainder, `|r| < |d|`, signed like the dividend.
+    r: i64,
+};
