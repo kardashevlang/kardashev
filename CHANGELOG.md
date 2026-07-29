@@ -18,6 +18,53 @@ in `Cargo.toml` and `crates/kardc/src/lib.rs` (`VERSION`, reported by
 pre-tag roadmap history (Phases 0–56), each of which shipped fully green (6 unit
 suites + the smoke aggregate, JIT **and** AOT).
 
+## [0.189.0] — std wave 3: heaps, dates, hashing, text & big integers
+
+Seven new in-language modules, each with a hand-computed suite. The std
+grows **3,100 → 5,960 lines**, `tests/std/` gains **139 test blocks** in
+seven new files, and every expectation is derived from the definition or
+copied from the published standard — never from this toolchain.
+
+- **`heap`** — an array-backed binary MAX-heap: the growable `Heap`
+  priority queue on an explicit `Allocator` (doubling by alloc+copy+free —
+  there is no `realloc`), plus `heapify` / `heap_sort` / `heap_is_valid` /
+  `heap_k_largest` as free functions over storage the CALLER owns, so a
+  fixed `[N]i64` can be heaped and sorted without allocating.
+- **`datetime`** — proleptic-Gregorian CIVIL date arithmetic with no OS
+  clock: `days_from_civil` / `civil_from_days` (Hinnant's algorithm),
+  `is_leap_year`, `days_in_month`, `day_of_week`, `day_of_year`,
+  `add_days`, `date_diff_days`, and ISO-8601 format/parse. Pre-1970 dates
+  included.
+- **`sha256`** — FIPS 180-4 SHA-256: the streaming `Sha256`
+  (`init`/`update`/`finish`), one-shot `sha256` / `sha256_hex`, and
+  `hmac_sha256`. Pinned against the FIPS vectors for the empty string,
+  `"abc"` and the 448-bit message, plus RFC 4231 HMAC cases 1-2.
+- **`utf8`** — validation and codepoint handling: `utf8_is_valid`,
+  `utf8_len`, `utf8_decode_at`, `utf8_encode`, boundary walks and
+  codepoint sub-slicing, rejecting overlong forms, surrogates and
+  anything above U+10FFFF exactly as the standard requires.
+- **`csv`** — RFC 4180 reading and writing: quoted fields, embedded
+  commas, quotes and newlines, CRLF handling, and emission that quotes
+  only when required.
+- **`stats`** — mean / median / variance / stddev (SAMPLE, n-1),
+  `percentile` with linear interpolation, `mode`, `covariance`, `pearson`,
+  and both naive and Kahan-compensated summation (a test shows the
+  difference).
+- **`bigint`** — arbitrary-precision integers in base-10^9 limbs with a
+  sign flag: `from_i64` / `from_str` / `to_str` / `add` / `sub` / `mul` /
+  `divmod_small` / `cmp`, exercised on 2^64, 20! and a 40-digit product.
+
+**An honest measurement.** Growing the std made SPEC §43.3's deferral —
+*instantiation-level liveness for generics whose only call sites are
+dead* — observable for the first time. Because every RECORDED generic
+instantiation is emitted whether or not a live body reaches it, `stats`'
+use of the generic `sort` at `i64` and `f64` now puts eight functions
+(`sort`, `copy_into`, `slices_qsort`, `slices_insertion`, each at both
+types) into a std-importing hello-world that can never call them —
+34,296 -> 34,808 bytes, 13 -> 21 text symbols. Function-level DCE is
+unaffected; this is the documented generic-instantiation gap, and closing
+it is the next release's subject.
+
 ## [0.188.0] — Self-hosting stage 29: sema over plain structs
 
 The sema mirror learns the first USER-DEFINED type. Stage 29 admits plain
