@@ -1497,8 +1497,10 @@ outer: while (a) {
   that label).
 
 ### 40.1 Semantics (`sema`)
-A labeled `break`/`continue` must name an **enclosing loop's label** (else an
-error); an unlabeled one still requires being inside a loop. Track the stack of
+A labeled `break`/`continue` must name an **enclosing loop's label** (else
+**`E0121`**, which also covers a labeled jump outside every loop — the
+labeled form reports `E0121` rather than §3's unlabeled `E0120`); an
+unlabeled one still requires being inside a loop. Track the stack of
 enclosing loop labels alongside the existing loop-depth check. A label may be **reused** — by a sibling loop or by a nested one, which then SHADOWS it — and a labeled jump resolves to the INNERMOST enclosing loop carrying that spelling (v0.190).
 
 ### 40.2 Backend (`emit_c`)
