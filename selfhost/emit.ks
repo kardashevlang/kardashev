@@ -1064,6 +1064,21 @@ pub fn es_is_bool_result(op: i64) bool {
 /// base does). Decides which place-assignment arm a place takes: a direct
 /// `s[i]` place (base index-free) uses the legacy hoisted-`__kd_idx` block;
 /// anything else needs the `_at` lowering and stays out of the subset.
+/// `Emitter::place_root_is_name`: whether a place's chain is rooted in a
+/// plain NAME, so re-spelling it can re-run nothing. A root that is
+/// anything else — a CALL above all — makes the spelling effectful, and
+/// §27's "the place evaluated once" then requires hoisting (v0.192).
+pub fn es_place_root_is_name(nodes: []Node, n: i32) bool {
+    if (n < 0) { return false; }
+    var u: usize = @as(usize, n);
+    if (nodes[u].kind == ND_IDENT) { return true; }
+    if (nodes[u].kind == ND_FIELD or nodes[u].kind == ND_INDEX) {
+        return es_place_root_is_name(nodes, nodes[u].a);
+    }
+    if (nodes[u].kind == ND_DEREF) { return es_place_root_is_name(nodes, nodes[u].a); }
+    return false;
+}
+
 pub fn es_chain_has_index(nodes: []Node, n: i32) bool {
     if (n < 0) { return false; }
     var u: usize = @as(usize, n);
@@ -6853,6 +6868,14 @@ pub const Em = struct {
             var pk: u8 = self.nodes[@as(usize, place)].kind;
             if (pk == ND_INDEX or pk == ND_FIELD) {
                 needs_at = es_chain_has_index(self.nodes, self.nodes[@as(usize, place)].a);
+            }
+            // A COMPOUND assignment whose place is rooted in anything but a
+            // NAME — `f().* += e` — takes the same hoisted-address path
+            // (v0.192): spelling the place on both sides of the store would
+            // re-run the root. A name-rooted place re-spells harmlessly, so
+            // its C is unchanged.
+            if (op >= 0 and !es_place_root_is_name(self.nodes, place)) {
+                needs_at = true;
             }
         }
         if (needs_at) {

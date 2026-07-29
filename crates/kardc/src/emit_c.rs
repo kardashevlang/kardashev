@@ -2299,6 +2299,21 @@ impl<'a> Emitter<'a> {
         }
     }
 
+    /// Whether this place's chain is rooted in a plain NAME, so re-spelling it
+    /// can re-run nothing. A root that is anything else — a CALL above all —
+    /// makes the spelling effectful, and §27's "the place evaluated once" then
+    /// requires hoisting rather than emitting `place = place op rhs`.
+    fn place_root_is_name(e: &Expr) -> bool {
+        match e {
+            Expr::Ident { .. } => true,
+            Expr::Field { base, .. } | Expr::Index { base, .. } => {
+                Self::place_root_is_name(base)
+            }
+            Expr::Deref { expr, .. } => Self::place_root_is_name(expr),
+            _ => false,
+        }
+    }
+
     /// Whether a `FieldAssign` place needs the `_at`-based lvalue lowering: its
     /// *base* passes through an index. (A plain outermost `a[i] = e` keeps the
     /// long-standing hoisted-`__kd_idx` bounds-checked block — see the legacy
@@ -2472,7 +2487,15 @@ impl<'a> Emitter<'a> {
                     // its address into a fresh `__kd_pl{k}` pointer, then
                     // reading and writing through it — one index evaluation,
                     // one bounds check.
-                    p if Self::place_needs_at_lowering(p) => {
+                    // A compound assignment whose place is rooted in anything
+                    // but a NAME — `f().* += e` — takes the same hoisted-address
+                    // path (v0.192): spelling the place on both sides of the
+                    // store would re-run the root, and §27 is normative that the
+                    // place is evaluated ONCE. A name-rooted place re-spells
+                    // harmlessly, so its C is unchanged.
+                    p if Self::place_needs_at_lowering(p)
+                        || (op.is_some() && !Self::place_root_is_name(p)) =>
+                    {
                         let lv = self.emit_place(p);
                         let pt = self.type_of_expr(p);
                         let es = match pt {

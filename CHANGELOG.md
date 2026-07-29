@@ -18,6 +18,33 @@ in `Cargo.toml` and `crates/kardc/src/lib.rs` (`VERSION`, reported by
 pre-tag roadmap history (Phases 0–56), each of which shipped fully green (6 unit
 suites + the smoke aggregate, JIT **and** AOT).
 
+## [0.192.0] — A compound assignment evaluates its place once, always
+
+The second bug conformance wave D found, now closed. SPEC §27 is
+normative: `place op= rhs` means `place = place op rhs` **with the place
+evaluated once**. The emitter honoured that only for places whose chain
+passed through an INDEX — those hoist the address into a `__kd_pl{k}`
+pointer. Every other non-trivial place was simply spelled on both sides of
+the store, so a place rooted in a CALL ran the call TWICE:
+
+```
+fn note(c: *i64, t: *i64) *i64 { c.* = c.* + 1; return t; }
+…
+note(&calls, &v).* += 5;
+print(calls);            // printed 2 — §27 requires 1
+```
+
+The fix widens the existing hoist rather than adding machinery: a
+COMPOUND assignment whose place is not rooted in a plain NAME takes the
+same `__kd_pl{k}` address-hoist path. A name-rooted place re-spells
+harmlessly, so **its C is unchanged** — the emit differential confirms the
+whole corpus is byte-identical to before, and identical between the Rust
+and self-hosted emitters (512/554 Program/Test), with the bootstrap fixed
+point intact.
+
+`tests/spec/s27_compound/place_rooted_in_call_evaluated_once.ks` pins it
+with an observable counter, so the rule cannot silently regress.
+
 ## [0.191.0] — Conformance wave D: 73 new pins, 21 rejected, 2 bugs found
 
 The corpus grows **679 → 752 programs**, covering the seven thinnest
