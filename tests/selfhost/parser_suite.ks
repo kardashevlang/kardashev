@@ -201,6 +201,24 @@ test "items: enum explicit values, union payloads, error-set members" {
     expect(str_eq(xtext(p, nth(p, ms, 2)), "Z"));
 }
 
+test "prefixed integer values in expressions, array lengths, ranges and enum tags" {
+    var a: Allocator = c_allocator();
+    var src: []u8 = "fn f(xs: [0B10]u8) void { switch (0xfE) { 0b11..0X0f => {} } for (xs, 0x00..) |v, i| {} } const E = enum { A = 0x1a };";
+    var p: Parser = ps_parse(a, src);
+    expect(!p.failed);
+    var param: i32 = na(p, p.root);
+    expect(nval(p, na(p, param)) == 2);
+    var sw: i32 = first_stmt(p);
+    expect(nval(p, na(p, sw)) == 254);
+    var arm: i32 = nb(p, sw);
+    var range: i32 = nb(p, arm);
+    expect(nval(p, range) == 3);
+    expect(nval2(p, range) == 15);
+    expect(has_flag(p, nnext(p, sw), F_IDX));
+    var tag: i32 = na(p, nnext(p, p.root));
+    expect(nval(p, tag) == 26);
+}
+
 test "items: struct fields then methods, method pub flag" {
     var a: Allocator = c_allocator();
     var src: []u8 = "const P = struct { x: i32, y: i32, fn m(self: Self) i32 { return 0; } pub fn n(self: *Self) void {} };";

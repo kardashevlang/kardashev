@@ -9,7 +9,8 @@
 //!
 //! Every lexical error is collected rather than aborting at the first one, so a
 //! single `kard` invocation reports them all. Two error codes originate here:
-//! `E0001` (unexpected character) and `E0002` (integer literal out of range).
+//! `E0001` (unexpected character or invalid string) and `E0002` (invalid
+//! numeric literal).
 
 use crate::diag::Diagnostic;
 use crate::span::Span;
@@ -18,7 +19,7 @@ use crate::token::{Kw, Token, TokenKind};
 /// Lex `src` into a token stream terminated by a single zero-width `Eof` token.
 ///
 /// Returns `Ok(tokens)` when the source is lexically clean. If any character is
-/// unrecognized (`E0001`) or an integer literal overflows `i64` (`E0002`),
+/// unrecognized (`E0001`) or a numeric literal is invalid (`E0002`),
 /// lexing continues so every error is reported, and `Err(diags)` is returned.
 pub fn lex(src: &str) -> Result<Vec<Token>, Vec<Diagnostic>> {
     let bytes = src.as_bytes();
@@ -62,18 +63,33 @@ pub fn lex(src: &str) -> Result<Vec<Token>, Vec<Diagnostic>> {
             continue;
         }
 
-        // --- Integer literal `[0-9]+` --------------------------------------
+        // --- Numeric literal ------------------------------------------------
         if b.is_ascii_digit() {
             let start = pos;
-            pos += 1;
-            while pos < len && bytes[pos].is_ascii_digit() {
-                pos += 1;
+            let (digits_start, radix) = match (b, bytes.get(pos + 1)) {
+                (b'0', Some(b'x' | b'X')) => (start + 2, 16),
+                (b'0', Some(b'b' | b'B')) => (start + 2, 2),
+                _ => (start, 10),
+            };
+            pos = digits_start;
+            if radix == 10 {
+                while pos < len && bytes[pos].is_ascii_digit() {
+                    pos += 1;
+                }
+            } else {
+                // Include a bad suffix in the diagnostic for the whole literal.
+                while pos < len && is_ident_continue(bytes[pos]) {
+                    pos += 1;
+                }
             }
-            // A `.` immediately followed by a digit makes a float literal
+            // A decimal followed by `.` and a digit makes a float literal
             // `3.14` (v0.144). A `.` followed by `.` is the slice-range `..`
             // (`0..5`), and a `.` followed by a non-digit is field access on the
             // (rare) integer — both leave the integer literal intact.
-            let is_float = pos + 1 < len && bytes[pos] == b'.' && bytes[pos + 1].is_ascii_digit();
+            let is_float = radix == 10
+                && pos + 1 < len
+                && bytes[pos] == b'.'
+                && bytes[pos + 1].is_ascii_digit();
             if is_float {
                 pos += 1; // consume `.`
                 while pos < len && bytes[pos].is_ascii_digit() {
@@ -96,14 +112,16 @@ pub fn lex(src: &str) -> Result<Vec<Token>, Vec<Diagnostic>> {
             }
             let span = Span::new(start, pos);
             let text = &src[start..pos];
-            match text.parse::<i64>() {
+            match i64::from_str_radix(&src[digits_start..pos], radix) {
                 Ok(v) => tokens.push(Token::new(TokenKind::Int(v), span)),
-                Err(_) => {
-                    diags.push(Diagnostic::error(
-                        span,
-                        "E0002",
-                        format!("integer literal `{}` out of range for i64", text),
-                    ));
+                Err(err) => {
+                    let message = match err.kind() {
+                        std::num::IntErrorKind::PosOverflow => {
+                            format!("integer literal `{}` out of range for i64", text)
+                        }
+                        _ => format!("expected base-{radix} digits in integer literal `{text}`"),
+                    };
+                    diags.push(Diagnostic::error(span, "E0002", message));
                     // Keep a placeholder token so the (discarded-on-error)
                     // stream stays structurally sane during recovery.
                     tokens.push(Token::new(TokenKind::Int(0), span));
@@ -485,6 +503,82 @@ mod tests {
         assert_eq!(toks[0].span, Span::new(0, 3));
         assert_eq!(toks[1].kind, TokenKind::Int(123));
         assert_eq!(toks[1].span, Span::new(4, 7));
+    }
+
+    #[test]
+    fn prefixed_integer_values_and_token_boundaries() {
+        let src = "0x0a..0XFf+0b0010-0B11";
+        let toks = lex(src).expect("clean");
+        let expected = [
+            (TokenKind::Int(10), "0x0a"),
+            (TokenKind::DotDot, ".."),
+            (TokenKind::Int(255), "0XFf"),
+            (TokenKind::Plus, "+"),
+            (TokenKind::Int(2), "0b0010"),
+            (TokenKind::Minus, "-"),
+            (TokenKind::Int(3), "0B11"),
+            (TokenKind::Eof, ""),
+        ];
+        assert_eq!(toks.len(), expected.len());
+        for (tok, (kind, spelling)) in toks.iter().zip(expected) {
+            assert_eq!(tok.kind, kind);
+            assert_eq!(&src[tok.span.start..tok.span.end], spelling);
+        }
+    }
+
+    #[test]
+    fn prefixed_magnitude_must_fit_i64() {
+        for src in [
+            "0x007fffffffffffffff".to_string(),
+            format!("0B00{}", "1".repeat(63)),
+        ] {
+            assert_eq!(kinds(&src), vec![TokenKind::Int(i64::MAX), TokenKind::Eof]);
+        }
+        for src in [
+            "0X8000000000000000".to_string(),
+            format!("0b1{}", "0".repeat(63)),
+        ] {
+            let diags = lex(&src).expect_err("i64::MAX + 1");
+            assert_eq!(diags.len(), 1);
+            assert_eq!(diags[0].code, "E0002");
+            assert_eq!(diags[0].span, Span::new(0, src.len()));
+        }
+    }
+
+    #[test]
+    fn malformed_prefix_consumes_the_whole_suffix_and_recovers() {
+        let src = "0x,0B;0x2g3+0b102xyz/0x1_f 0b_1 #";
+        let diags = lex(src).expect_err("bad literals and an unexpected character");
+        let expected = [
+            ("E0002", "0x"),
+            ("E0002", "0B"),
+            ("E0002", "0x2g3"),
+            ("E0002", "0b102xyz"),
+            ("E0002", "0x1_f"),
+            ("E0002", "0b_1"),
+            ("E0001", "#"),
+        ];
+        assert_eq!(diags.len(), expected.len());
+        for (diag, (code, spelling)) in diags.iter().zip(expected) {
+            assert_eq!(diag.code, code);
+            assert_eq!(&src[diag.span.start..diag.span.end], spelling);
+        }
+    }
+
+    #[test]
+    fn decimal_scanning_and_decimal_only_floats() {
+        assert_eq!(
+            kinds("0012name 0.25 0x1.5"),
+            vec![
+                TokenKind::Int(12),
+                TokenKind::Ident("name".to_string()),
+                TokenKind::Float(0.25),
+                TokenKind::Int(1),
+                TokenKind::Dot,
+                TokenKind::Int(5),
+                TokenKind::Eof,
+            ]
+        );
     }
 
     #[test]

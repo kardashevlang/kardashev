@@ -1785,15 +1785,15 @@ pub fn hex_decode(a: Allocator, text: []u8) []u8 {
 // unsigned (u32 wraps mod 2^32, u64 mod 2^64 — C-defined), so there is no
 // overflow UB anywhere in this module. None of these are cryptographic.
 
-// One step of reflected CRC-32 (IEEE 802.3, polynomial 0xEDB88320 =
-// 3988292384): xor the byte into the low bits, then 8 conditional
+// One step of reflected CRC-32 (IEEE 802.3, polynomial 0xEDB88320):
+// xor the byte into the low bits, then 8 conditional
 // shift-and-xor rounds. Operates on the *internal* (pre-final-xor) state.
 fn hashes_crc32_byte(crc: u32, b: u8) u32 {
     var c: u32 = crc ^ @as(u32, b);
     var k: i64 = 0;
     while (k < 8) : (k += 1) {
         if ((c & 1) != 0) {
-            c = (c >> 1) ^ 3988292384;  // 0xEDB88320
+            c = (c >> 1) ^ 0xEDB88320;
         } else {
             c = c >> 1;
         }
@@ -1814,20 +1814,20 @@ pub fn crc32(data: []u8) u32 {
         var k: i64 = 0;
         while (k < 4) : (k += 1) {
             if ((e & 1) != 0) {
-                e = (e >> 1) ^ 3988292384;  // 0xEDB88320
+                e = (e >> 1) ^ 0xEDB88320;
             } else {
                 e = e >> 1;
             }
         }
         table[n] = e;
     }
-    var c: u32 = 4294967295;                // ~0: initial state
+    var c: u32 = 0xFFFFFFFF;                // ~0: initial state
     for (data) |b| {
         c = c ^ @as(u32, b);
         c = table[@as(usize, c & 15)] ^ (c >> 4);   // low nibble
         c = table[@as(usize, c & 15)] ^ (c >> 4);   // high nibble
     }
-    return c ^ 4294967295;                  // final xor
+    return c ^ 0xFFFFFFFF;                  // final xor
 }
 
 /// Streaming CRC-32 (same parameters as `crc32`): feed any number of `update`
@@ -1840,7 +1840,7 @@ pub const Crc32 = struct {
 
     /// A fresh hasher (no bytes fed; `final()` of it is 0, like `crc32("")`).
     fn init() Self {
-        return Self{ .state = 4294967295 };
+        return Self{ .state = 0xFFFFFFFF };
     }
 
     /// Feed all bytes of `data` (an empty slice is a no-op).
@@ -1855,7 +1855,7 @@ pub const Crc32 = struct {
     /// The CRC-32 of every byte fed so far (applies the final xor; the
     /// hasher itself is left untouched).
     fn final(self: Self) u32 {
-        return self.state ^ 4294967295;
+        return self.state ^ 0xFFFFFFFF;
     }
 };
 

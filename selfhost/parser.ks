@@ -35,18 +35,6 @@
 
 // --- free helpers -------------------------------------------------------------
 
-/// Decode the digits `src[off .. off+len]` as an i64. The lexer only emits
-/// TK_INT for literals that fit (E0002 otherwise), so plain accumulation is
-/// overflow-safe; leading zeros decode like Rust's `str::parse::<i64>()`.
-fn ps_int_value(src: []u8, off: usize, len: usize) i64 {
-    var acc: i64 = 0;
-    var i: usize = 0;
-    while (i < len) : (i += 1) {
-        acc = acc * 10 + (@as(i64, src[off + i]) - 48);
-    }
-    return acc;
-}
-
 /// Classify an assignment-operator token (parser.rs `assign_op_kind`):
 /// -2 = not an assignment operator, -1 = plain `=`, else the OPC_* code of a
 /// compound `+= -= *= /= %=`.
@@ -536,7 +524,7 @@ pub const Parser = struct {
             var p_len: usize = 0;
             if (self.at(TK_INT)) {
                 is_lit = true;
-                lit = ps_int_value(self.src, self.peek_off(), self.peek_len());
+                lit = lx_int_value(self.peek_text());
                 self.bump();
             } else if (self.at(TK_IDENT)) {
                 p_off = self.peek_off();
@@ -731,7 +719,7 @@ pub const Parser = struct {
                     self.note(200, self.peek_off());
                     return error.Parse;
                 }
-                var value: i64 = ps_int_value(self.src, self.peek_off(), self.peek_len());
+                var value: i64 = lx_int_value(self.peek_text());
                 v_end = self.peek_off() + self.peek_len();
                 self.bump();
                 v = self.push_node(a, ND_VARIANT, v_off, v_end);
@@ -1082,7 +1070,7 @@ pub const Parser = struct {
                 self.note(200, self.peek_off());
                 return error.Parse;
             }
-            var lo: i64 = ps_int_value(self.src, self.peek_off(), self.peek_len());
+            var lo: i64 = lx_int_value(self.peek_text());
             if (lo != 0) {
                 // "for index range must start at 0" — E0200 at the literal.
                 self.note(200, self.peek_off());
@@ -1178,7 +1166,7 @@ pub const Parser = struct {
                 self.note(200, self.peek_off());
                 return error.Parse;
             }
-            var hi: i64 = ps_int_value(self.src, self.peek_off(), self.peek_len());
+            var hi: i64 = lx_int_value(self.peek_text());
             self.bump();
             var r: i32 = self.push_node(a, ND_RANGE, 0, 0);
             self.set_val(r, self.nodes[@as(usize, e)].val);
@@ -1533,7 +1521,7 @@ pub const Parser = struct {
         var t_len: usize = self.peek_len();
         var t_end: usize = t_off + t_len;
         if (k == TK_INT) {
-            var v: i64 = ps_int_value(self.src, t_off, t_len);
+            var v: i64 = lx_int_value(self.peek_text());
             self.bump();
             var n: i32 = self.push_node(a, ND_INT, t_off, t_end);
             self.set_val(n, v);

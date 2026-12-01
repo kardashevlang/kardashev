@@ -1,7 +1,7 @@
 # A tour of kardashev
 
-Every feature of the language as of **v0.179.0**, each with a small runnable
-program. Save any snippet as `x.ks` and `kard run x.ks`; expected output is
+Explore the language through small runnable programs.
+Save any snippet as `x.ks` and `kard run x.ks`; expected output is
 in the trailing comments. The normative rules live in [`SPEC.md`](../SPEC.md);
 this tour is the friendly walkthrough.
 
@@ -38,6 +38,11 @@ usize`; literals are polymorphic (they adopt the expected type, defaulting to
 `i64`) but there are **no implicit conversions** between concrete types —
 cast explicitly with `@as(T, e)`. Top-level `const`s are comptime-evaluated,
 and `comptime (…)` folds any constant expression at compile time.
+
+Hexadecimal and binary literals make masks easier to read. For example,
+`0xAE & 0b1111` selects the low four bits and yields `14`. All three
+bases accept magnitudes through `9223372036854775807`. `kard fmt` writes
+integer literals in decimal.
 
 ```rust
 const LIMIT: i32 = comptime (5 * 2);   // folded at compile time
@@ -498,7 +503,7 @@ and the `unreachable` expression.
 No exceptions, no operator overloading, no destructors/RAII, no globals
 mutable at runtime, no hidden allocator, no macros. And a set of *planned*
 gaps tracked honestly in [SPEC §8](../SPEC.md#8-honest-deferrals-tracked-in-roadmap-rust-zigmd)
-— value-yielding blocks, nested `try`, `Name(T){…}` literals, hex literals,
+— value-yielding blocks, nested `try`, `Name(T){…}` literals, digit separators,
 namespaced imports, and friends. Nothing is stubbed: what's absent is
 rejected with a diagnostic and scheduled in
 [the roadmap](../ROADMAP-RUST-ZIG.md).

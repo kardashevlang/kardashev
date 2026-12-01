@@ -36,8 +36,16 @@
   keywords — they are identifiers resolved in sema.
 - **Keywords**: `pub fn const var return if else while break continue defer
   comptime test true false and or`.
-- **Integer literals**: `[0-9]+`, decimal, parsed into `i64`. Out-of-range →
-  diagnostic `E0002`. (Hex / `_` separators are a later roadmap item.)
+- **Integer literals** have a nonnegative magnitude that fits in `i64`.
+  Decimal literals use `[0-9]+`, including leading zeros. As of v0.193,
+  `0x` / `0X` introduces hexadecimal digits (`0–9`, `a–f`, `A–F`) and
+  `0b` / `0B` introduces binary digits (`0`, `1`). After a prefix, scan
+  the entire run of ASCII letters, digits and underscores. It must contain
+  at least one digit and every character must be a digit of that base.
+  A malformed prefixed literal or an out-of-range magnitude gives `E0002`
+  over the whole literal. Operators and punctuation delimit literals as
+  usual (e.g. `0x0a..0x0f`). The AST stores the value, and `kard fmt`
+  prints integers in decimal. Floating-point syntax remains decimal (§38).
 - **String literals**: `"…"` with escapes `\n \t \\ \"`. Used only for test
   names in v1.
 - **Operators / punctuation**: `( ) { } [ ] , ; : .` and
@@ -322,8 +330,7 @@ as of v0.179:
   allocators / a vtable interface, `realloc`, aligned allocation.
 - **comptime breadth**: comptime control flow and `anytype` (§17.4); float
   top-level `const`s (floats are runtime-only, §38).
-- **Lexical breadth**: hex/binary integer literals and `_` separators (§1);
-  block comments.
+- **Lexical breadth**: `_` digit separators (§1); block comments.
 - **Namespaced modules** (§22.2): `@import` flattens — bare-name access, no
   `m.member` qualified access, `pub` not yet enforced across files.
 - **I/O breadth** (§44.3): no `@deleteFile`/`@renameFile`, no error causes

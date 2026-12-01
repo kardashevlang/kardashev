@@ -105,7 +105,7 @@ $ git clone https://github.com/kardashevlang/kardashev
 $ cd kardashev
 $ cargo build --release
 $ ./target/release/kard version
-kardashev 0.179.0
+kardashev 0.193.0
 ```
 
 Put `target/release/kard` on your `PATH`. There are no other dependencies —
@@ -160,10 +160,11 @@ $ kard init demo && cd demo
 $ kard run
 ```
 
-## Language at a glance (v0.179.0)
+## Language at a glance
 
-**Types & bindings.** Fixed-width integers `i8…u64` + `usize`, `bool`,
-`void`, and `f64`; `var`/`const` bindings with type inference;
+**Types & bindings.** Fixed-width integers `i8…u64` + `usize` with decimal,
+hexadecimal (`0xFF`) and binary (`0b1010`) literals, `bool`, `void`, and
+`f64`; `var`/`const` bindings with type inference;
 comptime-evaluated top-level `const`; integer casts with `@as(T, e)`; no
 implicit conversions, no operator overloading.
 
@@ -212,10 +213,10 @@ tracked honestly in SPEC §8 and [`ROADMAP-RUST-ZIG.md`](ROADMAP-RUST-ZIG.md)
 
 ## The standard library
 
-`@import("std");` resolves to a standard library **embedded in the compiler**
-(~3,000 lines of kardashev, every public item `///`-documented), and
-dead-function elimination keeps it pay-as-you-go — unused std code costs a
-program nothing.
+`@import("std");` resolves to a standard library **embedded in the compiler**.
+It contains about 6,000 lines of kardashev. The C emitter prunes unreachable
+ordinary functions. Some generic instantiations from unused functions still
+reach the generated C (SPEC §43.3).
 
 | Area | Highlights |
 |------|------------|
@@ -234,29 +235,29 @@ itself.
 
 ## Self-hosting
 
-The compiler is being rewritten in kardashev, under [`selfhost/`](selfhost/)
-— a lexer, parser and C emitter written in the language, each developed as a
-**differentially-tested mirror** of the Rust implementation: byte-identical
-token dumps, AST dumps and generated C over the whole repo corpus (700+
-source files), with everything outside the mirrored subset explicitly
-detected and pinned, never silently divergent. As of v0.179.0 the
-self-hosted emitter reproduces the Rust emitter's C **byte-for-byte on
-365/384** of the conformance corpus (Program/Test mode) — generic structs,
-`ArrayList`/`HashMap` and all. The differential harness has also caught 11
-real bugs in the Rust compiler along the way.
+The compiler is being rewritten in kardashev under [`selfhost/`](selfhost/).
+At v0.193 the lexer and parser agree with the Rust implementation on 860
+source files. The C emitter reproduces its own C across bootstrap stages.
+On the same corpus it produces byte-identical C for 582 files in program
+mode and 631 in test mode.
+
+The self-hosted semantic checker covers scalars, arrays, slices and plain
+structs in single-file programs. Its differential tests compare acceptance
+or the first diagnostic's code and byte offset, and check the reason for
+skipping source outside its supported subset.
 
 The story so far, stage by stage: [`docs/selfhosting.md`](docs/selfhosting.md).
 
 ## Testing & quality
 
 - `cargo test --workspace` runs ~1,100 Rust-side unit + e2e tests.
-- [`tests/spec/`](tests/spec/) is a **617-program conformance corpus**
+- [`tests/spec/`](tests/spec/) is a **761-program conformance corpus**
   (plus 24 import fixtures), directive-driven (`//SPEC:`, `//EXIT:`,
   `//OUT:`, `//STDIN:`, `//ERR:`), pinning the observable behaviour of every
   SPEC section plus feature-interaction matrices — run by a parallel Rust
-  harness under both gcc and clang. Writing it found 9 real compiler bugs.
+  harness under both gcc and clang.
 - [`tests/std/`](tests/std/) exercises the standard library in-language
-  (12 suites of `test` blocks run through the real `kard test` pipeline).
+  (19 suites of `test` blocks run through the real `kard test` pipeline).
 - [`tests/selfhost/`](tests/selfhost/) + the differential drivers keep the
   self-hosted mirrors honest.
 - CI runs all of it on **Ubuntu and macOS** on every PR, plus an end-to-end
@@ -275,8 +276,8 @@ crates/kardc/          the compiler + `kard` toolchain (Rust, zero deps)
     std.ks                                      # the embedded standard library
     ast.rs types.rs token.rs span.rs diag.rs    # shared contract
   tests/               e2e + conformance/std/selfhost suite drivers
-selfhost/              the compiler-in-kardashev (lexer, parser, emitter + dump tools)
-tests/spec/            617 directive-driven conformance programs (38 sections)
+selfhost/              the lexer, parser, semantic checker, C emitter and dump tools
+tests/spec/            directive-driven conformance programs
 tests/std/             in-language standard-library suites
 tests/selfhost/        in-language suites for the self-hosted mirrors
 examples/              41 example programs, one feature each (see examples/README.md)
