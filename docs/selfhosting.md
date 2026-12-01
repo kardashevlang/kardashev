@@ -1,103 +1,127 @@
-# Self-hosting: the compiler, in kardashev
+# Build the self-hosted compiler
 
-Since v0.159.0, the compiler is being rewritten **in kardashev itself**,
-under [`selfhost/`](../selfhost/) — the language's 12th-generation goal made
-concrete, one differentially-tested stage per release.
+As of v0.194, a clean checkout can build a native kardashev compiler using a
+POSIX shell, standard Unix utilities and a host C11 compiler with its C
+library. The checkout contains the bootstrap seed as portable C. Rust and
+Cargo are optional for this build.
 
-## The idea: mirrors, not rewrites
+## Bootstrap and run
 
-Each component is a **rule-for-rule replica** of the Rust reference
-implementation, and its output is compared against the Rust side **over the
-whole repository corpus** (700+ `.ks` files: the conformance corpus, std
-suites, examples, the std itself, and the selfhost sources — the mirror
-processes its own source):
+Run the bootstrap from the repository root, then use the installed compiler.
 
-| Mirror | Compared on | Driver |
-|--------|-------------|--------|
-| `selfhost/lexer.ks` | token dumps, byte-for-byte | `crates/kardc/tests/selfhost_lexer.rs` |
-| `selfhost/parser.ks` + `ast.ks` | AST dumps, byte-for-byte | `crates/kardc/tests/selfhost_parser.rs` |
-| `selfhost/emit.ks` (+ `modres.ks`) | **the generated C itself**, byte-for-byte | `crates/kardc/tests/selfhost_emit.rs` |
-| `selfhost/sema.ks` | **the real `sema::check`'s first diagnostic** — code + byte position — or OK | `crates/kardc/tests/selfhost_sema.rs` |
-
-A file the emitter's subset can't handle yet is **explicitly detected** and
-verdict-pinned as a SKIP with a reason — never silently divergent. The
-differential suites assert *floors* on how much of the corpus is C-identical,
-and the floors only ratchet up.
-
-This discipline cuts both ways: building the mirrors has repeatedly caught
-real bugs in the **Rust** compiler (11 by v0.178 — e.g. negative comptime
-value arguments emitting invalid C identifiers, found by the stage-21
-mirror before any user could).
-
-## The pieces
-
-- **`lexer.ks`** — the full lexer: 73 token kinds, maximal-munch operators,
-  span-only tokens (`off`/`len` into the source), sticky first-error
-  handling, the exact i64 overflow bound.
-- **`ast.ks`** — the AST as an **arena of flat nodes** linked by `i32`
-  indices. kardashev has no recursive types, so the recursive Rust enum
-  forest becomes one node table — the same design the std's JSON parser
-  proved out.
-- **`parser.ks`** — a decision-for-decision replica of the Rust parser,
-  producing the arena AST.
-- **`modres.ks`** — the `@import` resolver: relative paths, depth-first
-  walk, dedup, cycle detection, one merged arena.
-- **`emit.ks`** — the C emitter for a growing subset of the language
-  (stages 3–22 so far): scalars, strings, slices, arrays, `for`, structs +
-  methods, enums, `switch`, optionals, error unions, pointers, labeled
-  loops, `f64` (including a correctly-rounded, shortest-round-trip float
-  formatter), and — as of v0.178/v0.179 — **generic functions and generic
-  structs with full monomorphisation**.
-- **`sema.ks`** — the semantic checker for a growing subset (stages 27–28
-  so far): the scalar core plus the aggregate data surface — `[]T` /
-  `[N]T` / `Allocator`, strings, array literals, indexing,
-  index-assignment, slicing, `.len`, `@as` and the allocator builtins —
-  replaying sema's pass order and span choices to report the FIRST
-  diagnostic, or OK.
-- **`lexdump.ks` / `astdump.ks` / `cdump.ks` / `semadump.ks`** — the dump
-  drivers the differential harness runs, and handy tools in their own
-  right:
-
-```console
-$ kard run selfhost/lexdump.ks  -- examples/hello.ks   # one line per token
-$ kard run selfhost/astdump.ks  -- examples/hello.ks   # one line per AST node
-$ kard run selfhost/cdump.ks    -- examples/hello.ks   # the mirror's C (or SKIP + reason)
-$ kard run selfhost/semadump.ks -- examples/hello.ks   # OK / DIAG <code> <pos> / SKIP
+```sh
+./selfhost/bootstrap.sh
+KARD="$PWD/target/selfhost/bin/kard"
+"$KARD" run examples/hello.ks        # prints 45, then 999
+"$KARD" test examples/hello.ks
+"$KARD" build examples/hello.ks -o target/hello
+"$KARD" emit-c examples/hello.ks -o target/hello.c
 ```
 
-## Status
+The default prefix is `target/selfhost`. Use `--out DIR` to install elsewhere.
+`CC` selects a C compiler executable and defaults to `cc`. This invocation
+builds with Clang and installs under the user's home directory.
 
-As of **v0.179.0** the self-hosted emitter reproduces the Rust emitter's C
-**byte-for-byte on 365/384** of the conformance corpus (Program/Test modes),
-including the `ArrayList`/`HashMap` examples; subset membership is itself
-differentially tested on all 706 corpus files in both modes, and
-[`tests/selfhost/`](../tests/selfhost/) adds in-language `test` suites for
-each mirror (14 lexer + 29 parser + 73 emitter blocks).
-
-The stage history (one release per stage) is tabulated in
-[ROADMAP-RUST-ZIG.md](../ROADMAP-RUST-ZIG.md); per-stage detail is in
-[CHANGELOG.md](../CHANGELOG.md) from `[0.159.0]` on.
-
-Since **v0.186** the [`sema` mirror](../selfhost/sema.ks) is open too: it
-replays the Rust pass order over a growing subset and reports the FIRST
-diagnostic — code *and* byte position — or OK, compared against the
-production `sema::check` itself (v0.187 adds the aggregate data surface:
-strings, slices, arrays, indexing, slicing, `@as` and the allocator
-builtins).
-
-**Remaining** for a full mirror: the rest of sema (user-defined types,
-optionals / error unions, pointers, generics, multi-file modules), the
-last emitter corners, and the driver — then the compiler compiling itself.
-
-## Running the differential suites
-
-```console
-$ cargo test --release --test selfhost_lexer
-$ cargo test --release --test selfhost_parser
-$ cargo test --release --test selfhost_emit
-$ cargo test --release --test selfhost_sema
+```sh
+CC=clang ./selfhost/bootstrap.sh --out "$HOME/.local/kardashev"
+"$HOME/.local/kardashev/bin/kard" run --release examples/hello.ks
 ```
 
-If you change **either side** of a mirrored behaviour, change the other in
-the same PR — the suites will (correctly) fail otherwise. See
-[CONTRIBUTING.md](../CONTRIBUTING.md#self-hosting-changes).
+| Installed path | Role |
+| --- | --- |
+| `bin/kard` | POSIX shell driver for `emit-c`, `build`, `run` and `test`. It invokes the native frontend and the host C compiler, launches the program or test harness, and propagates its exit status. |
+| `libexec/kardc` | Native frontend built from `selfhost/compiler.ks`. The lexer, parser, module resolver, semantic checker and C emitter are written in kardashev. |
+| `lib/kard/std.ks` | Standard library source used to resolve `@import("std")`. |
+
+Move the three paths together to relocate the bundle. The launcher finds
+the frontend and library relative to itself. Native builds need the host C
+compiler at the new location. For commands such as `fmt`, `doc`, `init`,
+`bench`, and building targets described by `build.ks`, use the Rust toolchain.
+
+## Which programs can it compile?
+
+By default the frontend resolves imports, checks the entire flattened
+module, then emits C. The semantic checker covers integer and boolean
+expressions, functions, arrays, slices, allocator operations and plain
+structs, including code split across files when every declaration is
+supported. A type error in this subset fails compilation.
+
+The C emitter supports more of the language, including generics, struct
+methods, error unions and tagged unions. For a program already validated
+with the Rust compiler, use `--assume-checked` to emit code when a construct
+falls outside the self-hosted checker's coverage. The repository's generic
+array-list example can be run this way.
+
+```sh
+"$KARD" run --assume-checked examples/arraylist.ks
+```
+
+The decision applies to **the entire flattened module**. One unsupported
+declaration, including one in an imported library, means the frontend can
+skip semantic validation of the whole program with this flag. A fully
+supported module still receives its normal type checks. Lexing, parsing,
+import resolution and the emitter's own feature checks always run. The
+frontend reports an unsupported emitter construct before writing C.
+
+Diagnostics identify the root path and a byte offset in the concatenated
+source of the root and its imports. An offset for an imported declaration
+can exceed the root file's length. The resolver folds relative path
+components for deduplication and cycle detection. Because `@readFile`
+returns an empty slice on a read error, an empty ordinary imported file
+is reported as `E0291`. An empty root is an empty module. The public driver
+checks that the root file exists and is readable before compilation.
+
+## How the bootstrap is verified
+
+1. The host C compiler builds the checked-in `selfhost/seed/kardc.c`. That
+   seed emits C from the current `selfhost/compiler.ks` and its imports.
+   The host compiles this C into stage 1.
+2. Stage 1 emits its own source and the host builds stage 2. Stage 2 repeats
+   the process to build stage 3. The script compares all three stages'
+   self-emitted C byte for byte. Self-compilation uses `--assume-checked`
+   because the frontend itself uses features beyond its semantic subset.
+3. Stage 3 compiles `examples/hello.ks` with semantic checking enabled. The
+   script builds and runs the result, checks the two output lines, then
+   installs stage 3 and the rest of the bundle.
+
+Two options permit a previously built compiler to serve as the seed.
+
+```sh
+./selfhost/bootstrap.sh --seed ./target/release/kard
+./selfhost/bootstrap.sh --selfhost-seed /path/to/installed/bin/kard
+```
+
+The first uses an existing Rust-built `kard` to build stage 1. The second
+uses an installed self-hosted driver. Both run the same fixed-point and
+execution checks. The checked-in C snapshot can bootstrap edits to the
+frontend because the comparison begins with the newly built stage 1.
+
+## Regenerate the C seed and test it
+
+After changing the frontend, bootstrap it from the existing seed, then
+use the newly installed compiler to regenerate the snapshot.
+
+```sh
+./selfhost/bootstrap.sh
+./target/selfhost/bin/kard emit-c --assume-checked selfhost/compiler.ks -o selfhost/seed/kardc.c
+cargo test --release --test selfhost_bootstrap
+```
+
+The Rust integration test checks that the seed matches the output of the
+full Rust compiler byte for byte and exercises the bootstrapped CLI.
+The differential suites also compare the two implementations over the
+repository corpus.
+
+| Rust integration test | Comparison |
+| --- | --- |
+| `selfhost_lexer` | Token kinds, spans and lexical diagnostics |
+| `selfhost_parser` | AST dumps and parse diagnostics |
+| `selfhost_sema` | Acceptance or first semantic diagnostic code and byte offset within its tested subset |
+| `selfhost_emit` | Generated C in program and test modes, supported-subset decisions, and the emitter's own bootstrap fixed point |
+
+Run any row with `cargo test --release --test NAME`. The corresponding
+`lexdump.ks`, `astdump.ks`, `semadump.ks` and `cdump.ks` drivers supply
+the comparison output. The mirrors began with the lexer in v0.159, and the
+C emitter first reproduced itself in v0.182. The semantic mirror began in
+v0.186 and reached plain structs in v0.188. See the
+[stage history](../ROADMAP-RUST-ZIG.md) and [release notes](../CHANGELOG.md).

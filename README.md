@@ -21,7 +21,7 @@ redesigned around Zig's philosophy:
 
 The compiler pipeline is `source → lex → parse → sema → emit C → cc → native
 binary`: kardashev lowers to portable C11 and hands it to your system C
-compiler. The compiler is now **rewriting itself in kardashev** — see
+compiler. A native compiler written in kardashev now builds itself — see
 [Self-hosting](#self-hosting) below.
 
 Docs live at **<https://kardashevlang.org>** and in [`docs/`](docs/).
@@ -98,14 +98,19 @@ in the [language tour](docs/language-tour.md).
 
 ## Install
 
-You need a Rust toolchain and a C compiler (`cc`, `clang` or `gcc`).
+For the self-hosted compiler, run `./selfhost/bootstrap.sh` from a checkout
+with a C11 compiler and a POSIX shell. This installs `target/selfhost/bin/kard`.
+See [Self-hosting](#self-hosting) for its commands and semantic coverage.
+
+To build the full Rust reference toolchain, use Rust and a C compiler
+(`cc`, `clang` or `gcc`).
 
 ```console
 $ git clone https://github.com/kardashevlang/kardashev
 $ cd kardashev
 $ cargo build --release
 $ ./target/release/kard version
-kardashev 0.193.0
+kardashev 0.194.0
 ```
 
 Put `target/release/kard` on your `PATH`. There are no other dependencies —
@@ -235,18 +240,26 @@ itself.
 
 ## Self-hosting
 
-The compiler is being rewritten in kardashev under [`selfhost/`](selfhost/).
-At v0.193 the lexer and parser agree with the Rust implementation on 864
-source files. The C emitter reproduces its own C across bootstrap stages.
-On the same corpus it produces byte-identical C for 586 files in program
-mode and 635 in test mode.
+The native compiler in [`selfhost/compiler.ks`](selfhost/compiler.ks) can
+compile itself. On macOS or Linux, bootstrap it with a POSIX shell and a C11
+compiler. The checked-in C seed makes a fresh checkout independent of Rust.
 
-The self-hosted semantic checker covers scalars, arrays, slices and plain
-structs in single-file programs. Its differential tests compare acceptance
-or the first diagnostic's code and byte offset, and check the reason for
-skipping source outside its supported subset.
+```sh
+./selfhost/bootstrap.sh
+./target/selfhost/bin/kard run examples/hello.ks
+```
 
-The story so far, stage by stage: [`docs/selfhosting.md`](docs/selfhosting.md).
+The bootstrap compares three generations of the compiler's C output and
+uses the last generation to compile and run a program. The installed
+`target/selfhost` directory can be moved as a unit. Its `kard` command
+supports `build`, `run`, `test` and `emit-c`.
+
+The self-hosted checker handles scalars, strings, arrays, slices and plain
+structs, including across imports. A program outside its semantic coverage
+gets a diagnostic by default. For a previously type-checked program,
+`--assume-checked` allows the broader C emitter to handle the module.
+The compiler's own source uses this mode. The Rust toolchain provides full
+semantic checking and the other tools. See the [bootstrap guide](docs/selfhosting.md).
 
 ## Testing & quality
 

@@ -18,6 +18,20 @@ in `Cargo.toml` and `crates/kardc/src/lib.rs` (`VERSION`, reported by
 pre-tag roadmap history (Phases 0–56), each of which shipped fully green (6 unit
 suites + the smoke aggregate, JIT **and** AOT).
 
+## [0.194.0] — A self-hosting native compiler
+
+`./selfhost/bootstrap.sh` builds the compiler from a portable C seed using
+the system C toolchain. The resulting Kardashev frontend rebuilds itself
+through three generations with byte-identical C and compiles a native smoke
+program. The installed bundle supports `build`, `run`, `test` and `emit-c`
+from outside the checkout. An existing installation can seed the next one.
+
+The frontend reports semantic diagnostics for its checked subset, including
+flattened imports. A module beyond that subset requires explicit
+`--assume-checked` for emission. The bootstrap uses this for the compiler
+sources, which the Rust reference checks in the seed reproducibility test.
+Full self-hosted semantic checking remains in progress (SPEC §45).
+
 ## [0.193.0] — Hexadecimal and binary integer literals
 
 Bit masks, byte values and flags can now use hexadecimal and binary notation.

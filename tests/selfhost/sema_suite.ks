@@ -47,6 +47,42 @@ fn sh_check(a: Allocator, src: []u8) SsOut {
     return ss_verdict(a, src, p.nodes, p.root);
 }
 
+test "large modules retain every binding and discard locals when a deep scope closes" {
+    var a: Allocator = c_allocator();
+    var src: StrBuilder = StrBuilder.init(a);
+    var i: i64 = 0;
+    while (i < 1025) : (i += 1) {
+        src.append(a, "fn f");
+        src.append_i64(a, i);
+        src.append(a, "() void {} const c");
+        src.append_i64(a, i);
+        src.append(a, " = 0;\n");
+    }
+    src.append(a, "fn main() void { f1024(); print(c1024);\n");
+    i = 0;
+    while (i < 8193) : (i += 1) {
+        src.append(a, "var x");
+        src.append_i64(a, i);
+        src.append(a, " = 0;\n");
+    }
+    src.append(a, "print(x8192);\n");
+    i = 0;
+    while (i < 256) : (i += 1) { src.append(a, "{"); }
+    src.append(a, "{ var inner = 1; } print(");
+    var error_pos: usize = src.count;
+    src.append(a, "inner);");
+    i = 0;
+    while (i < 256) : (i += 1) { src.append(a, "}"); }
+    src.append(a, "}");
+
+    // The late function, constant and local are all visible. Only the
+    // reference to the local whose innermost brace has closed is invalid.
+    var v: SsOut = sh_check(a, src.buf[0..src.count]);
+    expect(v.code == 100);
+    expect(v.pos == error_pos);
+    src.deinit(a);
+}
+
 test "detector: the scalar core is in-subset" {
     var a: Allocator = c_allocator();
     var d: SsDet = sh_detect(a, "const N: i64 = 2 + 3;\nfn f(x: u16) u16 { return x; }\npub fn main() void {\n    var i: i64 = 0;\n    while (i < N) : (i += 1) {\n        defer print(i);\n        if (i == 1) { continue; }\n    }\n}\ntest \"t\" { expect(true); }");

@@ -1754,3 +1754,29 @@ No `@deleteFile`/`@renameFile` (a round-trip test cannot clean up after
 itself in-language); no error *cause* for a failed write (the `bool` carries
 one bit, see above); no byte-exact binary-mode guarantees beyond C's `"wb"`
 (`fopen` binary mode covers POSIX + macOS, the supported targets).
+
+## 45. Self-hosted compiler (v0.194)
+
+`selfhost/compiler.ks` compiles a root file and its imports to C11. Its
+native executable runs the Kardashev lexer, parser, module resolver,
+semantic checker and emitter. The POSIX launcher selects program or test
+mode and invokes the host C compiler. Its file-oriented commands are
+`build`, `run`, `test` and `emit-c`.
+
+By default the frontend requires the entire flattened module to be within
+the self-hosted checker's subset. It returns status 1 for a detected source
+error, and 3 for unsupported compiler constructs. With `--assume-checked`,
+a module outside the semantic subset may proceed to emission. This option
+delegates semantic validation of the whole such module to the caller.
+Supported modules still undergo semantic checking, and the emitter's subset
+check applies in both modes. Diagnostics identify the compilation root and
+a byte offset in the resolver's concatenated source.
+
+`selfhost/bootstrap.sh` starts from a checked-in C seed by default. It
+compiles the current Kardashev frontend, compares the C it emits for its
+own sources across successive native generations, and builds and runs a
+checked program before installing the last generation. The bootstrap uses
+`--assume-checked` on the compiler's sources. A release test also requires
+the seed to equal the output of the Rust compiler after full semantic
+checking of those sources. The installed bundle contains the frontend,
+the POSIX launcher and the standard library source.

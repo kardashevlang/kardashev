@@ -623,9 +623,9 @@ pub const SsOut = struct {
     pos: usize,
 };
 
-/// The stage-28 checker state. Fixed-capacity tables (subset corpus files
-/// are small; the caps are far above any real input, and registration
-/// stops silently at the cap — unreachable in practice).
+/// Checker tables are bounded by the parsed AST: each function, constant,
+/// local, and parameter has its own node. The scope stack also admits the
+/// parameter scope enclosing a function's body.
 const Ck = struct {
     src: []u8,
     nodes: []Node,
@@ -701,22 +701,22 @@ const Ck = struct {
             .nodes = nodes,
             .dcode = 0,
             .dpos = 0,
-            .fn_noff = alloc(a, usize, 1024),
-            .fn_nlen = alloc(a, usize, 1024),
-            .fn_node = alloc(a, i32, 1024),
+            .fn_noff = alloc(a, usize, nodes.len),
+            .fn_nlen = alloc(a, usize, nodes.len),
+            .fn_node = alloc(a, i32, nodes.len),
             .fn_count = 0,
-            .co_noff = alloc(a, usize, 1024),
-            .co_nlen = alloc(a, usize, 1024),
-            .co_kind = alloc(a, i64, 1024),
-            .co_val = alloc(a, i64, 1024),
-            .co_ty = alloc(a, i64, 1024),
+            .co_noff = alloc(a, usize, nodes.len),
+            .co_nlen = alloc(a, usize, nodes.len),
+            .co_kind = alloc(a, i64, nodes.len),
+            .co_val = alloc(a, i64, nodes.len),
+            .co_ty = alloc(a, i64, nodes.len),
             .co_count = 0,
-            .sb_noff = alloc(a, usize, 8192),
-            .sb_nlen = alloc(a, usize, 8192),
-            .sb_ty = alloc(a, i64, 8192),
-            .sb_mut = alloc(a, i64, 8192),
+            .sb_noff = alloc(a, usize, nodes.len),
+            .sb_nlen = alloc(a, usize, nodes.len),
+            .sb_ty = alloc(a, i64, nodes.len),
+            .sb_mut = alloc(a, i64, nodes.len),
             .sb_count = 0,
-            .sc_start = alloc(a, usize, 256),
+            .sc_start = alloc(a, usize, nodes.len + 1),
             .sc_count = 0,
             // One slot per AST node (plus a small constant) is an upper
             // bound for every interned table: a new entry can only come
@@ -993,21 +993,16 @@ const Ck = struct {
     // -- scopes ----------------------------------------------------------------
 
     fn push_scope(self: *Ck) void {
-        if (self.sc_count < self.sc_start.len) {
-            self.sc_start[self.sc_count] = self.sb_count;
-        }
+        self.sc_start[self.sc_count] = self.sb_count;
         self.sc_count += 1;
     }
 
     fn pop_scope(self: *Ck) void {
         self.sc_count -= 1;
-        if (self.sc_count < self.sc_start.len) {
-            self.sb_count = self.sc_start[self.sc_count];
-        }
+        self.sb_count = self.sc_start[self.sc_count];
     }
 
     fn define(self: *Ck, noff: usize, nlen: usize, ty: i64, m: i64) void {
-        if (self.sb_count >= self.sb_noff.len) { return; }
         self.sb_noff[self.sb_count] = noff;
         self.sb_nlen[self.sb_count] = nlen;
         self.sb_ty[self.sb_count] = ty;
@@ -2126,12 +2121,10 @@ pub fn ss_verdict(a: Allocator, src: []u8, nodes: []Node, root: i32) SsOut {
                 ck.deinit(a);
                 return out1;
             }
-            if (ck.fn_count < ck.fn_noff.len) {
-                ck.fn_noff[ck.fn_count] = nodes[u].xoff;
-                ck.fn_nlen[ck.fn_count] = nodes[u].xlen;
-                ck.fn_node[ck.fn_count] = cur;
-                ck.fn_count += 1;
-            }
+            ck.fn_noff[ck.fn_count] = nodes[u].xoff;
+            ck.fn_nlen[ck.fn_count] = nodes[u].xlen;
+            ck.fn_node[ck.fn_count] = cur;
+            ck.fn_count += 1;
         }
         cur = nodes[u].next;
     }
@@ -2167,7 +2160,7 @@ pub fn ss_verdict(a: Allocator, src: []u8, nodes: []Node, root: i32) SsOut {
                             ck.fail(110, nodes[vu].off);
                         }
                     }
-                    if (!ck.failed() and ck.co_count < ck.co_noff.len) {
+                    if (!ck.failed()) {
                         var ty: i64 = dt;
                         if (!have_dt) {
                             ty = SY_I64;

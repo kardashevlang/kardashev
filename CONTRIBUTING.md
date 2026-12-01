@@ -28,6 +28,7 @@ $ ./target/release/kard version
 | `tests/e2e.rs` | compile-and-run end-to-end programs through the real cc pipeline |
 | `tests/spec_suite.rs` | the **conformance corpus**: every `tests/spec/**/*.ks` program, compiled, run and compared against its directives, on a thread pool, under the system C compiler |
 | `tests/std_suite.rs` | the in-language standard-library suites in `tests/std/*.ks`, run through the real `kard test` pipeline |
+| `tests/selfhost_bootstrap.rs` | checks the C seed against the Rust compiler, bootstraps the native compiler, and tests its relocated installation and ability to rebuild an edited frontend |
 | `tests/selfhost_lexer.rs` / `selfhost_parser.rs` / `selfhost_emit.rs` | the **differential mirrors**: the self-hosted lexer/parser/emitter compared against the Rust implementation over the whole repo corpus |
 
 Tips:
@@ -104,6 +105,10 @@ The std lives in `crates/kardc/src/std.ks`, embedded into the compiler via
   hello-world's emitted C didn't grow.
 
 ## Self-hosting changes
+
+If a change affects the C generated for `selfhost/compiler.ks`, regenerate
+the checked-in seed and run `cargo test --release --test selfhost_bootstrap`.
+The [bootstrap guide](docs/selfhosting.md) gives the exact commands.
 
 The mirrors under `selfhost/` are **rule-for-rule replicas** of the Rust
 implementation, kept honest by byte-identical differential comparison over
