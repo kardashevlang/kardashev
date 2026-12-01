@@ -236,10 +236,10 @@ itself.
 ## Self-hosting
 
 The compiler is being rewritten in kardashev under [`selfhost/`](selfhost/).
-At v0.193 the lexer and parser agree with the Rust implementation on 860
+At v0.193 the lexer and parser agree with the Rust implementation on 864
 source files. The C emitter reproduces its own C across bootstrap stages.
-On the same corpus it produces byte-identical C for 582 files in program
-mode and 631 in test mode.
+On the same corpus it produces byte-identical C for 586 files in program
+mode and 635 in test mode.
 
 The self-hosted semantic checker covers scalars, arrays, slices and plain
 structs in single-file programs. Its differential tests compare acceptance
@@ -251,7 +251,7 @@ The story so far, stage by stage: [`docs/selfhosting.md`](docs/selfhosting.md).
 ## Testing & quality
 
 - `cargo test --workspace` runs ~1,100 Rust-side unit + e2e tests.
-- [`tests/spec/`](tests/spec/) is a **761-program conformance corpus**
+- [`tests/spec/`](tests/spec/) is a **765-program conformance corpus**
   (plus 24 import fixtures), directive-driven (`//SPEC:`, `//EXIT:`,
   `//OUT:`, `//STDIN:`, `//ERR:`), pinning the observable behaviour of every
   SPEC section plus feature-interaction matrices — run by a parallel Rust

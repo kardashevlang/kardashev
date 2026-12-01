@@ -29,6 +29,12 @@ The magnitude has the same `i64` limit as a decimal literal. Empty prefixes,
 invalid digits or suffixes, and overflow produce `E0002` over the literal.
 The formatter uses canonical decimal spelling (SPEC §1).
 
+Compound assignments now save the destination of a field, dereference or
+index before evaluating the right-hand side. An index beneath a dereference
+could previously run twice. Reassigning a pointer on the right could also
+redirect the write, and a `catch |e|` on the right could run before the index
+was evaluated. Both C emitters follow the same ordering (SPEC §27.3).
+
 ## [0.192.0] — A compound assignment evaluates its place once, always
 
 The second bug conformance wave D found, now closed. SPEC §27 is

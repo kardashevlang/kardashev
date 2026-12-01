@@ -312,9 +312,8 @@ artifacts) remains a future item.
 
 ## 8. Honest deferrals (tracked in ROADMAP-RUST-ZIG.md)
 
-Everything the numbered roadmap has shipped is specified in §9–§44 below;
-each section carries its own "Deferred (honest)" notes. The deliberate gaps,
-as of v0.179:
+The language and toolchain sections describe each feature and its limits.
+The following items remain on the roadmap.
 
 - **Value-yielding block expressions** `blk: { … break :blk v; }` — loop
   labels shipped (§40); value blocks are a larger AST change.
@@ -1158,9 +1157,11 @@ result type matches the place. A plain `=` is unchanged.
 ### 27.3 Backend (`emit_c`)
 `op = None` is unchanged. For `op = Some(binop)`: a `Stmt::Assign` lowers to
 `kd_<name> = kd_<name> <c-op> (<rhs>);` (a var read is free). A
-`Stmt::FieldAssign` evaluates the place **once** — reusing the existing index
-hoist for `a[i]` (so `a[i] += e` reads `i` once) — then `<place> = <place>
-<c-op> (<rhs>);`.
+`Stmt::FieldAssign` resolves the destination **once, before the right-hand
+side**. In v0.193 the emitter saves the destination's address in a temporary
+before generating any right-hand-side statements. The read and write use
+that address even when the right-hand side rebinds a pointer or slice used
+to select the destination.
 
 ## 28. Bitwise & shift operators (v0.132)
 

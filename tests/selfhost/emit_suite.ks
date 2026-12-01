@@ -748,7 +748,7 @@ test "slices: generalized lowering — typed helpers, writes, inference" {
     var c: []u8 = eh_emit(a, "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var v: []i64 = alloc(al, i64, 3);\n    v[0] = 7;\n    v[1] += v[0];\n    print(v[1]);\n    print(v.len);\n    var w = alloc(al, bool, 1);\n    w[0] = true;\n    free(al, w);\n    free(al, v);\n}");
     expect(eh_find(c, "kd_slice_int64_t kd_v = kd_slice_int64_t_alloc((uintptr_t)(3));"));
     expect(eh_find(c, "(kd_v).ptr[__kd_idx0] = (7);"));
-    expect(eh_find(c, "(kd_v).ptr[__kd_idx1] = (kd_v).ptr[__kd_idx1] + (kd_slice_int64_t_get(kd_v, 0));"));
+    expect(eh_find(c, "    {\n        int64_t *__kd_pl1 = (&((*kd_slice_int64_t_at(kd_v, 1))));\n        *__kd_pl1 = *__kd_pl1 + (kd_slice_int64_t_get(kd_v, 0));\n    }\n"));
     expect(eh_find(c, "kd_print((long long)(kd_slice_int64_t_get(kd_v, 1)));"));
     // `var w = alloc(al, bool, 1);` infers `[]bool`.
     expect(eh_find(c, "kd_slice_bool kd_w = kd_slice_bool_alloc((uintptr_t)(1));"));
@@ -915,13 +915,13 @@ test "heap: alloc, free and c_allocator lowering shapes" {
     expect(eh_find(c3, "    kd_slice_uint8_t kd_s = kd_slice_uint8_t_alloc((uintptr_t)(2));\n"));
 }
 
-test "heap: index writes hoist __kd_idx, compound re-spells the slot" {
+test "heap: plain index writes check the index, compound writes save the element address" {
     var a: Allocator = c_allocator();
     var c: []u8 = eh_emit(a, "pub fn main() void {\n    var al: Allocator = c_allocator();\n    var s: []u8 = alloc(al, u8, 4);\n    s[0] = 65;\n    s[s.len - 1] += 2;\n    free(al, s);\n}");
     // Plain write: hoist, bounds-check against the runtime `.len`, store.
     expect(eh_find(c, "    { int64_t __kd_idx0 = (0); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= (kd_s).len) { fputs(\"panic: slice index out of bounds\\n\", stderr); exit(101); } (kd_s).ptr[__kd_idx0] = (65); }\n"));
-    // Compound write: ONE index evaluation, the slot re-spelled both sides.
-    expect(eh_find(c, "    { int64_t __kd_idx1 = (((kd_s).len - 1)); if (__kd_idx1 < 0 || (uint64_t)__kd_idx1 >= (kd_s).len) { fputs(\"panic: slice index out of bounds\\n\", stderr); exit(101); } (kd_s).ptr[__kd_idx1] = (kd_s).ptr[__kd_idx1] + (2); }\n"));
+    // The compound write takes the checked address once for the load and store.
+    expect(eh_find(c, "    {\n        uint8_t *__kd_pl1 = (&((*kd_slice_uint8_t_at(kd_s, ((kd_s).len - 1)))));\n        *__kd_pl1 = *__kd_pl1 + (2);\n    }\n"));
     // The counter resets per function.
     var c2: []u8 = eh_emit(a, "fn f(s: []u8) void { s[0] = 1; s[1] = 2; }\nfn g(s: []u8) void { s[2] = 3; }\npub fn main() void {\n    var al: Allocator = c_allocator();\n    var s: []u8 = alloc(al, u8, 4);\n    f(s);\n    g(s);\n    free(al, s);\n}");
     expect(eh_count(c2, "__kd_idx0") > 0);
@@ -981,10 +981,10 @@ test "arrays: literal, get read, .len constant, index writes, empty" {
     // Reads go through the checked getter; `.len` folds to the count.
     expect(eh_find(c, "kd_arr_int64_t_3_get(kd_xs, 1)"));
     expect(eh_find(c, "((uintptr_t)3)"));
-    // Index writes hoist __kd_idx and bound against the CONSTANT length;
-    // the compound form re-spells the `.data` slot on both sides.
+    // The plain write checks its index against the constant array length.
+    // The compound write obtains its element address from the checked helper.
     expect(eh_find(c, "    { int64_t __kd_idx0 = (0); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= 3) { fputs(\"panic: array index out of bounds\\n\", stderr); exit(101); } (kd_xs).data[__kd_idx0] = (5); }\n"));
-    expect(eh_find(c, "    { int64_t __kd_idx1 = (1); if (__kd_idx1 < 0 || (uint64_t)__kd_idx1 >= 3) { fputs(\"panic: array index out of bounds\\n\", stderr); exit(101); } (kd_xs).data[__kd_idx1] = (kd_xs).data[__kd_idx1] + (2); }\n"));
+    expect(eh_find(c, "    {\n        int64_t *__kd_pl1 = (&((*kd_arr_int64_t_3_at(&(kd_xs), 1))));\n        *__kd_pl1 = *__kd_pl1 + (2);\n    }\n"));
     // The empty literal is the zero-initializer.
     expect(eh_find(c, "((kd_arr_uint8_t_0){0})"));
 }
@@ -1034,9 +1034,9 @@ test "structs: literals, field reads/writes, aggregate copies" {
     expect(eh_find(c, "    kd_struct_Point kd_p = ((kd_struct_Point){ .kd_x = 1, .kd_y = 2 });\n"));
     // An aggregate copy is a plain C assignment.
     expect(eh_find(c, "    kd_struct_Point kd_q = kd_p;\n"));
-    // Plain field write; compound re-spells the place on both sides.
+    // The compound field write saves the address of q.y.
     expect(eh_find(c, "    ((kd_q).kd_x) = (100);\n"));
-    expect(eh_find(c, "    ((kd_q).kd_y) = ((kd_q).kd_y) + (3);\n"));
+    expect(eh_find(c, "    {\n        int64_t *__kd_pl0 = (&((kd_q).kd_y));\n        *__kd_pl0 = *__kd_pl0 + (3);\n    }\n"));
     // Field reads parenthesize the base.
     expect(eh_find(c, "kd_print((long long)((kd_p).kd_x));\n"));
     // Nested field-chain write: parens nest per step.
@@ -1049,7 +1049,7 @@ test "structs: place chains through indexes — _at lowering, shared counter" {
     var c: []u8 = eh_emit(a, "const Cell = struct { v: i64, w: i64 };\npub fn main() void {\n    var cs: [3]Cell = [3]Cell{ Cell{ .v = 1, .w = 0 }, Cell{ .v = 2, .w = 0 }, Cell{ .v = 3, .w = 0 } };\n    var i: i64 = 1;\n    cs[i].v += 10;\n    cs[0].w = cs[i].v;\n    var s: []u8 = \"xy\";\n    s[0] = 65;\n    print(cs[0].w);\n}");
     // Compound through an index hoists the place ADDRESS once (__kd_pl),
     // through the bounds-checked _at element pointer.
-    expect(eh_find(c, "    { int64_t *__kd_pl0 = (&(kd_arr_struct_Cell_3_at(&(kd_cs), kd_i)->kd_v)); *__kd_pl0 = *__kd_pl0 + (10); }\n"));
+    expect(eh_find(c, "    {\n        int64_t *__kd_pl0 = (&(kd_arr_struct_Cell_3_at(&(kd_cs), kd_i)->kd_v));\n        *__kd_pl0 = *__kd_pl0 + (10);\n    }\n"));
     // A plain chain write spells `at(...)->kd_f`; the RHS reads by value
     // through `_get`.
     expect(eh_find(c, "    (kd_arr_struct_Cell_3_at(&(kd_cs), 0)->kd_w) = ((kd_arr_struct_Cell_3_get(kd_cs, kd_i)).kd_v);\n"));
@@ -1067,6 +1067,14 @@ test "structs: an array view through an indexed element spells _at" {
     expect(eh_find(c, ".ptr = (kd_arr_struct_B_2_at(&(kd_xs), 0)->kd_buf).data + (0)"));
     // The rvalue read of the same chain uses `_get` + field access.
     expect(eh_find(c, "kd_print((long long)(kd_arr_int64_t_3_get((kd_arr_struct_B_2_get(kd_xs, 0)).kd_buf, 1)));\n"));
+}
+
+test "compound assignment evaluates an index below a dereference once" {
+    var a: Allocator = c_allocator();
+    var src: []u8 = "const Ref = struct { p: *i64 };\nfn next(count: *i64) usize { count.* += 1; return 0; }\npub fn main() void {\n    var count: i64 = 0;\n    var value: i64 = 10;\n    var refs: [1]Ref = [1]Ref{ Ref{ .p = &value } };\n    refs[next(&count)].p.* += 7;\n}";
+    var c: []u8 = eh_emit(a, src);
+    // Only the compound assignment calls next with the address of count.
+    expect(eh_count(c, "kd_next((&(kd_count)))") == 1);
 }
 
 test "methods: kd_<Struct>_<method> naming, assoc/value/explicit-self (v0.170)" {
@@ -1229,10 +1237,10 @@ test "errunions: !void — no helper, lazy catch, fallthrough success" {
 test "pointers: addrof/deref, auto-ref matrix, field auto-deref (v0.175)" {
     var a: Allocator = c_allocator();
     var c: []u8 = eh_emit(a, "const Counter = struct {\n    n: i64,\n\n    fn bump(self: *Counter, k: i64) void {\n        self.n += k;\n    }\n};\npub fn main() void {\n    var x: i64 = 41;\n    var p: *i64 = &x;\n    p.* += 1;\n    print(p.*);\n    var c: Counter = Counter{ .n = 1 };\n    c.bump(4);\n    var pc: *Counter = &c;\n    pc.bump(10);\n    print(pc.n);\n    var cs: [2]Counter = [2]Counter{ Counter{ .n = 0 }, Counter{ .n = 5 } };\n    cs[1].bump(7);\n    print(cs[1].n);\n}");
-    // `*T` spells structurally; `&x` parenthesizes; `p.*` reads/writes
-    // re-spell the deref (compound: both sides).
+    // `*T` spells structurally. The compound write saves the address of
+    // the object selected by p.
     expect(eh_find(c, "    int64_t* kd_p = (&(kd_x));\n"));
-    expect(eh_find(c, "    *(kd_p) = *(kd_p) + (1);\n"));
+    expect(eh_find(c, "    {\n        int64_t *__kd_pl0 = (&((*(kd_p))));\n        *__kd_pl0 = *__kd_pl0 + (1);\n    }\n"));
     expect(eh_find(c, "kd_print((long long)((*(kd_p))));\n"));
     // A pointer receiver is an ordinary `T*` first parameter; the value
     // receiver auto-refs `(&(c))`, a pointer receiver passes through,
@@ -1244,7 +1252,7 @@ test "pointers: addrof/deref, auto-ref matrix, field auto-deref (v0.175)" {
     // Field access through `*Struct` auto-derefs — reads and the
     // compound write inside the method body alike.
     expect(eh_find(c, "kd_print((long long)((*(kd_pc)).kd_n));\n"));
-    expect(eh_find(c, "    ((*(kd_self)).kd_n) = ((*(kd_self)).kd_n) + (kd_k);\n"));
+    expect(eh_find(c, "    {\n        int64_t *__kd_pl0 = (&((*(kd_self)).kd_n));\n        *__kd_pl0 = *__kd_pl0 + (kd_k);\n    }\n"));
 }
 
 test "labeled loops: goto lowering, targeted flushes, clause rule (v0.176)" {

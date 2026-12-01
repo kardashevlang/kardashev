@@ -599,9 +599,8 @@ struct Emitter<'a> {
     /// numbering stays small and deterministic; names never collide because
     /// distinct functions are distinct C blocks.
     try_counter: usize,
-    /// Monotonic counter for the `__kd_idxN` temporaries that lower a
-    /// bounds-checked array index-assignment (SPEC §14.3). Reset per
-    /// function/test body, exactly like `try_counter`.
+    /// Per-function counter shared by index stores (`__kd_idxN`, §14.3)
+    /// and compound-assignment address temporaries (`__kd_plN`, §27.3).
     idx_counter: usize,
     /// Monotonic counter for the `__kd_ifN` temporaries of an optional-`if`
     /// capture (SPEC §21.1). Reset per function/test body.
@@ -2257,20 +2256,6 @@ impl<'a> Emitter<'a> {
 
     // -- statements ---------------------------------------------------------
 
-    /// Build the C store statement for a (possibly compound) assignment to an
-    /// already side-effect-free / hoisted lvalue `target` (SPEC §27.3). A plain
-    /// `=` (`op == None`) is `target = (val);`. A compound `op=` re-spells the
-    /// place on both sides — `target = target <c-op> (val);` — which is correct
-    /// precisely because `target` is side-effect-free (a var/field read, or the
-    /// already-hoisted `__kd_idx` slot), so re-reading it does not re-evaluate
-    /// any sub-expression.
-    fn store_str(target: &str, op: Option<BinOp>, val: &str) -> String {
-        match op {
-            None => format!("{} = ({});", target, val),
-            Some(binop) => format!("{} = {} {} ({});", target, target, binop.c_op(), val),
-        }
-    }
-
     // -- index places (lvalues through `a[i]` / `s[i]`) ----------------------
     //
     // Sema accepts an index as a *place* (SPEC §15.1: a valid `&place` lvalue;
@@ -2295,34 +2280,6 @@ impl<'a> Emitter<'a> {
         match e {
             Expr::Index { .. } => true,
             Expr::Field { base, .. } => Self::place_chain_has_index(base),
-            _ => false,
-        }
-    }
-
-    /// Whether this place's chain is rooted in a plain NAME, so re-spelling it
-    /// can re-run nothing. A root that is anything else — a CALL above all —
-    /// makes the spelling effectful, and §27's "the place evaluated once" then
-    /// requires hoisting rather than emitting `place = place op rhs`.
-    fn place_root_is_name(e: &Expr) -> bool {
-        match e {
-            Expr::Ident { .. } => true,
-            Expr::Field { base, .. } | Expr::Index { base, .. } => {
-                Self::place_root_is_name(base)
-            }
-            Expr::Deref { expr, .. } => Self::place_root_is_name(expr),
-            _ => false,
-        }
-    }
-
-    /// Whether a `FieldAssign` place needs the `_at`-based lvalue lowering: its
-    /// *base* passes through an index. (A plain outermost `a[i] = e` keeps the
-    /// long-standing hoisted-`__kd_idx` bounds-checked block — see the legacy
-    /// `Index` arm in [`Emitter::emit_stmt`].)
-    fn place_needs_at_lowering(place: &Expr) -> bool {
-        match place {
-            Expr::Index { base, .. } | Expr::Field { base, .. } => {
-                Self::place_chain_has_index(base)
-            }
             _ => false,
         }
     }
@@ -2473,78 +2430,38 @@ impl<'a> Emitter<'a> {
                 }
                 false
             }
-            Stmt::FieldAssign {
-                place, op, value, ..
-            } => {
+            Stmt::FieldAssign { place, op: Some(op), value, .. } => {
+                // Fix the destination before evaluating the RHS (§27.3).
+                // emit_coerced can emit statements for a capturing catch.
+                self.line("{");
+                self.indent += 1;
+                let lv = self.emit_place(place);
+                let pt = self.type_of_expr(place);
+                let k = self.idx_counter;
+                self.idx_counter += 1;
+                let cty = pt.map(|t| self.cty_of(t)).unwrap_or_else(|| "int64_t".into());
+                self.line(&format!("{cty} *__kd_pl{k} = (&({lv}));"));
+                let es = match pt {
+                    Some(t) => self.emit_coerced(value, t),
+                    None => self.emit_expr(value),
+                };
+                self.line(&format!("*__kd_pl{k} = *__kd_pl{k} {} ({es});", op.c_op()));
+                self.indent -= 1;
+                self.line("}");
+                false
+            }
+            Stmt::FieldAssign { place, op: None, value, .. } => {
                 match place {
-                    // A place whose chain passes THROUGH an array/slice index —
-                    // `a[i].f = e`, `s[i].f.g = e`, `xs[i].buf[j] = e` — cannot
-                    // use the rvalue getters (their results are not C lvalues).
-                    // Lower it through the bounds-checked element-pointer `_at`
-                    // helpers (same out-of-bounds panic/exit as `_get`):
-                    // `(kd_arr_<tag>_<N>_at(&(a), i)->kd_f) = (e);`. A compound
-                    // `op=` evaluates the place ONCE (SPEC §27.3) by hoisting
-                    // its address into a fresh `__kd_pl{k}` pointer, then
-                    // reading and writing through it — one index evaluation,
-                    // one bounds check.
-                    // A compound assignment whose place is rooted in anything
-                    // but a NAME — `f().* += e` — takes the same hoisted-address
-                    // path (v0.192): spelling the place on both sides of the
-                    // store would re-run the root, and §27 is normative that the
-                    // place is evaluated ONCE. A name-rooted place re-spells
-                    // harmlessly, so its C is unchanged.
-                    p if Self::place_needs_at_lowering(p)
-                        || (op.is_some() && !Self::place_root_is_name(p)) =>
-                    {
-                        let lv = self.emit_place(p);
-                        let pt = self.type_of_expr(p);
-                        let es = match pt {
-                            Some(t) => self.emit_coerced(value, t),
-                            None => self.emit_expr(value),
-                        };
-                        match op {
-                            None => self.line(&format!("({}) = ({});", lv, es)),
-                            Some(binop) => {
-                                let k = self.idx_counter;
-                                self.idx_counter += 1;
-                                // Unreachable fallback: a validated compound
-                                // place is always typed (integers, §27.2).
-                                let cty = match pt {
-                                    Some(t) => self.cty_of(t),
-                                    None => "int64_t".to_string(),
-                                };
-                                self.line(&format!(
-                                    "{{ {cty} *__kd_pl{k} = (&({lv})); *__kd_pl{k} = *__kd_pl{k} {op} ({es}); }}",
-                                    cty = cty,
-                                    k = k,
-                                    lv = lv,
-                                    op = binop.c_op(),
-                                    es = es
-                                ));
-                            }
-                        }
-                    }
-                    Expr::Index { base, index, .. } => {
-                        // Index-assignment → a bounds-checked block: the index is
-                        // hoisted into a fresh temporary, checked, then stored.
-                        // The value is coerced to the element type so a
-                        // `T`-coercible value widens. An array writes through
-                        // `.data` and a fixed length (SPEC §14.3); a slice writes
-                        // through `.ptr` and the runtime `.len` (SPEC §15.2).
-                        //
-                        // For a compound `a[i] op= e` (SPEC §27.3) the hoisted
-                        // `__kd_idx{k}` is the *single* evaluation of the index, so
-                        // re-spelling the element access on both sides of the
-                        // store reads and writes the same slot without
-                        // re-evaluating `i` — `target = target <c-op> (val);`.
+                    Expr::Index { base, index, .. } if !Self::place_chain_has_index(base) => {
+                        // A direct index store checks the subscript against the
+                        // fixed array length or the slice's runtime length.
                         let k = self.idx_counter;
                         self.idx_counter += 1;
                         let idx = self.emit_expr(index);
                         let base_str = self.emit_expr(base);
                         if let Some(Type::Slice(sid)) = self.type_of_expr(base) {
                             let val = self.emit_coerced(value, self.structs.slice_elem(sid));
-                            let target = format!("({base}).ptr[__kd_idx{k}]", base = base_str, k = k);
-                            let store = Self::store_str(&target, *op, &val);
+                            let store = format!("({base_str}).ptr[__kd_idx{k}] = ({val});");
                             self.line(&format!(
                                 "{{ int64_t __kd_idx{k} = ({idx}); if (__kd_idx{k} < 0 || (uint64_t)__kd_idx{k} >= ({base}).len) {{ fputs(\"panic: slice index out of bounds\\n\", stderr); exit(101); }} {store} }}",
                                 k = k,
@@ -2564,8 +2481,7 @@ impl<'a> Emitter<'a> {
                                 Some(t) => self.emit_coerced(value, t),
                                 None => self.emit_expr(value),
                             };
-                            let target = format!("({base}).data[__kd_idx{k}]", base = base_str, k = k);
-                            let store = Self::store_str(&target, *op, &val);
+                            let store = format!("({base_str}).data[__kd_idx{k}] = ({val});");
                             self.line(&format!(
                                 "{{ int64_t __kd_idx{k} = ({idx}); if (__kd_idx{k} < 0 || (uint64_t)__kd_idx{k} >= {len}) {{ fputs(\"panic: array index out of bounds\\n\", stderr); exit(101); }} {store} }}",
                                 k = k,
@@ -2575,34 +2491,16 @@ impl<'a> Emitter<'a> {
                             ));
                         }
                     }
-                    Expr::Deref { expr, .. } => {
-                        // Deref-assignment `p.* = e;` → `*(<p>) = (<e>);` (SPEC
-                        // §15.1). Coerce the RHS to the pointee type (the type of
-                        // the `Deref` place). The pointer expression is
-                        // side-effect-free, so a compound `p.* op= e` re-spells the
-                        // dereference on both sides (SPEC §27.3).
-                        let inner = self.emit_expr(expr);
-                        let es = match self.type_of_expr(place) {
-                            Some(t) => self.emit_coerced(value, t),
-                            None => self.emit_expr(value),
-                        };
-                        let target = format!("*({})", inner);
-                        self.line(&Self::store_str(&target, *op, &es));
-                    }
                     _ => {
-                        // `place` is a field-access chain (`a.b.c`); lowering it
-                        // yields a C lvalue, so the assignment is a plain
-                        // `(<place>) = (<value>);`. Coerce the RHS to the field's
-                        // type (widening to `?T` if it is an optional field). A
-                        // field access is side-effect-free, so a compound
-                        // `s.f op= e` re-spells the place on both sides (SPEC §27.3).
-                        let ps = self.emit_expr(place);
+                        let target = match place {
+                            Expr::Deref { expr, .. } => format!("*({})", self.emit_expr(expr)),
+                            _ => format!("({})", self.emit_place(place)),
+                        };
                         let es = match self.type_of_expr(place) {
                             Some(t) => self.emit_coerced(value, t),
                             None => self.emit_expr(value),
                         };
-                        let target = format!("({})", ps);
-                        self.line(&Self::store_str(&target, *op, &es));
+                        self.line(&format!("{target} = ({es});"));
                     }
                 }
                 false
@@ -6049,8 +5947,7 @@ mod tests {
     #[test]
     fn pointer_receiver_method_self_param_is_pointer() {
         // The `self: *Counter` parameter spells as a C pointer, and the body's
-        // `self.n += 1` auto-derefs through it (SPEC §30.1, §30.3): the store
-        // re-spells the same dereferenced lvalue on both sides (single eval).
+        // `self.n += 1` takes the address of the receiver's field (§30.1).
         let structs = counter_table();
         let m = Module {
             items: vec![counter_struct(vec![counter_inc()])],
@@ -6064,10 +5961,9 @@ mod tests {
             out.contains("void kd_Counter_inc(kd_struct_Counter* kd_self) {"),
             "ptr-receiver definition should take a pointer self:\n{out}"
         );
-        // `self.n += 1` writes *through* the pointer (the place is re-spelled on
-        // both sides; the field-assign wraps the dereferenced place in parens).
         assert!(
-            out.contains("((*(kd_self)).kd_n) = ((*(kd_self)).kd_n) + (1);"),
+            out.contains("int32_t *__kd_pl0 = (&((*(kd_self)).kd_n));")
+                && out.contains("*__kd_pl0 = *__kd_pl0 + (1);"),
             "compound assign through self must write through the pointer:\n{out}"
         );
     }
@@ -8771,11 +8667,9 @@ mod tests {
     }
 
     #[test]
-    fn compound_index_assign_hoists_index_once() {
+    fn compound_index_assign_saves_element_address() {
         // fn go(a: [3]i32) void { a[2] += 5; }
-        // The bounds-checked block hoists the index into a single `__kd_idx0`;
-        // the compound store reads and writes that one slot — `i` is evaluated
-        // exactly once (SPEC §27.3).
+        // The bounds-checked helper fixes the element address once (§27.3).
         let structs = arr_int_table();
         let f = Func {
             is_pub: false,
@@ -8799,21 +8693,20 @@ mod tests {
             items: vec![Item::Func(f)],
         };
         let out = emit(&m, &structs, EmitMode::Program);
-        // Read and write go through the same hoisted index temp.
         assert!(
-            out.contains("(kd_a).data[__kd_idx0] = (kd_a).data[__kd_idx0] + (5);"),
+            out.contains("int32_t *__kd_pl0 = (&((*kd_arr_int32_t_3_at(&(kd_a), 2))));")
+                && out.contains("*__kd_pl0 = *__kd_pl0 + (5);"),
             "compound index store wrong:\n{out}"
         );
-        // The index expression is hoisted exactly once (single evaluation).
         assert_eq!(
-            out.matches("int64_t __kd_idx0 =").count(),
+            out.matches("_at(&(kd_a), 2)").count(),
             1,
             "index must be hoisted exactly once:\n{out}"
         );
     }
 
     #[test]
-    fn compound_slice_index_assign_hoists_index_once() {
+    fn compound_slice_index_assign_saves_element_address() {
         // fn go(s: []i32) void { s[1] -= 4; }  — slices write through `.ptr`.
         let structs = slice_int_table();
         let f = Func {
@@ -8839,11 +8732,12 @@ mod tests {
         };
         let out = emit(&m, &structs, EmitMode::Program);
         assert!(
-            out.contains("(kd_s).ptr[__kd_idx0] = (kd_s).ptr[__kd_idx0] - (4);"),
+            out.contains("int32_t *__kd_pl0 = (&((*kd_slice_int32_t_at(kd_s, 1))));")
+                && out.contains("*__kd_pl0 = *__kd_pl0 - (4);"),
             "compound slice store wrong:\n{out}"
         );
         assert_eq!(
-            out.matches("int64_t __kd_idx0 =").count(),
+            out.matches("_at(kd_s, 1)").count(),
             1,
             "index must be hoisted exactly once:\n{out}"
         );
@@ -8978,9 +8872,8 @@ mod tests {
         };
         let out = emit(&m, &structs, EmitMode::Program);
         assert!(
-            out.contains(
-                "{ int32_t *__kd_pl0 = (&(kd_arr_struct_Point_2_at(&(kd_a), 1)->kd_x)); *__kd_pl0 = *__kd_pl0 + (5); }"
-            ),
+            out.contains("int32_t *__kd_pl0 = (&(kd_arr_struct_Point_2_at(&(kd_a), 1)->kd_x));")
+                && out.contains("*__kd_pl0 = *__kd_pl0 + (5);"),
             "compound through-index store wrong:\n{out}"
         );
         // The `_at` call (bounds check + index evaluation) appears exactly once
@@ -9057,10 +8950,8 @@ mod tests {
     }
 
     #[test]
-    fn compound_field_assign_respells_place() {
+    fn compound_field_assign_saves_field_address() {
         // fn set() void { var p: Point = Point{.x=0,.y=0}; p.x *= 3; }
-        // A field access is side-effect-free, so the place is re-spelled on both
-        // sides of the store (SPEC §27.3).
         let structs = point_table();
         let lit = Expr::StructLit {
             name: "Point".to_string(),
@@ -9094,7 +8985,8 @@ mod tests {
         };
         let out = emit(&m, &structs, EmitMode::Program);
         assert!(
-            out.contains("((kd_p).kd_x) = ((kd_p).kd_x) * (3);"),
+            out.contains("int32_t *__kd_pl0 = (&((kd_p).kd_x));")
+                && out.contains("*__kd_pl0 = *__kd_pl0 * (3);"),
             "compound field store wrong:\n{out}"
         );
     }
