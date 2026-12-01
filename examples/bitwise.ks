@@ -36,14 +36,14 @@ pub fn main() i32 {
     print(perms & FLAG_READ);     // 1
     print(perms ^ FLAG_WRITE);    // 5  (clears the write bit: 7 ^ 2)
     print(~0);                    // -1
-    print(255 >> 4);              // 15
+    print(0xff >> 4);             // 15
     print(popcount(255));         // 8
     print(popcount(1024));        // 1
     return 0;
 }
 
 test "bitwise" {
-    expect((15 & 9) == 9);
+    expect((0x0f & 0b1001) == 9);
     expect((1 << 10) == 1024);
     expect(popcount(7) == 3);
     expect(has(RW, FLAG_READ));

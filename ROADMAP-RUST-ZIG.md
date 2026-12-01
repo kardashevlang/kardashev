@@ -14,12 +14,11 @@
 
 The semantics of each version are specified in `SPEC.md`; this file is the plan.
 
-> **Status (v0.179.0):** Arc 1 (v0.112–v0.123), Arc 2 (v0.124–v0.130), Arc 3
+> **Status (v0.195.0):** Arc 1 (v0.112–v0.123), Arc 2 (v0.124–v0.130), Arc 3
 > (v0.131–v0.140) and Arc 4 (v0.141–v0.150) are ✅ complete, as are the
-> numbered Arc-5 versions v0.151–v0.158. The self-hosting arc is underway:
-> stages shipped as v0.159–v0.179 have the self-hosted emitter reproducing
-> the Rust emitter's C byte-for-byte on 365/384 of the conformance corpus
-> (Program/Test mode). Details per version in [CHANGELOG.md](CHANGELOG.md).
+> numbered Arc-5 versions v0.151–v0.158. The native compiler can now rebuild
+> and type-check itself from a C seed and run programs. Work continues on
+> semantic coverage and parity with the Rust toolchain. See [the bootstrap guide](docs/selfhosting.md).
 
 ## Generation policy
 
@@ -423,15 +422,27 @@ As of v0.179.0 the self-hosted emitter reproduces the Rust emitter's C
 byte-for-byte on **365/384 of the conformance corpus** (Program/Test mode),
 including the `ArrayList`/`HashMap` examples. The **sema** mirror opened in
 v0.186 and grows the same way, verdict-compared against the production
-`sema::check` file by file. **Remaining** for a full mirror: the rest of
-sema (user-defined types, optionals / error unions, pointers, generics,
-multi-file modules), the last emitter subset corners, and the driver — then
-the compiler compiling itself. LSP and the package registry follow.
+`sema::check` file by file. Stage 29 added plain structs, and v0.194 checks
+the supported constructs across flattened imports. v0.195 extends those
+checks to the compiler and the standard library used to build it.
+
+### v0.194.0 — Self-hosted compiler bootstrap
+
+The native frontend in `selfhost/compiler.ks` rebuilds itself from Kardashev
+sources. A C seed enables a Rust-free first build. The resulting bundle
+builds and runs programs with the host C compiler. See [the bootstrap guide](docs/selfhosting.md).
+
+### v0.195.0 — Type-checked self-hosting
+
+The C seed and each subsequent native generation check the full frontend
+and its instantiated generics before emitting identical C. The bootstrap
+tests also rebuild a modified compiler and reject an invalid method call
+in its source.
 
 ### Beyond (Arc 5+, each multi-session)
 Bundled cross-compilation sysroots; the full imperative `build.ks` graph (a
-`build(*Builder)` entry point); completing re-self-hosting (in progress —
-the stages above); a package registry; an LSP; and a mechanized spec → 1.0
+`build(*Builder)` entry point); full semantic and toolchain parity for the
+self-hosted compiler; a package registry; an LSP; and a mechanized spec → 1.0
 stability commitment.
 
 ---

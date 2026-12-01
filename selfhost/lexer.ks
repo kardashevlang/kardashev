@@ -12,10 +12,9 @@
 // - The Rust `lex` COLLECTS every error and returns them all; this lexer
 //   stops at the FIRST lexical error: `next` returns a sticky TK_ERROR token
 //   whose `off` is the error position and whose `len` encodes the error code
-//   (1 = E0001 unexpected character / string error, 2 = E0002 integer literal
-//   out of range). Because the Rust scan pushes diagnostics in strict
-//   left-to-right order, its FIRST diagnostic always coincides with this
-//   lexer's TK_ERROR — which is the artifact the differential test compares.
+//   (1 = E0001 unexpected character / string error, 2 = E0002 malformed or
+//   out-of-range integer literal). The Rust scan pushes diagnostics in source
+//   order, so the differential test can compare its first one with TK_ERROR.
 // - String escapes are validated but not decoded (spans only). The four legal
 //   escapes are SPEC §1's `\n \t \\ \"`; any other `\x` is E0001 at the
 //   backslash. An unterminated string is E0001 at the opening quote.
@@ -43,7 +42,7 @@ pub const TK_ERROR: u8 = 0;
 pub const TK_EOF: u8 = 1;
 /// An identifier `[A-Za-z_][A-Za-z0-9_]*` that is not a keyword (SPEC §1).
 pub const TK_IDENT: u8 = 2;
-/// A decimal integer literal `[0-9]+` that fits in i64 (SPEC §1).
+/// A decimal, hexadecimal or binary integer literal that fits in i64 (SPEC §1).
 pub const TK_INT: u8 = 3;
 /// A float literal `digits.digits` (v0.144).
 pub const TK_FLOAT: u8 = 4;
@@ -249,25 +248,33 @@ fn lx_utf8_len(b: u8) usize {
     return 1;
 }
 
-// Does the digit string `w` fit in i64? Replicates Rust's
-// `str::parse::<i64>()` acceptance for `[0-9]+` (leading zeros allowed,
-// 9223372036854775807 is the last accepted value). Overflow-safe NEGATIVE
-// accumulation — the std `parse_i64` technique (|i64 min| > i64 max).
-fn lx_int_fits(w: []u8) bool {
-    var min: i64 = (0 - 9223372036854775807) - 1;
+// Only a leading `0x` / `0X` or `0b` / `0B` changes the radix (SPEC §1).
+fn lx_int_base(w: []u8) i64 {
+    if (w.len >= 2 and w[0] == 48) {
+        var p: u8 = w[1];
+        if (p == 120 or p == 88) { return 16; }
+        if (p == 98 or p == 66) { return 2; }
+    }
+    return 10;
+}
+
+/// Decode the source spelling of an integer token. Return -1 for a
+/// malformed literal or a magnitude greater than i64's maximum.
+pub fn lx_int_value(w: []u8) i64 {
+    var base: i64 = lx_int_base(w);
     var acc: i64 = 0;
     var i: usize = 0;
+    if (base != 10) { i = 2; }
+    if (i == w.len) { return -1; }
     while (i < w.len) : (i += 1) {
-        var d: i64 = @as(i64, w[i]) - 48;
-        if (acc < (min + d) / 10) {
-            return false;
+        var d: i64 = @as(i64, baseenc_hex_val(w[i]));
+        if (d < 0 or d >= base) { return -1; }
+        if (acc > (9223372036854775807 - d) / base) {
+            return -1;
         }
-        acc = acc * 10 - d;
+        acc = acc * base + d;
     }
-    if (acc == min) {                       // exactly 2^63: one past i64 max
-        return false;
-    }
-    return true;
+    return acc;
 }
 
 // Keyword lookup: map an identifier spelling to its TK_KW_* kind, or
@@ -398,32 +405,29 @@ pub const Lexer = struct {
             // --- integer / float literal ----------------------------------
             if (lx_is_digit(b)) {
                 var start: usize = self.pos;
-                self.pos += 1;
-                while (self.pos < n and lx_is_digit(src[self.pos])) {
-                    self.pos += 1;
-                }
-                // A `.` immediately followed by a digit makes a float
-                // literal `3.14` (v0.144); `..` stays a range and `.x` stays
-                // field access — exactly the Rust `is_float` test.
-                var isf: bool = false;
-                if (self.pos + 1 < n) {
-                    if (src[self.pos] == 46 and lx_is_digit(src[self.pos + 1])) {
-                        isf = true;
+                if (lx_int_base(src[start..n]) != 10) {
+                    self.pos += 2;
+                    while (self.pos < n and lx_is_ident_continue(src[self.pos])) {
+                        self.pos += 1;
                     }
-                }
-                if (isf) {
-                    self.pos += 1;          // consume '.'
+                } else {
+                    self.pos += 1;
                     while (self.pos < n and lx_is_digit(src[self.pos])) {
                         self.pos += 1;
                     }
-                    // `digits.digits` always parses as f64 in the Rust
-                    // reference (huge values round to inf) — never an error.
-                    return Token{ .kind = TK_FLOAT, .off = start, .len = self.pos - start };
+                    // Only decimal digits can start a float; `..` stays a range.
+                    if (self.pos + 1 < n and src[self.pos] == 46 and lx_is_digit(src[self.pos + 1])) {
+                        self.pos += 1;
+                        while (self.pos < n and lx_is_digit(src[self.pos])) {
+                            self.pos += 1;
+                        }
+                        return Token{ .kind = TK_FLOAT, .off = start, .len = self.pos - start };
+                    }
                 }
-                if (lx_int_fits(src[start..self.pos])) {
+                if (lx_int_value(src[start..self.pos]) >= 0) {
                     return Token{ .kind = TK_INT, .off = start, .len = self.pos - start };
                 }
-                return self.fail(2, start); // E0002: out of range for i64
+                return self.fail(2, start);
             }
 
             // --- string literal "..." -------------------------------------

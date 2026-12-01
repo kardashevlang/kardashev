@@ -5932,6 +5932,14 @@ mod tests {
     }
 
     #[test]
+    fn prefixed_integers_format_in_decimal() {
+        let src = "const MASK: u8 = 0xAE & 0b1111;";
+        let canonical = "const MASK: u8 = 174 & 15;\n";
+        assert_eq!(format_source(src).unwrap(), canonical);
+        assert_eq!(format_source(canonical).unwrap(), canonical);
+    }
+
+    #[test]
     fn direct_application_source_round_trips() {
         // End-to-end (lex → parse → print), SPEC §42.1: a direct generic-type
         // application in type position — composed with prefix forms, nested,

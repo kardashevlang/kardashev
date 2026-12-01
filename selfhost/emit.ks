@@ -136,8 +136,8 @@
 // and `type_of(&place)` (miss → UNTYPEABLE — the load-bearing mirror:
 // an unregistered `&x` infers to the i64 fallback exactly like Rust);
 // `&place` lowers `(&(<lvalue>))` (an index place IS its `_at`
-// pointer), `p.*` reads `(*(<p>))` and writes `*(<p>) = (<e>);`
-// (compound re-spells); field/method access through `*Struct`
+// pointer), `p.*` reads `(*(<p>))` and plain assignment writes
+// `*(<p>) = (<e>);`; field/method access through `*Struct`
 // auto-derefs `(*(<base>)).kd_f`; pointer RECEIVERS take the
 // auto-ref/deref matrix (value→&, element→`_at`, chain→&place,
 // ptr→pass-through / value-method over ptr → deref). v0.176 adds
@@ -246,11 +246,9 @@
 //     blocks (v0.166 — interned/checked in both modes, emitted only by the
 //     Test harness);
 //   - statements: `var`/`const` lets, (compound) name-assignment, the
-//     (compound) INDEX WRITE `s[i] = e` / `s[i] op= e` — a place-assignment
-//     whose place is a DIRECT index (a place whose chain merely passes
-//     through an index, like `s[i].f` or `s[i][j]`, stays out; the base
-//     may be a slice OR an array, the array bound checked against its
-//     CONSTANT length) — `if`/`else if`/`else`, `while` with
+//     (compound) place-assignment through fields, indexes and pointers;
+//     array and slice writes check the index against the corresponding
+//     length; `if`/`else if`/`else`, `while` with
 //     continue-clause, unlabeled `for` over an array/slice value in both
 //     capture forms (`|x|` and `, 0..) |x, i|`, lowered through the
 //     `__kd_for{N}` snapshot temp + `__kd_fi{N}` counter with `continue`
@@ -312,7 +310,8 @@
 //     after the forward-declaration block and after every definition;
 //   - statement/expression lowering: fully parenthesized operators, `print`
 //     → `kd_print((long long)(<e>))`, `expect` in value position →
-//     `((void)0)`, compound assignment re-spelling the place on both sides;
+//     `((void)0)`; compound field/index/deref assignment saves the place's
+//     address before generating the right-hand side;
 //   - `defer` lowering (SPEC §4.4): a scope stack; fall-through flushes the
 //     current scope in reverse registration order, `return` flushes all
 //     scopes (hoisting a non-void value into `<cty> __kd_ret = (<e>);`
@@ -1059,26 +1058,8 @@ pub fn es_is_bool_result(op: i64) bool {
     return (op >= OPC_EQ and op <= OPC_GE) or op == OPC_AND or op == OPC_OR;
 }
 
-/// `Emitter::place_chain_has_index`: whether a place expression reaches its
-/// target THROUGH an index via value links (an `Index`, or a `Field` whose
-/// base does). Decides which place-assignment arm a place takes: a direct
-/// `s[i]` place (base index-free) uses the legacy hoisted-`__kd_idx` block;
-/// anything else needs the `_at` lowering and stays out of the subset.
-/// `Emitter::place_root_is_name`: whether a place's chain is rooted in a
-/// plain NAME, so re-spelling it can re-run nothing. A root that is
-/// anything else — a CALL above all — makes the spelling effectful, and
-/// §27's "the place evaluated once" then requires hoisting (v0.192).
-pub fn es_place_root_is_name(nodes: []Node, n: i32) bool {
-    if (n < 0) { return false; }
-    var u: usize = @as(usize, n);
-    if (nodes[u].kind == ND_IDENT) { return true; }
-    if (nodes[u].kind == ND_FIELD or nodes[u].kind == ND_INDEX) {
-        return es_place_root_is_name(nodes, nodes[u].a);
-    }
-    if (nodes[u].kind == ND_DEREF) { return es_place_root_is_name(nodes, nodes[u].a); }
-    return false;
-}
-
+/// Mirrors `Emitter::place_chain_has_index`. A dereference only needs the
+/// pointer value, so it ends the search for an indexed lvalue.
 pub fn es_chain_has_index(nodes: []Node, n: i32) bool {
     if (n < 0) { return false; }
     var u: usize = @as(usize, n);
@@ -5103,6 +5084,31 @@ pub const Em = struct {
         return et_is_struct(self.pt_pointee_of(t));
     }
 
+    /// Match the checker's associated-call dispatch on an unshadowed type
+    /// name or a direct type application. A local receiver is a value.
+    fn associated_receiver(self: *Self, a: Allocator, n: i32) i64 {
+        if (n < 0) { return ET_NONE; }
+        var k: u8 = self.nodes[@as(usize, n)].kind;
+        if (k == ND_IDENT) {
+            var name: []u8 = self.xname(n);
+            if (self.vt_has(name)) { return ET_NONE; }
+            var sid: i64 = self.st_code_of(name);
+            if (et_is_struct(sid)) { return sid; }
+            var alias: i64 = self.al_code_of(name);
+            if (et_is_struct(alias)) { return alias; }
+            var ty: i64 = self.base_code(name);
+            if (et_is_struct(ty)) { return ty; }
+        }
+        if (k == ND_CALL) {
+            var tc: i64 = self.tc_row_of(self.xname(n));
+            if (tc >= 0) {
+                var app: i64 = self.app_expr_lookup(a, tc, n);
+                if (et_is_struct(app)) { return app; }
+            }
+        }
+        return ET_NONE;
+    }
+
     fn type_of_expr(self: *Self, a: Allocator, n: i32) i64 {
         if (n < 0) { return ET_NONE; }
         var u: usize = @as(usize, n);
@@ -5287,25 +5293,8 @@ pub const Em = struct {
             return ET_NONE;
         }
         if (k == ND_MCALL) {
-            // A method call's type is the invoked struct function's
-            // recorded return: a type-name receiver — a struct, an ALIAS,
-            // `Self`, or a struct-bound type param (v0.179, `base_code`) —
-            // resolves FIRST; an APPLICATION receiver (`Ctor(i32).m(…)`,
-            // §42.3) resolves to its instance; else the receiver
-            // expression's struct.
             var rn: i32 = self.nodes[u].a;
-            var rsid: i64 = ET_NONE;
-            if (rn >= 0 and self.nodes[@as(usize, rn)].kind == ND_IDENT) {
-                var rb: i64 = self.base_code(self.xname(rn));
-                if (et_is_struct(rb)) { rsid = rb; }
-            }
-            if (rsid == ET_NONE and rn >= 0 and self.nodes[@as(usize, rn)].kind == ND_CALL) {
-                var rtc2: i64 = self.tc_row_of(self.xname(rn));
-                if (rtc2 >= 0) {
-                    var rapp: i64 = self.app_expr_lookup(a, rtc2, rn);
-                    if (et_is_struct(rapp)) { rsid = rapp; }
-                }
-            }
+            var rsid: i64 = self.associated_receiver(a, rn);
             if (rsid == ET_NONE) {
                 var rt: i64 = self.type_of_expr(a, rn);
                 if (et_is_struct(rt)) { rsid = rt; }
@@ -5803,31 +5792,8 @@ pub const Em = struct {
             // argument. The unresolvable-receiver fallback keeps the empty
             // struct name, mirroring the Rust `unwrap_or_default` arm.
             var mrecv: i32 = self.nodes[u].a;
-            var msid: i64 = ET_NONE;
-            var is_assoc: bool = false;
-            if (mrecv >= 0 and self.nodes[@as(usize, mrecv)].kind == ND_IDENT) {
-                // A struct name, an ALIAS, `Self`, or a struct-bound type
-                // param (v0.179 — the `id_of` → `alias_of` → subst chain).
-                var mrb: i64 = self.base_code(self.xname(mrecv));
-                if (et_is_struct(mrb)) {
-                    msid = mrb;
-                    is_assoc = true;
-                }
-            }
-            if (!is_assoc and mrecv >= 0 and self.nodes[@as(usize, mrecv)].kind == ND_CALL) {
-                // A direct application receiver `Ctor(i32).init(…)` —
-                // `expr_type_application` (§42.3): the instance struct
-                // sema interned; a non-application call falls through to
-                // the value path.
-                var mtc: i64 = self.tc_row_of(self.xname(mrecv));
-                if (mtc >= 0) {
-                    var mapp: i64 = self.app_expr_lookup(a, mtc, mrecv);
-                    if (et_is_struct(mapp)) {
-                        msid = mapp;
-                        is_assoc = true;
-                    }
-                }
-            }
+            var msid: i64 = self.associated_receiver(a, mrecv);
+            var is_assoc: bool = msid != ET_NONE;
             if (!is_assoc) {
                 var mrt: i64 = self.type_of_expr(a, mrecv);
                 if (et_is_struct(mrt)) { msid = mrt; }
@@ -6740,35 +6706,6 @@ pub const Em = struct {
         self.line(a, s);
     }
 
-    /// `Emitter::store_str` into `sb`: the C store for a side-effect-free
-    /// (already-hoisted) lvalue `target` (SPEC §27.3). A plain `=` is
-    /// `target = (val);`; a compound `op=` re-spells the place on both
-    /// sides — `target = target <c-op> (val);` — correct precisely because
-    /// the target re-read re-evaluates nothing.
-    fn put_store(self: *Self, a: Allocator, sb: *StrBuilder, target: []u8, op: i64, val: []u8) void {
-        sb.append(a, target);
-        sb.append(a, " = ");
-        if (op >= 0) {
-            sb.append(a, target);
-            sb.append(a, " ");
-            sb.append(a, es_c_op(op));
-            sb.append(a, " ");
-        }
-        sb.append(a, "(");
-        sb.append(a, val);
-        sb.append(a, ");");
-    }
-
-    /// `Stmt::FieldAssign`, restricted to the subset's DIRECT index write
-    /// `s[i] (op)= e` (SPEC §15.2/§27.3): one bounds-checked block hoisting
-    /// the index into a fresh `__kd_idx{k}` — the SINGLE evaluation of the
-    /// index, so the compound form re-spells the element slot without
-    /// re-evaluating `i`. A slice base writes through `.ptr` and the
-    /// runtime `.len`; the non-slice fallback mirrors the Rust
-    /// unreachable-for-validated-input array arm (length 0, `.data`, the
-    /// "array" panic message). Any non-index place takes the field-chain
-    /// default (`(<place>) = (<value>);`) — equally unreachable behind the
-    /// detector, mirrored for totality.
     /// `Emitter::emit_index_addr`: lower `base[index]` to an element
     /// POINTER via the `_at` helper — `kd_arr_<tag>_<N>_at(&(<base>), <i>)`
     /// for an array (the base spelled as an lvalue, recursively), or
@@ -6858,69 +6795,48 @@ pub const Em = struct {
         var place: i32 = self.nodes[u].a;
         var value: i32 = self.nodes[u].b;
         var op: i64 = self.nodes[u].val;
-        // A place whose chain passes THROUGH an index below the top step
-        // — `a[i].f = e`, `s[i].f.g = e`, `xs[i].buf[j] = e` — takes the
-        // `_at` element-pointer lowering (v0.169). A compound form hoists
-        // the place's address into `__kd_pl{k}` (one index evaluation,
-        // one bounds check), sharing the `__kd_idx` counter.
-        var needs_at: bool = false;
-        if (place >= 0) {
-            var pk: u8 = self.nodes[@as(usize, place)].kind;
-            if (pk == ND_INDEX or pk == ND_FIELD) {
-                needs_at = es_chain_has_index(self.nodes, self.nodes[@as(usize, place)].a);
-            }
-            // A COMPOUND assignment whose place is rooted in anything but a
-            // NAME — `f().* += e` — takes the same hoisted-address path
-            // (v0.192): spelling the place on both sides of the store would
-            // re-run the root. A name-rooted place re-spells harmlessly, so
-            // its C is unchanged.
-            if (op >= 0 and !es_place_root_is_name(self.nodes, place)) {
-                needs_at = true;
-            }
-        }
-        if (needs_at) {
+        if (op >= 0) {
+            // Capture the target before emitting the RHS. A capturing catch
+            // can emit statements immediately, and the RHS can rebind a
+            // pointer or slice used by the place (SPEC §27.3).
+            self.line(a, "{");
+            self.indent += 1;
             var lv: []u8 = self.emit_place(a, place);
             var pt: i64 = self.type_of_expr(a, place);
-            var es0: []u8 = self.emit_coerced(a, value, pt);
-            if (op < 0) {
-                var sbp: StrBuilder = StrBuilder.init(a);
-                sbp.append(a, "(");
-                sbp.append(a, lv);
-                sbp.append(a, ") = (");
-                sbp.append(a, es0);
-                sbp.append(a, ");");
-                var sp: []u8 = sbp.build(a);
-                sbp.deinit(a);
-                self.line(a, sp);
-                return;
-            }
-            var kctr0: i64 = self.idx_count;
+            var k: i64 = self.idx_count;
             self.idx_count += 1;
-            var plcty: []u8 = "int64_t";
-            if (pt != ET_NONE) { plcty = self.cty_of(a, pt); }
-            var sbc: StrBuilder = StrBuilder.init(a);
-            sbc.append(a, "{ ");
-            sbc.append(a, plcty);
-            sbc.append(a, " *__kd_pl");
-            sbc.append_i64(a, kctr0);
-            sbc.append(a, " = (&(");
-            sbc.append(a, lv);
-            sbc.append(a, ")); *__kd_pl");
-            sbc.append_i64(a, kctr0);
-            sbc.append(a, " = *__kd_pl");
-            sbc.append_i64(a, kctr0);
-            sbc.append(a, " ");
-            sbc.append(a, es_c_op(op));
-            sbc.append(a, " (");
-            sbc.append(a, es0);
-            sbc.append(a, "); }");
-            var sc: []u8 = sbc.build(a);
-            sbc.deinit(a);
-            self.line(a, sc);
+            var cty: []u8 = "int64_t";
+            if (pt != ET_NONE) { cty = self.cty_of(a, pt); }
+            var decl: StrBuilder = StrBuilder.init(a);
+            decl.append(a, cty);
+            decl.append(a, " *__kd_pl");
+            decl.append_i64(a, k);
+            decl.append(a, " = (&(");
+            decl.append(a, lv);
+            decl.append(a, "));");
+            self.line(a, decl.build(a));
+            decl.deinit(a);
+
+            var rhs: []u8 = self.emit_coerced(a, value, pt);
+            var store: StrBuilder = StrBuilder.init(a);
+            store.append(a, "*__kd_pl");
+            store.append_i64(a, k);
+            store.append(a, " = *__kd_pl");
+            store.append_i64(a, k);
+            store.append(a, " ");
+            store.append(a, es_c_op(op));
+            store.append(a, " (");
+            store.append(a, rhs);
+            store.append(a, ");");
+            self.line(a, store.build(a));
+            store.deinit(a);
+            self.indent -= 1;
+            self.line(a, "}");
             return;
         }
-        if (place >= 0 and self.nodes[@as(usize, place)].kind == ND_INDEX) {
-            var pu: usize = @as(usize, place);
+        // A direct index store keeps its bounds-checked block.
+        var pu: usize = @as(usize, place);
+        if (place >= 0 and self.nodes[pu].kind == ND_INDEX and !es_chain_has_index(self.nodes, self.nodes[pu].a)) {
             var kctr: i64 = self.idx_count;
             self.idx_count += 1;
             var idx: []u8 = self.emit_expr(a, self.nodes[pu].b);
@@ -6966,48 +6882,33 @@ pub const Em = struct {
                 sb.append_i64(a, pal);
                 sb.append(a, ") { fputs(\"panic: array index out of bounds\\n\", stderr); exit(101); } ");
             }
-            self.put_store(a, &sb, target, op, val);
-            sb.append(a, " }");
+            sb.append(a, target);
+            sb.append(a, " = (");
+            sb.append(a, val);
+            sb.append(a, "); }");
             var s: []u8 = sb.build(a);
             sb.deinit(a);
             self.line(a, s);
             return;
         }
+        var target: StrBuilder = StrBuilder.init(a);
         if (place >= 0 and self.nodes[@as(usize, place)].kind == ND_DEREF) {
-            // Deref-assignment `p.* = e;` → `*(<p>) = (<e>);` (SPEC §15.1);
-            // the pointer expression is side-effect-free, so a compound
-            // form re-spells the dereference on both sides.
-            var dpin: []u8 = self.emit_expr(a, self.nodes[@as(usize, place)].a);
-            var des: []u8 = self.emit_coerced(a, value, self.type_of_expr(a, place));
-            var dtsb: StrBuilder = StrBuilder.init(a);
-            dtsb.append(a, "*(");
-            dtsb.append(a, dpin);
-            dtsb.append(a, ")");
-            var dtarget: []u8 = dtsb.build(a);
-            dtsb.deinit(a);
-            var dsb: StrBuilder = StrBuilder.init(a);
-            self.put_store(a, &dsb, dtarget, op, des);
-            var dls: []u8 = dsb.build(a);
-            dsb.deinit(a);
-            self.line(a, dls);
-            return;
+            target.append(a, "*(");
+            target.append(a, self.emit_expr(a, self.nodes[@as(usize, place)].a));
+        } else {
+            target.append(a, "(");
+            if (place >= 0) {
+                target.append(a, self.emit_place(a, place));
+            } else {
+                target.append(a, "0");
+            }
         }
-        // The field-chain place: `(<place>) (op)= (<value>);` — the value
-        // coerced to the place's type.
-        var ps: []u8 = "0";
-        if (place >= 0) { ps = self.emit_expr(a, place); }
-        var es: []u8 = self.emit_coerced(a, value, self.type_of_expr(a, place));
-        var tsb2: StrBuilder = StrBuilder.init(a);
-        tsb2.append(a, "(");
-        tsb2.append(a, ps);
-        tsb2.append(a, ")");
-        var target2: []u8 = tsb2.build(a);
-        tsb2.deinit(a);
-        var sb2: StrBuilder = StrBuilder.init(a);
-        self.put_store(a, &sb2, target2, op, es);
-        var s2: []u8 = sb2.build(a);
-        sb2.deinit(a);
-        self.line(a, s2);
+        var rhs: []u8 = self.emit_coerced(a, value, self.type_of_expr(a, place));
+        target.append(a, ") = (");
+        target.append(a, rhs);
+        target.append(a, ");");
+        self.line(a, target.build(a));
+        target.deinit(a);
     }
 
     /// `finish_return`: the deferred-temp dance. `has_val` distinguishes

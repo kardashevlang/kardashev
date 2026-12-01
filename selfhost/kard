@@ -1,0 +1,135 @@
+#!/bin/sh
+# Host driver for the installed self-hosted compiler.
+set -eu
+
+usage() {
+    cat <<'EOF'
+Usage: kard build INPUT [-o OUTPUT] [--assume-checked]
+       kard emit-c INPUT [-o OUTPUT] [--assume-checked]
+       kard run INPUT [--release] [--assume-checked] [-- ARGS...]
+       kard test INPUT [--release] [--assume-checked]
+       kard version | help
+
+build writes an optimized native executable next to INPUT by default.
+emit-c writes C to standard output by default. run and test build at
+-O0 unless --release selects -O2. Set CC to a C compiler executable.
+--assume-checked allows emission for features outside the semantic checker's
+supported subset. Use it for sources you have already type-checked.
+EOF
+}
+
+fail() {
+    printf 'kard: %s\n' "$*" >&2
+    exit 1
+}
+
+action=${1:-help}
+case $action in
+    help|-h|--help) usage; exit 0 ;;
+    version|-V|--version) printf '%s\n' 'kardashev 0.195.0 (self-hosted)'; exit 0 ;;
+    build|run|test|emit-c) shift ;;
+    *) fail "unknown command: $action" ;;
+esac
+
+input=
+output=
+assume_checked=
+opt=-O0
+if [ "$action" = build ]; then opt=-O2; fi
+while [ "$#" -gt 0 ]; do
+    case $1 in
+        -h|--help) usage; exit 0 ;;
+        --assume-checked) assume_checked=--assume-checked ;;
+        --release)
+            [ "$action" != emit-c ] || fail "--release requires a native build"
+            opt=-O2 ;;
+        -o)
+            case $action in build|emit-c) ;; *) fail "-o is unavailable for $action" ;; esac
+            [ -z "$output" ] || fail "duplicate -o"
+            shift
+            [ -n "${1:-}" ] || fail "-o requires an output path"
+            output=$1 ;;
+        --)
+            [ "$action" = run ] || fail "-- is only used to pass arguments to run"
+            shift
+            break ;;
+        -*) fail "unknown option: $1" ;;
+        *)
+            [ -z "$input" ] || fail "expected one input file"
+            [ -n "$1" ] || fail "empty input path"
+            input=$1 ;;
+    esac
+    shift
+done
+[ -n "$input" ] || fail "$action requires an input file"
+case $input in /*) ;; *) input=$PWD/$input ;; esac
+[ -f "$input" ] && [ -r "$input" ] || fail "cannot read input file: $input"
+
+# Resolve a symlinked launcher as well as one invoked directly through PATH.
+script=$0
+case $script in */*) ;; *) script=$(command -v "$script") ;; esac
+case $script in /*) ;; *) script=$PWD/$script ;; esac
+while [ -L "$script" ]; do
+    link=$(readlink "$script")
+    case $link in /*) script=$link ;; *) script=${script%/*}/$link ;; esac
+done
+prefix=$(CDPATH= cd -P "${script%/*}/.." && pwd -P)
+compiler=$prefix/libexec/kardc
+stdlib=$prefix/lib/kard/std.ks
+[ -x "$compiler" ] || fail "cannot execute compiler: $compiler"
+[ -r "$stdlib" ] || fail "cannot read standard library: $stdlib"
+
+if [ "$action" = build ] && [ -z "$output" ]; then
+    case ${input##*/} in
+        .ks) output=$input.out ;;
+        *.ks) output=${input%.ks} ;;
+        *) output=$input.out ;;
+    esac
+fi
+
+if [ -n "$output" ]; then
+    case $output in /*) ;; *) output=$PWD/$output ;; esac
+    if [ -e "$output" ]; then
+        [ -f "$output" ] || fail "expected a regular output file: $output"
+        [ ! "$output" -ef "$input" ] || fail "output would overwrite input: $input"
+    fi
+    # Stage on the destination filesystem so successful publication is a rename.
+    tmp_parent=${output%/*}
+else
+    tmp_parent=${TMPDIR:-/tmp}
+    case $tmp_parent in /*) ;; *) tmp_parent=$PWD/$tmp_parent ;; esac
+fi
+work=$(mktemp -d "${tmp_parent:-/}/.kard.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+mode=program
+if [ "$action" = test ]; then mode=test; fi
+"$compiler" "$mode" "$input" "$stdlib" "$work/program.c" ${assume_checked:+"$assume_checked"} >&2
+[ -s "$work/program.c" ] || fail "compiler produced no C output"
+
+if [ "$action" = emit-c ]; then
+    if [ -n "$output" ]; then
+        mv -f "$work/program.c" "$output"
+    else
+        cat "$work/program.c"
+    fi
+    exit 0
+fi
+
+if [ -z "${CC:-}${DEVELOPER_DIR:-}" ] && [ -x /Library/Developer/CommandLineTools/usr/bin/clang ] && ! cc --version >/dev/null 2>&1; then
+    export DEVELOPER_DIR=/Library/Developer/CommandLineTools
+fi
+cc_status=0
+"${CC:-cc}" "$opt" -ffp-contract=off -std=c11 "$work/program.c" -o "$work/program" 2>"$work/cc.log" || cc_status=$?
+if [ "$cc_status" -ne 0 ]; then
+    cat "$work/cc.log" >&2
+    exit "$cc_status"
+fi
+if [ "$action" = build ]; then
+    mv -f "$work/program" "$output"
+else
+    "$work/program" "$@"
+fi

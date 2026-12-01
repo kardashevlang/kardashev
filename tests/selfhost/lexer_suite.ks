@@ -215,6 +215,23 @@ test "int extremes: i64 max fits, one past is E0002" {
     expect(later.off == 3);
 }
 
+test "prefixed integers end before punctuation and reject malformed digit runs" {
+    var src: []u8 = "  0X00aF..0b10";
+    var hex: Token = sl_tok(src, 0);
+    expect(hex.kind == TK_INT and hex.off == 2 and hex.len == 6);
+    expect(sl_kind(src, 1) == TK_DOTDOT);
+    var binary: Token = sl_tok(src, 2);
+    expect(binary.kind == TK_INT and binary.off == 10 and binary.len == 4);
+    expect(sl_kind("0x1.5", 1) == TK_DOT);
+    expect(sl_kind("0x7fffffffffffffff", 0) == TK_INT);
+    expect(sl_kind("0x8000000000000000", 0) == TK_ERROR);
+    var bad: Token = sl_tok("n 0B1012", 1);
+    expect(bad.kind == TK_ERROR and bad.off == 2 and bad.len == 2);
+    expect(sl_kind("0b", 0) == TK_ERROR);
+    expect(sl_kind("0xfz", 0) == TK_ERROR);
+    expect(sl_kind("0x1_2", 0) == TK_ERROR);
+}
+
 test "spans are exact on a hand-laid-out source" {
     var s: []u8 = "fn main() {}";
     var t0: Token = sl_tok(s, 0);

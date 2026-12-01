@@ -36,8 +36,16 @@
   keywords — they are identifiers resolved in sema.
 - **Keywords**: `pub fn const var return if else while break continue defer
   comptime test true false and or`.
-- **Integer literals**: `[0-9]+`, decimal, parsed into `i64`. Out-of-range →
-  diagnostic `E0002`. (Hex / `_` separators are a later roadmap item.)
+- **Integer literals** have a nonnegative magnitude that fits in `i64`.
+  Decimal literals use `[0-9]+`, including leading zeros. As of v0.193,
+  `0x` / `0X` introduces hexadecimal digits (`0–9`, `a–f`, `A–F`) and
+  `0b` / `0B` introduces binary digits (`0`, `1`). After a prefix, scan
+  the entire run of ASCII letters, digits and underscores. It must contain
+  at least one digit and every character must be a digit of that base.
+  A malformed prefixed literal or an out-of-range magnitude gives `E0002`
+  over the whole literal. Operators and punctuation delimit literals as
+  usual (e.g. `0x0a..0x0f`). The AST stores the value, and `kard fmt`
+  prints integers in decimal. Floating-point syntax remains decimal (§38).
 - **String literals**: `"…"` with escapes `\n \t \\ \"`. Used only for test
   names in v1.
 - **Operators / punctuation**: `( ) { } [ ] , ; : .` and
@@ -304,9 +312,8 @@ artifacts) remains a future item.
 
 ## 8. Honest deferrals (tracked in ROADMAP-RUST-ZIG.md)
 
-Everything the numbered roadmap has shipped is specified in §9–§44 below;
-each section carries its own "Deferred (honest)" notes. The deliberate gaps,
-as of v0.179:
+The language and toolchain sections describe each feature and its limits.
+The following items remain on the roadmap.
 
 - **Value-yielding block expressions** `blk: { … break :blk v; }` — loop
   labels shipped (§40); value blocks are a larger AST change.
@@ -322,8 +329,7 @@ as of v0.179:
   allocators / a vtable interface, `realloc`, aligned allocation.
 - **comptime breadth**: comptime control flow and `anytype` (§17.4); float
   top-level `const`s (floats are runtime-only, §38).
-- **Lexical breadth**: hex/binary integer literals and `_` separators (§1);
-  block comments.
+- **Lexical breadth**: `_` digit separators (§1); block comments.
 - **Namespaced modules** (§22.2): `@import` flattens — bare-name access, no
   `m.member` qualified access, `pub` not yet enforced across files.
 - **I/O breadth** (§44.3): no `@deleteFile`/`@renameFile`, no error causes
@@ -1151,9 +1157,11 @@ result type matches the place. A plain `=` is unchanged.
 ### 27.3 Backend (`emit_c`)
 `op = None` is unchanged. For `op = Some(binop)`: a `Stmt::Assign` lowers to
 `kd_<name> = kd_<name> <c-op> (<rhs>);` (a var read is free). A
-`Stmt::FieldAssign` evaluates the place **once** — reusing the existing index
-hoist for `a[i]` (so `a[i] += e` reads `i` once) — then `<place> = <place>
-<c-op> (<rhs>);`.
+`Stmt::FieldAssign` resolves the destination **once, before the right-hand
+side**. In v0.193 the emitter saves the destination's address in a temporary
+before generating any right-hand-side statements. The read and write use
+that address even when the right-hand side rebinds a pointer or slice used
+to select the destination.
 
 ## 28. Bitwise & shift operators (v0.132)
 
@@ -1746,3 +1754,30 @@ No `@deleteFile`/`@renameFile` (a round-trip test cannot clean up after
 itself in-language); no error *cause* for a failed write (the `bool` carries
 one bit, see above); no byte-exact binary-mode guarantees beyond C's `"wb"`
 (`fopen` binary mode covers POSIX + macOS, the supported targets).
+
+## 45. Self-hosted compiler (v0.194)
+
+`selfhost/compiler.ks` compiles a root file and its imports to C11. Its
+native executable runs the Kardashev lexer, parser, module resolver,
+semantic checker and emitter. The POSIX launcher selects program or test
+mode and invokes the host C compiler. Its file-oriented commands are
+`build`, `run`, `test` and `emit-c`.
+
+By default the frontend requires the entire flattened module to be within
+the self-hosted checker's subset. It returns status 1 for a detected source
+error, and 3 for unsupported compiler constructs. With `--assume-checked`,
+a module outside the semantic subset may proceed to emission. This option
+delegates semantic validation of the whole such module to the caller.
+Supported modules still undergo semantic checking, and the emitter's subset
+check applies in both modes. Diagnostics identify the compilation root and
+a byte offset in the resolver's concatenated source.
+
+`selfhost/bootstrap.sh` starts from a checked-in C seed by default. It
+compiles the current Kardashev frontend, compares the C it emits for its
+own sources across successive native generations, and builds and runs a
+checked program before installing the last generation. Since v0.195 each
+generation type-checks the compiler and its imports, including concrete
+generic instantiations, before emitting C. A release test also requires
+the seed to equal the output of the Rust compiler after full semantic
+checking of those sources. The installed bundle contains the frontend,
+the POSIX launcher and the standard library source.

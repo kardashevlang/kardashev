@@ -3,3 +3,4 @@
 # repository's language stats and syntax highlighting use Zig — the closest
 # grammar to kardashev's Zig-inspired surface — until a dedicated grammar exists.
 *.ks linguist-language=Zig
+selfhost/seed/kardc.c linguist-generated=true

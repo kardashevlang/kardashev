@@ -18,6 +18,49 @@ in `Cargo.toml` and `crates/kardc/src/lib.rs` (`VERSION`, reported by
 pre-tag roadmap history (Phases 0–56), each of which shipped fully green (6 unit
 suites + the smoke aggregate, JIT **and** AOT).
 
+## [0.195.0] — Type-checked self-hosting
+
+The native compiler now type-checks its own sources and the imported standard
+library at every bootstrap generation. The checker verifies struct methods,
+pointer receivers, optionals, anonymous error unions, floating-point arithmetic
+and type-parameter specializations. A modified frontend can be rebuilt with
+the installed compiler, and a type error in that frontend stops emission.
+The seed remains reproducible against the Rust reference compiler.
+
+Both C backends resolve a local method receiver before a type alias of the
+same name, including when inferring the return type of chained calls.
+
+## [0.194.0] — A self-hosting native compiler
+
+`./selfhost/bootstrap.sh` builds the compiler from a portable C seed using
+the system C toolchain. The resulting Kardashev frontend rebuilds itself
+through three generations with byte-identical C and compiles a native smoke
+program. The installed bundle supports `build`, `run`, `test` and `emit-c`
+from outside the checkout. An existing installation can seed the next one.
+
+The frontend reports semantic diagnostics for its checked subset, including
+flattened imports. A module beyond that subset requires explicit
+`--assume-checked` for emission. The bootstrap uses this for the compiler
+sources, which the Rust reference checks in the seed reproducibility test.
+Full self-hosted semantic checking remains in progress (SPEC §45).
+
+## [0.193.0] — Hexadecimal and binary integer literals
+
+Bit masks, byte values and flags can now use hexadecimal and binary notation.
+For example, `0xAE & 0b1111` evaluates to `14`. Both front ends accept these
+spellings wherever the grammar takes an integer, including array lengths,
+enum values and switch range endpoints. Uppercase prefixes work too.
+
+The magnitude has the same `i64` limit as a decimal literal. Empty prefixes,
+invalid digits or suffixes, and overflow produce `E0002` over the literal.
+The formatter uses canonical decimal spelling (SPEC §1).
+
+Compound assignments now save the destination of a field, dereference or
+index before evaluating the right-hand side. An index beneath a dereference
+could previously run twice. Reassigning a pointer on the right could also
+redirect the write, and a `catch |e|` on the right could run before the index
+was evaluated. Both C emitters follow the same ordering (SPEC §27.3).
+
 ## [0.192.0] — A compound assignment evaluates its place once, always
 
 The second bug conformance wave D found, now closed. SPEC §27 is
