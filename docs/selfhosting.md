@@ -41,20 +41,25 @@ compiler at the new location. For commands such as `fmt`, `doc`, `init`,
 ## Which programs can it compile?
 
 By default the frontend resolves imports, checks the entire flattened
-module, then emits C. The semantic checker covers integer and boolean
-expressions, functions, arrays, slices, allocator operations and plain
-structs, including code split across files when every declaration is
-supported. A type error in this subset fails compilation.
+module, then emits C. The checker covers the compiler and the standard
+library it imports. It checks struct methods and associated functions,
+pointer receivers and writes, optionals, anonymous error unions, floating
+point, and loops over arrays and slices. Generic type constructors and
+functions with type parameters are checked at their concrete instantiations.
 
-The C emitter supports more of the language, including generics, struct
-methods, error unions and tagged unions. For a program already validated
-with the Rust compiler, use `--assume-checked` to emit code when a construct
-falls outside the self-hosted checker's coverage. The repository's generic
-array-list example can be run this way.
+For example, these commands check and compile a generic list and the
+compiler itself.
 
 ```sh
-"$KARD" run --assume-checked examples/arraylist.ks
+"$KARD" run examples/arraylist.ks
+"$KARD" emit-c selfhost/compiler.ks -o target/compiler.c
 ```
+
+The Rust toolchain also checks language features that the self-hosted
+checker currently reports as unsupported, including enum declarations,
+tagged unions, named error sets and instantiated integer-valued comptime
+parameters. For a source already validated with
+the Rust compiler, `--assume-checked` permits emission in this case.
 
 The decision applies to **the entire flattened module**. One unsupported
 declaration, including one in an imported library, means the frontend can
@@ -62,6 +67,10 @@ skip semantic validation of the whole program with this flag. A fully
 supported module still receives its normal type checks. Lexing, parsing,
 import resolution and the emitter's own feature checks always run. The
 frontend reports an unsupported emitter construct before writing C.
+
+Generic instantiation is checked before ordinary function bodies. When a
+module contains several errors, the first reported error can differ from
+the Rust compiler's first diagnostic.
 
 Diagnostics identify the root path and a byte offset in the concatenated
 source of the root and its imports. An offset for an imported declaration
@@ -78,8 +87,8 @@ checks that the root file exists and is readable before compilation.
    The host compiles this C into stage 1.
 2. Stage 1 emits its own source and the host builds stage 2. Stage 2 repeats
    the process to build stage 3. The script compares all three stages'
-   self-emitted C byte for byte. Self-compilation uses `--assume-checked`
-   because the frontend itself uses features beyond its semantic subset.
+   self-emitted C byte for byte. Every generation checks the compiler's
+   source, its imports and the instantiated generic bodies before emission.
 3. Stage 3 compiles `examples/hello.ks` with semantic checking enabled. The
    script builds and runs the result, checks the two output lines, then
    installs stage 3 and the rest of the bundle.
@@ -92,7 +101,7 @@ Two options permit a previously built compiler to serve as the seed.
 ```
 
 The first uses an existing Rust-built `kard` to build stage 1. The second
-uses an installed self-hosted driver. Both run the same fixed-point and
+uses an installed self-hosted driver capable of checking the current sources. Both run the same fixed-point and
 execution checks. The checked-in C snapshot can bootstrap edits to the
 frontend because the comparison begins with the newly built stage 1.
 
@@ -103,17 +112,19 @@ use the newly installed compiler to regenerate the snapshot.
 
 ```sh
 ./selfhost/bootstrap.sh
-./target/selfhost/bin/kard emit-c --assume-checked selfhost/compiler.ks -o selfhost/seed/kardc.c
+./target/selfhost/bin/kard emit-c selfhost/compiler.ks -o selfhost/seed/kardc.c
 cargo test --release --test selfhost_bootstrap
 ```
 
 The Rust integration test checks that the seed matches the output of the
 full Rust compiler byte for byte and exercises the bootstrapped CLI.
-The differential suites also compare the two implementations over the
-repository corpus.
+The example parity test compares generated C for every example and counts
+how many are accepted with the default checks. The differential suites
+also compare the two implementations over the repository corpus.
 
 | Rust integration test | Comparison |
 | --- | --- |
+| `selfhost_checked` | Checked example coverage and byte-identical native and Rust C output for all examples |
 | `selfhost_lexer` | Token kinds, spans and lexical diagnostics |
 | `selfhost_parser` | AST dumps and parse diagnostics |
 | `selfhost_sema` | Acceptance or first semantic diagnostic code and byte offset within its tested subset |

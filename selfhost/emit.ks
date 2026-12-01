@@ -5084,6 +5084,31 @@ pub const Em = struct {
         return et_is_struct(self.pt_pointee_of(t));
     }
 
+    /// Match the checker's associated-call dispatch on an unshadowed type
+    /// name or a direct type application. A local receiver is a value.
+    fn associated_receiver(self: *Self, a: Allocator, n: i32) i64 {
+        if (n < 0) { return ET_NONE; }
+        var k: u8 = self.nodes[@as(usize, n)].kind;
+        if (k == ND_IDENT) {
+            var name: []u8 = self.xname(n);
+            if (self.vt_has(name)) { return ET_NONE; }
+            var sid: i64 = self.st_code_of(name);
+            if (et_is_struct(sid)) { return sid; }
+            var alias: i64 = self.al_code_of(name);
+            if (et_is_struct(alias)) { return alias; }
+            var ty: i64 = self.base_code(name);
+            if (et_is_struct(ty)) { return ty; }
+        }
+        if (k == ND_CALL) {
+            var tc: i64 = self.tc_row_of(self.xname(n));
+            if (tc >= 0) {
+                var app: i64 = self.app_expr_lookup(a, tc, n);
+                if (et_is_struct(app)) { return app; }
+            }
+        }
+        return ET_NONE;
+    }
+
     fn type_of_expr(self: *Self, a: Allocator, n: i32) i64 {
         if (n < 0) { return ET_NONE; }
         var u: usize = @as(usize, n);
@@ -5268,25 +5293,8 @@ pub const Em = struct {
             return ET_NONE;
         }
         if (k == ND_MCALL) {
-            // A method call's type is the invoked struct function's
-            // recorded return: a type-name receiver — a struct, an ALIAS,
-            // `Self`, or a struct-bound type param (v0.179, `base_code`) —
-            // resolves FIRST; an APPLICATION receiver (`Ctor(i32).m(…)`,
-            // §42.3) resolves to its instance; else the receiver
-            // expression's struct.
             var rn: i32 = self.nodes[u].a;
-            var rsid: i64 = ET_NONE;
-            if (rn >= 0 and self.nodes[@as(usize, rn)].kind == ND_IDENT) {
-                var rb: i64 = self.base_code(self.xname(rn));
-                if (et_is_struct(rb)) { rsid = rb; }
-            }
-            if (rsid == ET_NONE and rn >= 0 and self.nodes[@as(usize, rn)].kind == ND_CALL) {
-                var rtc2: i64 = self.tc_row_of(self.xname(rn));
-                if (rtc2 >= 0) {
-                    var rapp: i64 = self.app_expr_lookup(a, rtc2, rn);
-                    if (et_is_struct(rapp)) { rsid = rapp; }
-                }
-            }
+            var rsid: i64 = self.associated_receiver(a, rn);
             if (rsid == ET_NONE) {
                 var rt: i64 = self.type_of_expr(a, rn);
                 if (et_is_struct(rt)) { rsid = rt; }
@@ -5784,31 +5792,8 @@ pub const Em = struct {
             // argument. The unresolvable-receiver fallback keeps the empty
             // struct name, mirroring the Rust `unwrap_or_default` arm.
             var mrecv: i32 = self.nodes[u].a;
-            var msid: i64 = ET_NONE;
-            var is_assoc: bool = false;
-            if (mrecv >= 0 and self.nodes[@as(usize, mrecv)].kind == ND_IDENT) {
-                // A struct name, an ALIAS, `Self`, or a struct-bound type
-                // param (v0.179 — the `id_of` → `alias_of` → subst chain).
-                var mrb: i64 = self.base_code(self.xname(mrecv));
-                if (et_is_struct(mrb)) {
-                    msid = mrb;
-                    is_assoc = true;
-                }
-            }
-            if (!is_assoc and mrecv >= 0 and self.nodes[@as(usize, mrecv)].kind == ND_CALL) {
-                // A direct application receiver `Ctor(i32).init(…)` —
-                // `expr_type_application` (§42.3): the instance struct
-                // sema interned; a non-application call falls through to
-                // the value path.
-                var mtc: i64 = self.tc_row_of(self.xname(mrecv));
-                if (mtc >= 0) {
-                    var mapp: i64 = self.app_expr_lookup(a, mtc, mrecv);
-                    if (et_is_struct(mapp)) {
-                        msid = mapp;
-                        is_assoc = true;
-                    }
-                }
-            }
+            var msid: i64 = self.associated_receiver(a, mrecv);
+            var is_assoc: bool = msid != ET_NONE;
             if (!is_assoc) {
                 var mrt: i64 = self.type_of_expr(a, mrecv);
                 if (et_is_struct(mrt)) { msid = mrt; }

@@ -1,41 +1,12 @@
-//! Self-host stage 29 (v0.188): differential test of `selfhost/sema.ks` —
-//! the sema mirror over the SCALAR CORE, the AGGREGATE DATA SURFACE and —
-//! new in stage 29 — PLAIN STRUCTS, all over SINGLE-FILE modules: stage
-//! 27's v0.111 procedural language at every integer width, plus `[]T` /
-//! `[N]T` / `Allocator` types, string and array literals, indexing,
-//! index-assignment, slicing, `.len`, `@as` casts, the allocator
-//! builtins, and `struct` declarations with their literals, field access
-//! and field assignment (see the subset table in `selfhost/sema.ks`).
+//! Differential test of the single-file semantic checker in `selfhost/sema.ks`.
+//! Compile `semadump.ks` once and compare its verdict for each corpus file
+//! with the Rust frontend. For supported sources both the first diagnostic
+//! code and the byte offset must match. The detector comparison also checks
+//! the location of the first unsupported construct.
 //!
-//! `selfhost/semadump.ks` is compiled ONCE (full pipeline + `-O0` cc) and
-//! executed on every corpus file; its single-line stdout must be
-//! byte-identical to [`rust_expected`], which classifies the same file as:
-//!
-//! - **`ERROR <code> <pos>`** — fails to lex/parse/resolve (the cdump code
-//!   mapping: 1/2 = E0001/E0002, 200/201 = E0200/E0201, 291–294
-//!   structural; concatenated coordinates).
-//! - **`SKIP <word> <pos>`** — parses but is outside the stage-29 SEMA
-//!   subset, `<word>`/`<pos>` naming the FIRST out-of-subset construct in
-//!   a fixed depth-first walk ([`ss_detect`], mirrored word-for-word by
-//!   `selfhost/sema.ks`). `import` covers EVERY multi-file/std module —
-//!   stage 29 is still single-file (sema over a flattened module is a
-//!   later stage) — so the flatten mirror stays modres.ks's proven v0.167
-//!   territory.
-//! - **`OK`** — in the subset and the REAL `sema::check` accepts it.
-//! - **`DIAG <code> <pos>`** — in the subset and the REAL `sema::check`
-//!   rejects it; `<code>`/`<pos>` are the FIRST diagnostic's numeric code
-//!   and byte position. This is the stage's teeth: the reference is the
-//!   production sema itself, not a hand mirror — so the kardashev checker
-//!   must reproduce sema's pass order (builtin redefinition → const
-//!   folding → bodies), its span choices (operand errors at the operand,
-//!   mismatches at the operator/statement/value), its integer-literal
-//!   polymorphism (including `check_int_operands`' anchoring ORDER — a
-//!   flexible lhs anchors on the concrete rhs, which is then checked
-//!   first), and the const-eval mirror's exact codes (E0130/E0131/E0132).
-//!
-//! Corpus: the same tree as the other differentials — every `.ks` under
-//! `tests/spec`, `tests/std`, `tests/selfhost`, `examples`, `selfhost`,
-//! plus the bundled `crates/kardc/src/std.ks`.
+//! This driver works before generic specialization and skips resolved imports.
+//! The native CLI integration tests cover type-checked imports, specialized
+//! bodies and self-compilation through the installed compiler.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -48,8 +19,8 @@ use kardc::emit_c::EmitMode;
 
 /// Floors on the compared-verdict counts: catch a detector regression that
 /// silently reclassifies what used to be OK/DIAG-compared.
-const MIN_OK_COMPARED: usize = 148;
-const MIN_DIAG_COMPARED: usize = 60;
+const MIN_OK_COMPARED: usize = 360;
+const MIN_DIAG_COMPARED: usize = 114;
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
@@ -236,12 +207,11 @@ fn mirror_resolve(root: &Path) -> Resolved {
     Resolved::Flat(r.out)
 }
 
-// ---- the stage-29 subset detector (the `ss_detect` twin) ---------------------
+// ---- the single-file subset detector ----------------------------------------
 
 type Hit = (&'static str, usize);
 
-/// The stage-29 base set — `sy_from_name` (NO f64; floats join a later
-/// sema stage). `Allocator` joined in v0.187 with the allocator builtins.
+/// Type names recognized by the scalar checker.
 fn sema_scalar(name: &str) -> bool {
     matches!(
         name,
@@ -256,21 +226,16 @@ fn sema_scalar(name: &str) -> bool {
             | "u16"
             | "u32"
             | "u64"
+            | "f64"
             | "Allocator"
     )
 }
 
-/// A type reference: a bare base spelling — a builtin or, new in stage 29,
-/// a DECLARED STRUCT — or `[]T` / `[N]T` over one. Any other composite FORM
-/// — `?T` `!T` `*T`, a comptime-sized `[n]T`, `Set!T`, `Name(…)` — is
-/// `type-form`; any other base spelling — `f64`, `type`, an undeclared
-/// name, `Self` (written or the desugared `@This()`, which the parser
-/// spells `Self` too) — is `type-name`.
+/// Composite type applications are specialized by the native driver before
+/// reaching this checker. Named error sets and parametric array sizes remain
+/// outside its coverage.
 fn sd_type(t: &TypeExpr, structs: &HashSet<String>) -> Option<Hit> {
-    if t.optional
-        || t.error_union
-        || t.pointer
-        || matches!(t.array_len, Some(ArraySize::Param(_)))
+    if matches!(t.array_len, Some(ArraySize::Param(_)))
         || t.error_set.is_some()
         || t.ctor_args.is_some()
     {
@@ -296,15 +261,33 @@ fn sd_targ(e: &Expr, structs: &HashSet<String>) -> Option<Hit> {
 fn sd_expr(e: &Expr, structs: &HashSet<String>) -> Option<Hit> {
     match e {
         // A string literal (v0.187) is a `[]u8` value with no children.
-        Expr::Int { .. } | Expr::Bool { .. } | Expr::Ident { .. } | Expr::StrLit { .. } => None,
+        Expr::Int { .. }
+        | Expr::Float { .. }
+        | Expr::Bool { .. }
+        | Expr::Ident { .. }
+        | Expr::StrLit { .. }
+        | Expr::Unreachable { .. }
+        | Expr::Null { .. }
+        | Expr::ErrorLit { .. } => None,
+        Expr::Deref { expr, .. }
+        | Expr::AddrOf { place: expr, .. }
+        | Expr::Try { expr, .. }
+        | Expr::Unwrap { expr, .. } => sd_expr(expr, structs),
+        Expr::Orelse { lhs, rhs, .. }
+        | Expr::Catch {
+            expr: lhs,
+            default: rhs,
+            ..
+        } => sd_expr(lhs, structs).or_else(|| sd_expr(rhs, structs)),
+        Expr::MethodCall { receiver, args, .. } => {
+            sd_expr(receiver, structs).or_else(|| args.iter().find_map(|arg| sd_expr(arg, structs)))
+        }
         Expr::Unary { expr, .. } | Expr::Comptime { expr, .. } => sd_expr(expr, structs),
         // A FIELD access carries its field as a name, so only the base
         // walks; the checker has the verdict (`.len`, a struct field, or
         // E0165/E0166).
         Expr::Field { base, .. } => sd_expr(base, structs),
-        Expr::Binary { lhs, rhs, .. } => {
-            sd_expr(lhs, structs).or_else(|| sd_expr(rhs, structs))
-        }
+        Expr::Binary { lhs, rhs, .. } => sd_expr(lhs, structs).or_else(|| sd_expr(rhs, structs)),
         // Indexing checks its BASE before its index.
         Expr::Index { base, index, .. } => {
             sd_expr(base, structs).or_else(|| sd_expr(index, structs))
@@ -318,15 +301,20 @@ fn sd_expr(e: &Expr, structs: &HashSet<String>) -> Option<Hit> {
         // A struct literal `Name{ .f = e }` (stage 29): the struct NAME is
         // a diagnostic question (E0163), not a subset one, so only the
         // field VALUES walk — in source order, as `check_struct_lit` does.
-        Expr::StructLit { fields, .. } => {
-            fields.iter().find_map(|fi| sd_expr(&fi.value, structs))
-        }
-        // `@as(T, e)` is the one `@`-builtin in the stage-28 subset. With
-        // the wrong argument count sema reports E0320 and checks NOTHING
-        // further, so neither does the walk.
+        Expr::StructLit { fields, .. } => fields.iter().find_map(|fi| sd_expr(&fi.value, structs)),
         Expr::Builtin { name, args, span } => {
-            if name != "as" {
-                return Some(("expr", span.start));
+            match name.as_str() {
+                "sizeOf" | "typeName" => {
+                    return match args.as_slice() {
+                        [ty] => sd_targ(ty, structs),
+                        _ => None,
+                    }
+                }
+                "panic" | "argc" | "arg" | "readFile" | "readLine" | "writeFile" | "appendFile" => {
+                    return args.iter().find_map(|arg| sd_expr(arg, structs))
+                }
+                "as" => {}
+                _ => return Some(("expr", span.start)),
             }
             if args.len() != 2 {
                 return None;
@@ -360,10 +348,7 @@ fn sd_call(callee: &str, args: &[Expr], structs: &HashSet<String>) -> Option<Hit
         .or_else(|| sd_targ(&args[1], structs))
 }
 
-/// An index-assignment PLACE (`resolve_place`'s `Index` arm, which recurses
-/// through `resolve_index_base`): an `[i]` chain rooted in a NAME. Sema
-/// checks the OUTERMOST index expression first and descends, resolving the
-/// root binding last. A field / deref / call root needs a later stage.
+/// For indexed assignment the outermost index expression is visited first.
 fn sd_place(e: &Expr, structs: &HashSet<String>) -> Option<Hit> {
     match e {
         Expr::Ident { .. } => None,
@@ -372,6 +357,7 @@ fn sd_place(e: &Expr, structs: &HashSet<String>) -> Option<Hit> {
         Expr::Index { base, index, .. } => {
             sd_expr(index, structs).or_else(|| sd_place(base, structs))
         }
+        Expr::Deref { expr, .. } => sd_expr(expr, structs),
         other => Some(("place", other.span().start)),
     }
 }
@@ -389,19 +375,10 @@ fn sd_stmt(s: &Stmt, structs: &HashSet<String>) -> Option<Hit> {
         Stmt::Assign { value, .. } => sd_expr(value, structs),
         Stmt::Return { value, .. } => value.as_ref().and_then(|v| sd_expr(v, structs)),
         Stmt::If {
-            cond,
-            capture,
-            then,
-            els,
-            span,
-        } => {
-            if capture.is_some() {
-                return Some(("capture", span.start));
-            }
-            sd_expr(cond, structs)
-                .or_else(|| sd_block(then, structs))
-                .or_else(|| els.as_deref().and_then(|e| sd_stmt(e, structs)))
-        }
+            cond, then, els, ..
+        } => sd_expr(cond, structs)
+            .or_else(|| sd_block(then, structs))
+            .or_else(|| els.as_deref().and_then(|e| sd_stmt(e, structs))),
         Stmt::While {
             cond,
             cont,
@@ -422,30 +399,38 @@ fn sd_stmt(s: &Stmt, structs: &HashSet<String>) -> Option<Hit> {
             }
             None
         }
-        Stmt::Defer { stmt, .. } => sd_stmt(stmt, structs),
+        Stmt::Defer { stmt, .. } | Stmt::ErrDefer { stmt, .. } => sd_stmt(stmt, structs),
         Stmt::Block(b) => sd_block(b, structs),
-        // Index-assignment `a[i] = v` (SPEC §14.2, §15.2) joined the subset
-        // in stage 28; a FIELD or DEREF place needs structs / pointers, so
-        // it stays an out-of-subset statement FORM.
-        Stmt::FieldAssign { place, value, span, .. } => {
-            if !matches!(place, Expr::Index { .. } | Expr::Field { .. }) {
+        Stmt::FieldAssign {
+            place, value, span, ..
+        } => {
+            if !matches!(
+                place,
+                Expr::Index { .. } | Expr::Field { .. } | Expr::Deref { .. }
+            ) {
                 return Some(("stmt", span.start));
             }
             sd_place(place, structs).or_else(|| sd_expr(value, structs))
         }
-        Stmt::For { .. } | Stmt::Switch { .. } | Stmt::ErrDefer { .. } => {
-            Some(("stmt", s.span().start))
+        Stmt::For {
+            iter,
+            body,
+            label,
+            span,
+            ..
+        } => {
+            if label.is_some() {
+                return Some(("label", span.start));
+            }
+            sd_expr(iter, structs).or_else(|| sd_block(body, structs))
         }
+        Stmt::Switch { .. } => Some(("stmt", s.span().start)),
         Stmt::Expr(e) => sd_expr(e, structs),
     }
 }
 
-/// The flat walk: stage 29 is still SINGLE-FILE, so an IMPORT PRE-PASS runs
-/// first — the first `@import` item across the flattened files (append
-/// order: sub-files precede their importer; the selfhost flattener erases
-/// these items but records exactly this position, `MrOut.first_import`) —
-/// then the subset walk proper, files in append order, items in source
-/// order, the FIRST out-of-subset construct winning.
+/// The single-file driver records a resolved import as a skip before walking
+/// any declarations, using the module resolver's concatenated byte offsets.
 fn ss_detect(files: &[FlatFile]) -> Option<(String, usize)> {
     for ff in files {
         for item in &ff.module.items {
@@ -464,30 +449,27 @@ fn ss_detect(files: &[FlatFile]) -> Option<(String, usize)> {
             _ => None,
         })
         .collect();
+    let mut method_types = structs.clone();
+    method_types.insert("Self".into());
     let structs = &structs;
     for ff in files {
         for item in &ff.module.items {
             let hit: Option<Hit> = match item {
                 Item::Import(_) => None, // handled by the pre-pass
-                // A plain struct DECLARATION joins the subset in stage 29 —
-                // fields only; methods bring `Self`, receivers and the
-                // call-resolution stack, so they wait for the next stage.
-                Item::Struct(s) => {
-                    if !s.methods.is_empty() {
-                        Some(("method", s.span.start))
-                    } else {
-                        s.fields.iter().find_map(|f| sd_type(&f.ty, structs))
-                    }
-                }
+                Item::Struct(s) => s
+                    .fields
+                    .iter()
+                    .find_map(|f| sd_type(&f.ty, structs))
+                    .or_else(|| s.methods.iter().find_map(|m| fn_hit(m, &method_types))),
                 Item::Enum(e) => Some(("item", e.span.start)),
                 Item::Union(u) => Some(("item", u.span.start)),
                 Item::ErrorSet(es) => Some(("item", es.span.start)),
                 Item::Func(f) => fn_hit(f, structs),
-                Item::Const(c) => c
-                    .ty
-                    .as_ref()
-                    .and_then(|t| sd_type(t, structs))
-                    .or_else(|| sd_expr(&c.value, structs)),
+                Item::Const(c) => {
+                    c.ty.as_ref()
+                        .and_then(|t| sd_type(t, structs))
+                        .or_else(|| sd_expr(&c.value, structs))
+                }
                 Item::Test(t) => sd_block(&t.body, structs),
             };
             if let Some((word, pos)) = hit {
@@ -1096,16 +1078,16 @@ fn selfhost_sema_differential_targeted_inputs() {
             "const A = struct { n: i64 };\nconst B = struct { a: A };\npub fn main() void {\n    var b: B = B{ .a = A{ .n = 1 } };\n    b.a.zz = 2;\n}\n",
         ),
         (
-            "skip_struct_with_methods",
+            "ok_struct_with_methods",
             "const P = struct {\n    x: i64,\n\n    fn get(self: P) i64 { return self.x; }\n};\npub fn main() void { print(0); }\n",
         ),
         (
-            "skip_struct_field_pointer_form",
+            "ok_struct_field_pointer_form",
             "const P = struct { p: *i64 };\npub fn main() void { print(0); }\n",
         ),
         // -- SKIP verdict positions ---------------------------------------------
         (
-            "skip_float_literal_expr",
+            "ok_float_literal_expr",
             "pub fn main() void {\n    var x: f64 = 1.5;\n    print(x);\n}\n",
         ),
         (

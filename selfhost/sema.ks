@@ -1,70 +1,13 @@
-// sema.ks — self-host stage 29 (v0.188): the sema mirror learns its first
-// USER-DEFINED type — plain structs.
-//
-// The Rust `sema::check` is a ~13k-line pass stack; mirroring it lands in
-// stages exactly like the emitter did (stages 3–26). Stage 27 covered the
-// SCALAR CORE over SINGLE-FILE modules; stage 28 adds the data surface the
-// emitter grew through its own stages 4–7 — `[]T` / `[N]T` / `Allocator`
-// types, string literals, array literals, indexing, index-assignment,
-// slicing, `.len`, `@as` casts, and the allocator builtins:
-//
-//   items       `fn` (no comptime params), top-level `const`, `test`
-//   types       bare `i8 i16 i32 i64 u8 u16 u32 u64 usize bool void
-//               Allocator`, and `[]T` / `[N]T` over one
-//   statements  let (annotated + inferred), (compound) name-assignment,
-//               (compound) INDEX-assignment `a[i] = v`, if/else, while
-//               (+ continue-clause), unlabeled break/continue, defer, bare
-//               blocks, return, expression statements
-//   exprs       int/bool/STRING literals, ARRAY literals, names, unary
-//               `- ! ~`, the full binary ladder, INDEXING `a[i]`, SLICING
-//               `a[lo..hi]`, `.len`, `@as(T, e)`, free calls, `print`,
-//               `expect`, `c_allocator` / `alloc` / `free`, `comptime`
-//
-// Everything else — imports/multi-file (the flatten mirror is modres.ks's
-// v0.167 territory; sema over a FLATTENED module is a later stage), f64,
-// structs/enums/unions, optionals/error unions, pointers, generics,
-// switch/for, labels, captures, the remaining `@`-builtins — is OUT of the
-// stage-28 subset, detected by `ss_detect`'s fixed depth-first walk
-// (mirrored word-for-word by the Rust twin in `selfhost_sema.rs`).
-//
-// For an in-subset module the checker `ss_verdict` replays the Rust pass
-// order and reports the FIRST diagnostic — code and byte position — or OK:
-//
-//   Pass 1  function items in source order: redefining a builtin (`print`
-//           `expect` `c_allocator` `alloc` `free`) is E0101 at the fn
-//           span; signatures (param/return types) register for calls.
-//   Pass 2  top-level consts in source order: an initializer that CALLS a
-//           registered fn is E0311 at the call ("not a type-constructor");
-//           otherwise the const-eval mirror folds it (E0130 non-constant /
-//           E0131 unknown const / E0132 type error, at the offending
-//           node), then an annotated type is checked against the folded
-//           value's kind (E0110 at the initializer).
-//   Pass 3  fn + test bodies in source order, with the scope stack, the
-//           §3 type rules (E0110 at the Rust span choices: operand errors
-//           at the operand, same-type mismatches at the operator node,
-//           assignment immutability at the statement, initializer/return
-//           mismatches at the value), unknown names E0100, break/continue
-//           outside a loop E0120, `expect` outside a test E0140, the
-//           stage-28 aggregate rules (E0220 indexing a non-aggregate,
-//           E0221 array-literal arity, E0223 index-assignment,
-//           E0232 slicing, E0242 `free` of a non-slice, E0165 a field of
-//           a non-struct, E0320/E0321 `@as`), and integer-literal
-//           polymorphism (a flexible literal adopts the expected type /
-//           the sibling operand's type / i64) — including
-//           `check_int_operands`'s exact anchoring ORDER (a flexible lhs
-//           anchors on a concrete rhs, which is then checked FIRST).
-//
-// Because the mirror reports only the FIRST diagnostic, it SHORT-CIRCUITS:
-// every check guards on the failure flag, so the Rust recovery paths
-// (which keep checking to accumulate more diagnostics) never need
-// replaying — nothing they do can change the first diagnostic.
-//
-// The differential contract lives in `crates/kardc/tests/selfhost_sema.rs`:
-// the Rust reference classifies every corpus file with the REAL
-// `sema::check` (not a hand mirror), so `DIAG <code> <pos>` lines pin the
-// production sema byte-for-byte.
+// The native semantic checker operates on one resolved AST. ss_detect
+// identifies unsupported constructs before ss_verdict checks declarations,
+// constants, functions, struct methods and tests. ss_verdict reports the
+// first diagnostic as a code and byte offset in the concatenated source.
+// Pass order, name lookup and operand checks follow the Rust checker so
+// the first diagnostic agrees even when a program has several errors.
 
 @import("ast.ks");
+@import("sema_generics.ks");
+@import("sema_errors.ks");
 @import("std");
 
 // --- the scalar type codes ----------------------------------------------------
@@ -85,6 +28,7 @@ pub const SY_U64: i64 = 10;
 /// an opaque first-class value — it binds, passes and returns, but it is
 /// not numeric and never compares (§3).
 pub const SY_ALLOC: i64 = 11;
+pub const SY_F64: i64 = 12;
 
 // Every non-scalar type is a code BAND, and a band's OFFSET is an index
 // into one of the checker's INTERNED tables — the `StructTable` mirror. So
@@ -127,20 +71,18 @@ pub fn sy_is_arr(t: i64) bool {
 }
 
 pub fn sy_is_ptr(t: i64) bool {
-    return t >= SY_PTR_BASE;
+    return t >= SY_PTR_BASE and t < SY_OPTIONAL_BASE;
 }
 
-/// The aggregates `check_binary` refuses to compare (§3): slices and
-/// arrays here — optionals, error unions and tagged unions join with their
-/// own stages. Structs have their own arm (E0168), and pointers DO compare
-/// (by address, §15.1), so neither is listed.
+/// Aggregate values rejected by the comparison operators (§3).
+/// Struct comparisons have their own diagnostic (E0168).
 pub fn sy_is_aggregate(t: i64) bool {
-    return sy_is_slice(t) or sy_is_arr(t);
+    return sy_is_slice(t) or sy_is_arr(t) or sy_is_optional(t) or sy_is_error_union(t);
 }
 
-/// `Type::from_name` over the stage-28 base set (`f64` is deliberately NOT
-/// here — floats join a later sema stage; the detector keeps them out).
+/// Builtin scalar type names.
 pub fn sy_from_name(name: []u8) i64 {
+    if (str_eq(name, "f64")) { return SY_F64; }
     if (str_eq(name, "i32")) { return SY_I32; }
     if (str_eq(name, "i64")) { return SY_I64; }
     if (str_eq(name, "bool")) { return SY_BOOL; }
@@ -162,10 +104,9 @@ pub fn sy_is_int(t: i64) bool {
     return t == SY_I8 or t == SY_I16 or t == SY_I32 or t == SY_I64 or t == SY_U8 or t == SY_U16 or t == SY_U32 or t == SY_U64 or t == SY_USIZE;
 }
 
-/// `Type::is_numeric` over the subset: `is_int` — the float half joins with
-/// f64's own stage. `@as`'s target/value rule (E0321) is the only user.
+/// Explicit casts accept either an integer or a floating-point value.
 pub fn sy_is_numeric(t: i64) bool {
-    return sy_is_int(t);
+    return sy_is_int(t) or t == SY_F64;
 }
 
 /// `Type::is_signed` over the subset ints.
@@ -173,7 +114,11 @@ pub fn sy_is_signed(t: i64) bool {
     return t == SY_I8 or t == SY_I16 or t == SY_I32 or t == SY_I64;
 }
 
-// --- the stage-28 subset detector ---------------------------------------------
+fn ss_runtime_builtin(name: []u8) bool {
+    return str_eq(name, "argc") or str_eq(name, "arg") or str_eq(name, "readFile") or str_eq(name, "readLine") or str_eq(name, "writeFile") or str_eq(name, "appendFile") or str_eq(name, "panic");
+}
+
+// --- the semantic subset detector --------------------------------------------
 
 /// The detector's verdict: `found` with the FIRST out-of-subset construct's
 /// word + byte position, in a fixed depth-first walk (items in source
@@ -191,9 +136,10 @@ pub const SsDet = struct {
     // the detector has to agree with that — hence the re-scan below rather
     // than a table.
     root: i32,
+    in_method: bool,
 
     fn init(src: []u8, nodes: []Node, root: i32) SsDet {
-        return SsDet{ .src = src, .nodes = nodes, .found = false, .word = "", .pos = 0, .root = root };
+        return SsDet{ .src = src, .nodes = nodes, .found = false, .word = "", .pos = 0, .root = root, .in_method = false };
     }
 
     /// Whether `name` spells a struct declared in this module.
@@ -221,39 +167,30 @@ pub const SsDet = struct {
         return self.src[self.nodes[u].xoff .. self.nodes[u].xoff + self.nodes[u].xlen];
     }
 
-    /// A type reference: a BARE base spelling — a builtin or, new in stage
-    /// 29, a DECLARED STRUCT — or `[]T` / `[N]T` over one. Any other
-    /// composite FORM (`? ! * [n] Set! Name(…)`) is `type-form`; any other
-    /// base spelling (f64, `type`, an undeclared name, `Self` — and
-    /// `@This()`, whose synthesized name is `Self` on the Rust side and an
-    /// empty span here) is `type-name`. `F_THIS`/`F_ESETTHIS` are
-    /// deliberately NOT form bits: the Rust twin cannot distinguish a
-    /// written `Self` from a desugared `@This()`, so both sides classify by
-    /// the (unknown) name — `Self` waits for the method stage.
+    /// Check a concrete type spelling. Self and @This() name the owning
+    /// struct inside its method signatures and bodies.
     fn d_type(self: *SsDet, n: i32) void {
         if (self.found or n < 0) { return; }
         var u: usize = @as(usize, n);
-        var composite: i64 = F_OPT | F_ERR | F_PTR | F_ARRPARAM | F_ERRSET | F_APP;
+        var composite: i64 = F_ARRPARAM | F_ERRSET | F_APP;
         if ((self.nodes[u].flags & composite) != 0) {
             self.hit("type-form", self.nodes[u].off);
             return;
         }
         if ((self.nodes[u].flags & F_THIS) != 0) {
+            if (self.in_method) { return; }
             self.hit("type-name", self.nodes[u].off);
             return;
         }
         var name: []u8 = self.dname(n);
+        if (self.in_method and str_eq(name, "Self")) { return; }
         if (sy_from_name(name) == SY_NONE and !self.d_is_struct_name(name)) {
             self.hit("type-name", self.nodes[u].off);
         }
     }
 
-    /// A type-NAME ARGUMENT — `@as`'s first argument and `alloc`'s second
-    /// (`resolve_type_arg`). Sema resolves these as TYPES and never checks
-    /// them as values, so the walk must not descend into one as an
-    /// expression. In-subset only as a bare identifier naming a stage-28
-    /// type; every other node (`f64`, a name that resolves to nothing, a
-    /// non-identifier) is `type-name` at its own byte.
+    /// Type-name arguments to builtins resolve as types independently of
+    /// local value bindings.
     fn d_targ(self: *SsDet, n: i32) void {
         if (self.found or n < 0) { return; }
         var u: usize = @as(usize, n);
@@ -262,6 +199,7 @@ pub const SsDet = struct {
             return;
         }
         var name: []u8 = self.dname(n);
+        if (self.in_method and str_eq(name, "Self")) { return; }
         if (sy_from_name(name) == SY_NONE and !self.d_is_struct_name(name)) {
             self.hit("type-name", self.nodes[u].off);
         }
@@ -323,12 +261,28 @@ pub const SsDet = struct {
         if (self.found or n < 0) { return; }
         var u: usize = @as(usize, n);
         var k: u8 = self.nodes[u].kind;
+        if (k == ND_NULL or k == ND_ERRLIT) { return; }
+        if (k == ND_TRY or k == ND_UNWRAP) {
+            self.d_expr(self.nodes[u].a);
+            return;
+        }
+        if (k == ND_ORELSE or k == ND_CATCH) {
+            self.d_expr(self.nodes[u].a);
+            self.d_expr(self.nodes[u].b);
+            return;
+        }
         // A string literal (v0.187) is a `[]u8` value with no children.
-        if (k == ND_INT or k == ND_BOOL or k == ND_IDENT or k == ND_STR) { return; }
-        // A FIELD access carries its field in a name span, so only the base
-        // walks; in the subset the only accepted field is `.len` (any other
-        // is E0165 — a field of a non-struct), so the checker, not the
-        // detector, has the verdict.
+        if (k == ND_INT or k == ND_FLOAT or k == ND_BOOL or k == ND_IDENT or k == ND_STR or k == ND_UNREACHABLE) { return; }
+        if (k == ND_ADDROF or k == ND_DEREF) {
+            self.d_expr(self.nodes[u].a);
+            return;
+        }
+        if (k == ND_MCALL) {
+            self.d_expr(self.nodes[u].a);
+            self.d_args(self.nodes[u].b);
+            return;
+        }
+        // A field name is a source span; its base is the only child.
         if (k == ND_UNARY or k == ND_COMPTIME or k == ND_FIELD) {
             self.d_expr(self.nodes[u].a);
             return;
@@ -368,13 +322,16 @@ pub const SsDet = struct {
             return;
         }
         if (k == ND_BUILTIN) {
-            // `@as(T, e)` is the one `@`-builtin in the stage-28 subset;
-            // the rest (`@sizeOf` `@typeName` `@panic` `@intFromEnum`
-            // `@enumFromInt` `@readFile` …) belong to later stages. With
-            // the wrong argument count sema reports E0320 and checks
-            // NOTHING further, so neither does the walk.
-            if (!str_eq(self.dname(n), "as")) {
-                self.hit("expr", self.nodes[u].off);
+            // Type arguments walk as types; value arguments walk as expressions.
+            var name: []u8 = self.dname(n);
+            if (!str_eq(name, "as")) {
+                if (str_eq(name, "sizeOf") or str_eq(name, "typeName")) {
+                    if (self.d_count(self.nodes[u].a) == 1) { self.d_targ(self.nodes[u].a); }
+                } else if (ss_runtime_builtin(name)) {
+                    self.d_args(self.nodes[u].a);
+                } else {
+                    self.hit("expr", self.nodes[u].off);
+                }
                 return;
             }
             var head: i32 = self.nodes[u].a;
@@ -388,21 +345,19 @@ pub const SsDet = struct {
             self.d_call(n);
             return;
         }
-        // Floats, struct/union literals, optionals, error unions, pointers,
-        // `unreachable`, method calls, … — every other expression shape.
+        // Every remaining expression shape is explicitly unsupported.
         self.hit("expr", self.nodes[u].off);
     }
 
-    /// An index-assignment PLACE (`resolve_place`'s `Index` arm, which
-    /// recurses through `resolve_index_base`): an `[i]` chain rooted in a
-    /// NAME. Sema checks the OUTERMOST index expression first and descends,
-    /// resolving the root binding last — the walk transcribes that order. A
-    /// field / deref / call root needs structs / pointers, so it waits for
-    /// a later stage.
+    /// Walk a place in the same order that its type is resolved.
     fn d_place(self: *SsDet, n: i32) void {
         if (self.found or n < 0) { return; }
         var u: usize = @as(usize, n);
         if (self.nodes[u].kind == ND_IDENT) { return; }
+        if (self.nodes[u].kind == ND_DEREF) {
+            self.d_expr(self.nodes[u].a);
+            return;
+        }
         // A FIELD place `s.f = e` (stage 29) resolves its base as a place
         // and then the field against it; the field name is a span.
         if (self.nodes[u].kind == ND_FIELD) {
@@ -447,10 +402,6 @@ pub const SsDet = struct {
             return;
         }
         if (k == ND_IF) {
-            if ((self.nodes[u].flags & F_CAP) != 0) {
-                self.hit("capture", self.nodes[u].off);
-                return;
-            }
             self.d_expr(self.nodes[u].a);
             if (self.found) { return; }
             self.d_block(self.nodes[u].b);
@@ -478,7 +429,7 @@ pub const SsDet = struct {
             }
             return;
         }
-        if (k == ND_DEFER) {
+        if (k == ND_DEFER or k == ND_ERRDEFER) {
             self.d_stmt(self.nodes[u].a);
             return;
         }
@@ -487,12 +438,9 @@ pub const SsDet = struct {
             return;
         }
         if (k == ND_PASSIGN) {
-            // Index-assignment `a[i] = v` / `a[i] += v` (SPEC §14.2, §15.2)
-            // joins the subset in stage 28; a FIELD or DEREF place needs
-            // structs / pointers, so it stays an out-of-subset statement
-            // FORM. Sema resolves the place, then checks the value.
+            // Sema resolves the target before checking the assigned value.
             var pk: u8 = self.nodes[@as(usize, self.nodes[u].a)].kind;
-            if (pk != ND_INDEX and pk != ND_FIELD) {
+            if (pk != ND_INDEX and pk != ND_FIELD and pk != ND_DEREF) {
                 self.hit("stmt", self.nodes[u].off);
                 return;
             }
@@ -503,7 +451,16 @@ pub const SsDet = struct {
         }
         // Out-of-subset statement FORMS get one word; everything else in a
         // statement slot is an expression statement and walks as one.
-        if (k == ND_FOR or k == ND_SWITCH or k == ND_ERRDEFER) {
+        if (k == ND_FOR) {
+            if ((self.nodes[u].flags & F_LABEL) != 0) {
+                self.hit("label", self.nodes[u].off);
+                return;
+            }
+            self.d_expr(self.nodes[u].a);
+            self.d_block(self.nodes[u].b);
+            return;
+        }
+        if (k == ND_SWITCH) {
             self.hit("stmt", self.nodes[u].off);
             return;
         }
@@ -511,11 +468,8 @@ pub const SsDet = struct {
     }
 };
 
-/// Detect the FIRST out-of-subset construct over the flattened item chain
-/// (`root` = head). An `@import` item anywhere in the chain — the root's
-/// own, a sub-file's, or the std import — puts the whole module out
-/// (stage 28 is still single-file; sema over a flattened module is a later
-/// stage).
+/// Report the first unsupported construct in declaration order. The native
+/// compiler passes a resolved item chain with import nodes removed.
 pub fn ss_detect(src: []u8, nodes: []Node, root: i32) SsDet {
     var d: SsDet = SsDet.init(src, nodes, root);
     var cur: i32 = root;
@@ -526,15 +480,8 @@ pub fn ss_detect(src: []u8, nodes: []Node, root: i32) SsDet {
             d.hit("import", nodes[u].off);
             return d;
         }
-        // A plain struct DECLARATION joins the subset in stage 29 — fields
-        // only. Methods and associated functions bring `Self`, receivers
-        // and the call-resolution stack, so a struct that declares any is
-        // still out (`method`).
+        // Check fields before methods. Self is in scope in methods only.
         if (k == ND_STRUCT) {
-            if (nodes[u].b >= 0) {
-                d.hit("method", nodes[u].off);
-                return d;
-            }
             var f: i32 = nodes[u].a;
             while (f >= 0) {
                 var fu: usize = @as(usize, f);
@@ -542,6 +489,27 @@ pub fn ss_detect(src: []u8, nodes: []Node, root: i32) SsDet {
                 if (d.found) { return d; }
                 f = nodes[fu].next;
             }
+            d.in_method = true;
+            var method: i32 = nodes[u].b;
+            while (method >= 0) {
+                var mu: usize = @as(usize, method);
+                var param: i32 = nodes[mu].a;
+                while (param >= 0) {
+                    var pu: usize = @as(usize, param);
+                    if ((nodes[pu].flags & F_COMPTIME) != 0) {
+                        d.hit("generic-param", nodes[pu].off);
+                        return d;
+                    }
+                    d.d_type(nodes[pu].a);
+                    if (d.found) { return d; }
+                    param = nodes[pu].next;
+                }
+                d.d_type(nodes[mu].b);
+                d.d_block(nodes[mu].c);
+                if (d.found) { return d; }
+                method = nodes[mu].next;
+            }
+            d.in_method = false;
         }
         if (k == ND_ENUM or k == ND_UNION or k == ND_ERRSET) {
             d.hit("item", nodes[u].off);
@@ -627,13 +595,13 @@ pub const SsOut = struct {
 /// local, and parameter has its own node. The scope stack also admits the
 /// parameter scope enclosing a function's body.
 const Ck = struct {
+    wraps: SyWrappedTypes,
     src: []u8,
     nodes: []Node,
     // The first diagnostic (0 = none yet) — set once, never overwritten.
     dcode: i64,
     dpos: usize,
-    // Registered fn signatures: name span + the ND_FN node (params/return
-    // resolve on demand — the subset guarantees scalar spellings).
+    // Registered functions carry their name span and their signature's AST node.
     fn_noff: []usize,
     fn_nlen: []usize,
     fn_node: []i32,
@@ -699,6 +667,7 @@ const Ck = struct {
         return Ck{
             .src = src,
             .nodes = nodes,
+            .wraps = SyWrappedTypes.init(a, nodes.len),
             .dcode = 0,
             .dpos = 0,
             .fn_noff = alloc(a, usize, nodes.len),
@@ -756,6 +725,7 @@ const Ck = struct {
     }
 
     fn deinit(self: Ck, a: Allocator) void {
+        free(a, self.wraps.inner);
         free(a, self.fn_noff);
         free(a, self.fn_nlen);
         free(a, self.fn_node);
@@ -944,6 +914,8 @@ const Ck = struct {
         if ((self.nodes[u].flags & F_ARRLIT) != 0) {
             return self.arr_intern(inner, self.nodes[u].val);
         }
+        if ((self.nodes[u].flags & F_OPT) != 0) { return self.wraps.wrap(SY_OPTIONAL_BASE, inner); }
+        if ((self.nodes[u].flags & F_ERR) != 0) { return self.wraps.wrap(SY_ERROR_BASE, inner); }
         return inner;
     }
 
@@ -961,11 +933,7 @@ const Ck = struct {
         return SY_NONE;
     }
 
-    /// `resolve_type` over the subset: the detector guarantees a base
-    /// spelling in the stage-28 set (defensive i64 otherwise), wrapped by
-    /// at most one `[]` / `[N]` — `wrap_type`'s slice and array arms. The
-    /// negative-length arm (E0224) is unreachable from source:
-    /// `parse_array_size` only accepts a non-negative integer literal.
+    /// Resolve a type annotation against the active scope and apply its wrappers.
     fn resolve_ty(self: *Ck, tnode: i32) i64 {
         var u: usize = @as(usize, tnode);
         // `@This()` carries no source bytes — the Rust parser desugars it to
@@ -987,6 +955,8 @@ const Ck = struct {
         if ((self.nodes[u].flags & F_ARRLIT) != 0) {
             return self.arr_intern(base, self.nodes[u].val);
         }
+        if ((self.nodes[u].flags & F_OPT) != 0) { return self.wraps.wrap(SY_OPTIONAL_BASE, base); }
+        if ((self.nodes[u].flags & F_ERR) != 0) { return self.wraps.wrap(SY_ERROR_BASE, base); }
         return base;
     }
 
@@ -1190,6 +1160,80 @@ const Ck = struct {
         return false;
     }
 
+    // Widen a payload into its expected wrapper at a coercion site (§11–12).
+    fn ck_coerce(self: *Ck, expr: i32, expected: i64) i64 {
+        if (expr < 0 or self.failed()) { return SY_NONE; }
+        if (!sy_is_optional(expected) and !sy_is_error_union(expected)) {
+            return self.ck_expr(expr, expected);
+        }
+        var k: u8 = self.nodes[@as(usize, expr)].kind;
+        if ((k == ND_NULL and sy_is_optional(expected)) or (k == ND_ERRLIT and sy_is_error_union(expected))) {
+            return self.ck_expr(expr, expected);
+        }
+        var inner: i64 = self.wraps.payload(expected);
+        var actual: i64 = self.ck_expr(expr, inner);
+        if (actual == inner) { return expected; }
+        return actual;
+    }
+
+    // Only the whole initializer, return value, or expression statement may use try.
+    fn ck_value(self: *Ck, expr: i32, expected: i64) i64 {
+        var u: usize = @as(usize, expr);
+        if (self.nodes[u].kind != ND_TRY) { return self.ck_coerce(expr, expected); }
+        if (!sy_is_error_union(self.ret_ty)) {
+            self.fail(190, self.nodes[u].off);
+            return SY_NONE;
+        }
+        var operand: i64 = self.ck_expr(self.nodes[u].a, SY_NONE);
+        if (!sy_is_error_union(operand)) {
+            self.fail(190, self.nodes[u].off);
+            return SY_NONE;
+        }
+        var payload: i64 = self.wraps.payload(operand);
+        if (sy_is_optional(expected) or sy_is_error_union(expected)) {
+            if (self.wraps.payload(expected) == payload) { return expected; }
+        }
+        return payload;
+    }
+
+    // Check the operand of unwrap, orelse or catch, deriving ?T / !T from
+    // the expected result. A handler capture binds the error code in the RHS.
+    fn ck_unwrap(self: *Ck, n: i32, expected: i64) i64 {
+        var u: usize = @as(usize, n);
+        var k: u8 = self.nodes[u].kind;
+        var want: i64 = expected;
+        if (expected != SY_NONE) {
+            if (k == ND_CATCH) {
+                if (!sy_is_error_union(expected)) { want = self.wraps.wrap(SY_ERROR_BASE, expected); }
+            } else {
+                if (!sy_is_optional(expected)) { want = self.wraps.wrap(SY_OPTIONAL_BASE, expected); }
+            }
+        }
+        var operand: i64 = self.ck_expr(self.nodes[u].a, want);
+        if (self.failed()) { return SY_NONE; }
+        if (k == ND_CATCH and !sy_is_error_union(operand)) {
+            self.fail(192, self.nodes[u].off);
+            return SY_NONE;
+        }
+        if (k != ND_CATCH and !sy_is_optional(operand)) {
+            if (k == ND_ORELSE) { self.fail(181, self.nodes[u].off); }
+            else { self.fail(182, self.nodes[u].off); }
+            return SY_NONE;
+        }
+        var payload: i64 = self.wraps.payload(operand);
+        if (k == ND_UNWRAP) { return payload; }
+        var capture: bool = k == ND_CATCH and (self.nodes[u].flags & F_CAP) != 0;
+        if (capture) {
+            self.push_scope();
+            self.define(self.nodes[u].xoff, self.nodes[u].xlen, SY_I32, M_PARAM);
+        }
+        var rhs: i32 = self.nodes[u].b;
+        var other: i64 = self.ck_expr(rhs, payload);
+        if (capture) { self.pop_scope(); }
+        if (other != SY_NONE and other != payload) { self.fail(110, self.nodes[@as(usize, rhs)].off); }
+        return payload;
+    }
+
     /// `check_expr` over the subset; `expected` is a type code or SY_NONE.
     /// SY_NONE out means the expression failed (the diagnostic is set).
     fn ck_expr(self: *Ck, n: i32, expected: i64) i64 {
@@ -1201,10 +1245,50 @@ const Ck = struct {
             return SY_I64;
         }
         if (k == ND_BOOL) { return SY_BOOL; }
+        if (k == ND_MCALL) { return self.ck_method_call(n); }
+        if (k == ND_DEREF) {
+            var t: i64 = self.ck_expr(self.nodes[u].a, SY_NONE);
+            if (t == SY_NONE) { return SY_NONE; }
+            if (sy_is_ptr(t)) { return self.ptr_pointee_of(t); }
+            self.fail(230, self.nodes[u].off);
+            return SY_NONE;
+        }
+        if (k == ND_ADDROF) {
+            var place: i32 = self.nodes[u].a;
+            if (self.addr_const_root(place)) {
+                self.fail(233, self.nodes[@as(usize, place)].off);
+                return SY_NONE;
+            }
+            var t: i64 = self.ck_addressable(place);
+            if (t == SY_NONE) { return SY_NONE; }
+            return self.ptr_of(t);
+        }
+        if (k == ND_FLOAT) { return SY_F64; }
+        if (k == ND_UNREACHABLE) {
+            if (expected == SY_NONE) { return SY_VOID; }
+            return expected;
+        }
         // A string literal is a `[]u8` slice over static bytes (SPEC
         // §23.1) — it reuses the slice machinery, so `.len`, `s[i]` and
         // `s[lo..hi]` all come for free.
         if (k == ND_STR) { return self.slice_of(SY_U8); }
+        if (k == ND_NULL) {
+            if (sy_is_optional(expected)) { return expected; }
+            self.fail(180, self.nodes[u].off);
+            return SY_NONE;
+        }
+        if (k == ND_ERRLIT) {
+            if (sy_is_error_union(expected)) { return expected; }
+            self.fail(193, self.nodes[u].off);
+            return SY_NONE;
+        }
+        if (k == ND_TRY) {
+            self.fail(191, self.nodes[u].off);
+            return SY_NONE;
+        }
+        if (k == ND_ORELSE or k == ND_UNWRAP or k == ND_CATCH) {
+            return self.ck_unwrap(n, expected);
+        }
         if (k == ND_IDENT) {
             var lk: LkOut = self.lookup(self.cname(n));
             if (lk.found) { return lk.ty; }
@@ -1236,7 +1320,7 @@ const Ck = struct {
             return self.ck_field(n);
         }
         if (k == ND_BUILTIN) {
-            return self.ck_as(n);
+            return self.ck_builtin(n, expected);
         }
         if (k == ND_COMPTIME) {
             // The folded value's kind decides the type, with the integer
@@ -1279,6 +1363,71 @@ const Ck = struct {
         return k == ND_IDENT or k == ND_FIELD or k == ND_INDEX or k == ND_DEREF;
     }
 
+    // A side-effect-free query, used by assignment and address-of to decide
+    // whether a field or element occupies the root binding's own storage.
+    fn place_type_query(self: *Ck, n: i32) i64 {
+        var u: usize = @as(usize, n);
+        var k: u8 = self.nodes[u].kind;
+        if (k == ND_IDENT) {
+            var lk: LkOut = self.lookup(self.cname(n));
+            return lk.ty;
+        }
+        if (k != ND_FIELD and k != ND_INDEX and k != ND_DEREF) { return SY_NONE; }
+        var base: i64 = self.place_type_query(self.nodes[u].a);
+        if (k == ND_DEREF) {
+            if (sy_is_ptr(base)) { return self.ptr_pointee_of(base); }
+            return SY_NONE;
+        }
+        if (sy_is_ptr(base)) { base = self.ptr_pointee_of(base); }
+        if (k == ND_FIELD and sy_is_struct(base)) {
+            return self.field_ty_of(sy_struct_id(base), self.cname(n));
+        }
+        if (k == ND_INDEX) {
+            if (sy_is_arr(base)) { return self.arr_elem_of(base); }
+            if (sy_is_slice(base)) { return self.slice_elem_of(base); }
+        }
+        return SY_NONE;
+    }
+
+    fn addr_const_root(self: *Ck, n: i32) bool {
+        var u: usize = @as(usize, n);
+        var k: u8 = self.nodes[u].kind;
+        if (k == ND_IDENT) {
+            var lk: LkOut = self.lookup(self.cname(n));
+            return lk.found and lk.m == M_CONST;
+        }
+        if (k == ND_FIELD or k == ND_INDEX) {
+            var base: i32 = self.nodes[u].a;
+            var t: i64 = self.place_type_query(base);
+            if (k == ND_FIELD and sy_is_ptr(t)) { return false; }
+            if (k == ND_INDEX and sy_is_slice(t)) { return false; }
+            return self.addr_const_root(base);
+        }
+        return false;
+    }
+
+    fn ck_addressable(self: *Ck, n: i32) i64 {
+        var u: usize = @as(usize, n);
+        var k: u8 = self.nodes[u].kind;
+        if (k == ND_IDENT or k == ND_DEREF) { return self.ck_expr(n, SY_NONE); }
+        if (k == ND_FIELD) {
+            var bt: i64 = self.ck_addressable(self.nodes[u].a);
+            if (bt == SY_NONE) { return SY_NONE; }
+            return self.field_type_of(bt, self.cname(n), self.nodes[u].off);
+        }
+        if (k == ND_INDEX) {
+            self.ck_int_at(self.nodes[u].b);
+            var bt: i64 = self.ck_addressable(self.nodes[u].a);
+            if (bt == SY_NONE) { return SY_NONE; }
+            if (sy_is_arr(bt)) { return self.arr_elem_of(bt); }
+            if (sy_is_slice(bt)) { return self.slice_elem_of(bt); }
+            self.fail(220, self.nodes[u].off);
+            return SY_NONE;
+        }
+        self.fail(231, self.nodes[u].off);
+        return SY_NONE;
+    }
+
     /// An array literal `[N]T{ … }` (SPEC §14.1). The element TYPE resolves
     /// first: a genuine array checks its element COUNT (E0221 at the
     /// literal) and then every element against the element type (E0110 at
@@ -1304,7 +1453,7 @@ const Ck = struct {
         }
         var et: i64 = self.arr_elem_of(at);
         while (e >= 0) {
-            var vt: i64 = self.ck_expr(e, et);
+            var vt: i64 = self.ck_coerce(e, et);
             if (vt != SY_NONE and vt != et) {
                 self.fail(110, self.nodes[@as(usize, e)].off);
             }
@@ -1350,11 +1499,8 @@ const Ck = struct {
         return SY_NONE;
     }
 
-    /// Field access. In the stage-28 subset the only field that resolves is
-    /// `.len` on an array or a slice — the compile-time length or the
-    /// runtime one, both `usize` (SPEC §14.1, §15.2). Every other field
-    /// lands on `field_type_of`'s non-struct arm: E0165 at the access. (A
-    /// poisoned base returns immediately — the Rust arm's `?`.)
+    /// Array and slice lengths have type usize. Other names resolve as
+    /// fields of the base struct or of a pointer's pointee.
     fn ck_field(self: *Ck, n: i32) i64 {
         var u: usize = @as(usize, n);
         var bt: i64 = self.ck_expr(self.nodes[u].a, SY_NONE);
@@ -1371,8 +1517,10 @@ const Ck = struct {
     /// because the parser merges left-to-right, starts at the first byte of
     /// the whole postfix chain's root operand.
     fn field_type_of(self: *Ck, base: i64, fname: []u8, pos: usize) i64 {
-        if (sy_is_struct(base)) {
-            var ft: i64 = self.field_ty_of(sy_struct_id(base), fname);
+        var st: i64 = base;
+        if (sy_is_ptr(base)) { st = self.ptr_pointee_of(base); }
+        if (sy_is_struct(st)) {
+            var ft: i64 = self.field_ty_of(sy_struct_id(st), fname);
             if (ft != SY_NONE) { return ft; }
             self.fail(166, pos);
             return SY_NONE;
@@ -1390,11 +1538,12 @@ const Ck = struct {
     /// field errored, exactly as the Rust arm returns `Some(Struct(id))`.
     fn ck_slit(self: *Ck, n: i32) i64 {
         var u: usize = @as(usize, n);
-        var sid: i64 = self.struct_id_of_name(self.cname(n));
-        if (sid < 0) {
+        var st: i64 = self.resolve_base(self.cname(n));
+        if (!sy_is_struct(st)) {
             self.fail(163, self.nodes[u].off);
             return SY_NONE;
         }
+        var sid: i64 = sy_struct_id(st);
         var fi: i32 = self.nodes[u].a;
         while (fi >= 0) {
             var fu: usize = @as(usize, fi);
@@ -1413,7 +1562,7 @@ const Ck = struct {
                 }
                 prev = self.nodes[@as(usize, prev)].next;
             }
-            var vt: i64 = self.ck_expr(self.nodes[fu].a, ft);
+            var vt: i64 = self.ck_coerce(self.nodes[fu].a, ft);
             if (vt != SY_NONE and vt != ft) {
                 self.fail(110, self.nodes[@as(usize, self.nodes[fu].a)].off);
             }
@@ -1440,12 +1589,8 @@ const Ck = struct {
         return sy_struct_of(sid);
     }
 
-    /// `@as(T, e)` — the numeric cast (SPEC §33), the one `@`-builtin in
-    /// the stage-28 subset (the detector admits no other, so this is only
-    /// ever reached for `as`). Exactly two arguments, else E0320 at the
-    /// builtin; a non-numeric TARGET or VALUE is E0321 at that argument.
-    /// The target is a type NAME — resolved, never checked as a value — and
-    /// is the result type.
+    /// Numeric casts resolve their first argument as a type and their second
+    /// as a value. Invalid arity is E0320; non-numeric operands are E0321.
     fn ck_as(self: *Ck, n: i32) i64 {
         var u: usize = @as(usize, n);
         var a0: i32 = self.nodes[u].a;
@@ -1463,6 +1608,54 @@ const Ck = struct {
             self.fail(321, self.nodes[@as(usize, a1)].off);
         }
         return target;
+    }
+
+    fn ck_argument(self: *Ck, arg: i32, want: i64, code: i64) void {
+        var got: i64 = self.ck_expr(arg, want);
+        if (got != SY_NONE and got != want) {
+            self.fail(code, self.nodes[@as(usize, arg)].off);
+        }
+    }
+
+    fn ck_builtin(self: *Ck, n: i32, expected: i64) i64 {
+        var u: usize = @as(usize, n);
+        var name: []u8 = self.cname(n);
+        if (str_eq(name, "as")) { return self.ck_as(n); }
+        var argc: i64 = 2;
+        if (str_eq(name, "argc")) { argc = 0; }
+        if (str_eq(name, "sizeOf") or str_eq(name, "typeName") or str_eq(name, "panic") or str_eq(name, "readLine")) { argc = 1; }
+        if (self.arg_count(n) != argc) {
+            self.fail(320, self.nodes[u].off);
+            return SY_NONE;
+        }
+        if (str_eq(name, "argc")) { return SY_I64; }
+        var arg: i32 = self.nodes[u].a;
+        var bytes: i64 = self.slice_of(SY_U8);
+        if (str_eq(name, "sizeOf") or str_eq(name, "typeName")) {
+            if (self.resolve_base(self.cname(arg)) == SY_NONE) {
+                self.fail(321, self.nodes[@as(usize, arg)].off);
+            }
+            if (str_eq(name, "sizeOf")) { return SY_USIZE; }
+            return bytes;
+        }
+        if (str_eq(name, "panic")) {
+            self.ck_argument(arg, bytes, 110);
+            if (expected == SY_NONE) { return SY_VOID; }
+            return expected;
+        }
+        var next: i32 = self.nodes[@as(usize, arg)].next;
+        if (str_eq(name, "writeFile") or str_eq(name, "appendFile")) {
+            self.ck_argument(arg, bytes, 110);
+            self.ck_argument(next, bytes, 110);
+            return SY_BOOL;
+        }
+        self.ck_argument(arg, SY_ALLOC, 321);
+        if (str_eq(name, "readFile")) { self.ck_argument(next, bytes, 110); }
+        if (str_eq(name, "arg")) {
+            var index: i64 = self.ck_expr(next, SY_NONE);
+            if (index != SY_NONE and !sy_is_int(index)) { self.fail(110, self.nodes[@as(usize, next)].off); }
+        }
+        return bytes;
     }
 
     fn ck_unary(self: *Ck, n: i32, expected: i64) i64 {
@@ -1534,12 +1727,11 @@ const Ck = struct {
             if (expected != SY_NONE and sy_is_int(expected)) { exp = expected; }
             var p: TyPair = self.ck_operands(l, r, exp);
             if (p.lt == SY_NONE or p.rt == SY_NONE) { return SY_NONE; }
-            // No f64 in the subset: the operand rule reduces to is_int.
-            if (!sy_is_int(p.lt)) {
+            if (!sy_is_int(p.lt) and !(op != OPC_REM and p.lt == SY_F64)) {
                 self.fail(110, self.nodes[lu].off);
                 return SY_NONE;
             }
-            if (!sy_is_int(p.rt)) {
+            if (!sy_is_int(p.rt) and !(op != OPC_REM and p.rt == SY_F64)) {
                 self.fail(110, self.nodes[ru].off);
                 return SY_NONE;
             }
@@ -1552,12 +1744,6 @@ const Ck = struct {
         if (op == OPC_EQ or op == OPC_NE or op == OPC_LT or op == OPC_LE or op == OPC_GT or op == OPC_GE) {
             var p2: TyPair = self.ck_operands(l, r, SY_NONE);
             if (p2.lt == SY_NONE or p2.rt == SY_NONE) { return SY_NONE; }
-            // The struct arm stays unreachable, but `Allocator` (an opaque
-            // interface value, §16) and the aggregates (slices and arrays,
-            // §3) are now reachable and never compare. Rust reports each
-            // with its own message but the same code at the same span — the
-            // OPERATOR node — as the same-type rule below, so all three
-            // collapse to one verdict here.
             // Struct values never compare: `==`/`!=` is E0168, an ORDERING
             // comparison the general E0110 — both at the operator node.
             if (sy_is_struct(p2.lt) or sy_is_struct(p2.rt)) {
@@ -1621,6 +1807,94 @@ const Ck = struct {
         return p3.lt;
     }
 
+    // The method's signature belongs to the callee. Its arguments must be
+    // checked with the caller's Self restored (which can be a different struct).
+    fn method_type(self: *Ck, owner: i64, type_node: i32) i64 {
+        var old: i64 = self.self_ty;
+        self.self_ty = sy_struct_of(owner);
+        var result: i64 = self.resolve_ty(type_node);
+        self.self_ty = old;
+        return result;
+    }
+
+    fn ck_method_call(self: *Ck, n: i32) i64 {
+        var u: usize = @as(usize, n);
+        var recv: i32 = self.nodes[u].a;
+        var ru: usize = @as(usize, recv);
+        var st: i64 = SY_NONE;
+        if (self.nodes[ru].kind == ND_IDENT) {
+            var name: []u8 = self.cname(recv);
+            var local: LkOut = self.lookup(name);
+            if (!local.found) {
+                // A specialized receiver retains its source spelling for
+                // value lookup and carries its static type spelling in y.
+                if (self.nodes[ru].ylen != 0) {
+                    name = self.src[self.nodes[ru].yoff .. self.nodes[ru].yoff + self.nodes[ru].ylen];
+                }
+                st = self.resolve_base(name);
+            }
+        }
+        var static_call: bool = sy_is_struct(st);
+        var ptr_recv: bool = false;
+        if (!static_call) {
+            st = self.ck_expr(recv, SY_NONE);
+            if (st == SY_NONE) { return SY_NONE; }
+            ptr_recv = sy_is_ptr(st);
+            if (ptr_recv) { st = self.ptr_pointee_of(st); }
+        }
+        if (!sy_is_struct(st)) {
+            self.fail(170, self.nodes[u].off);
+            return SY_NONE;
+        }
+        var owner: i64 = sy_struct_id(st);
+        var idx: i64 = self.method_of(owner, self.cname(n));
+        if (idx < 0) {
+            self.fail(170, self.nodes[u].off);
+            return SY_NONE;
+        }
+        var row: usize = @as(usize, idx);
+        var fu: usize = @as(usize, self.mt_node[row]);
+        var param: i32 = self.nodes[fu].a;
+        var arg: i32 = self.nodes[u].b;
+        if (!static_call) {
+            if (!self.mt_ismethod[row]) {
+                self.fail(172, self.nodes[u].off);
+                return SY_NONE;
+            }
+            if (self.mt_isptr[row] and !ptr_recv) {
+                if (!self.ck_is_place(recv)) { self.fail(231, self.nodes[ru].off); }
+                if (self.addr_const_root(recv)) { self.fail(233, self.nodes[ru].off); }
+            }
+            param = self.nodes[@as(usize, param)].next;
+        }
+        var np: i64 = self.chain_len(param);
+        var na: i64 = self.chain_len(arg);
+        if (np != na) {
+            if (static_call and self.mt_ismethod[row] and np == na + 1) {
+                self.fail(172, self.nodes[u].off);
+            } else {
+                self.fail(171, self.nodes[u].off);
+            }
+            return SY_NONE;
+        }
+        while (arg >= 0 and !self.failed()) {
+            var pu: usize = @as(usize, param);
+            var expected: i64 = st;
+            if (self.mt_ismethod[row] and param == self.nodes[fu].a) {
+                if (self.mt_isptr[row]) { expected = self.ptr_of(st); }
+            } else {
+                expected = self.method_type(owner, self.nodes[pu].a);
+            }
+            var actual: i64 = self.ck_coerce(arg, expected);
+            if (actual != SY_NONE and actual != expected) {
+                self.fail(110, self.nodes[@as(usize, arg)].off);
+            }
+            param = self.nodes[pu].next;
+            arg = self.nodes[@as(usize, arg)].next;
+        }
+        return self.method_type(owner, self.nodes[fu].b);
+    }
+
     fn ck_call(self: *Ck, n: i32) i64 {
         var u: usize = @as(usize, n);
         var callee: []u8 = self.cname(n);
@@ -1632,11 +1906,8 @@ const Ck = struct {
             }
             var t: i64 = self.ck_expr(self.nodes[u].a, SY_NONE);
             if (t != SY_NONE) {
-                // `print` accepts an integer or a string — a `[]u8` slice
-                // (SPEC §23.1), new in stage 28. (`f64` is still out of the
-                // subset; bool, void, `Allocator`, arrays and non-`u8`
-                // slices reject exactly as in Rust.)
-                if (!sy_is_int(t) and !self.is_str(t)) {
+                // print accepts numeric values and byte slices.
+                if (!sy_is_numeric(t) and !self.is_str(t)) {
                     self.fail(110, self.nodes[@as(usize, self.nodes[u].a)].off);
                 }
             }
@@ -1727,7 +1998,7 @@ const Ck = struct {
         var pp: i32 = self.nodes[fu].a;
         while (arg >= 0 and pp >= 0) {
             var pt: i64 = self.resolve_ty(self.nodes[@as(usize, pp)].a);
-            var at: i64 = self.ck_expr(arg, pt);
+            var at: i64 = self.ck_coerce(arg, pt);
             if (at != SY_NONE and at != pt) {
                 self.fail(110, self.nodes[@as(usize, arg)].off);
             }
@@ -1811,18 +2082,18 @@ const Ck = struct {
             }
             return RbOut{ .ok = true, .ty = lk.ty, .mutable = lk.m == M_VAR };
         }
-        // A FIELD base (`s.f[i] = e`): resolve the base chain, then the
-        // field against it. The mutability verdict rides on the ROOT
-        // binding — reaching a field through a `*Struct` would make it
-        // mutable regardless, but pointers are a later stage.
+        // A field on a pointer reaches the pointee's mutable storage.
         if (self.nodes[u].kind == ND_FIELD) {
             var fb: RbOut = self.ck_index_base(self.nodes[u].a);
             if (!fb.ok) { return none; }
             var ft: i64 = self.field_type_of(fb.ty, self.cname(n), self.nodes[u].off);
             if (ft == SY_NONE) { return none; }
-            return RbOut{ .ok = true, .ty = ft, .mutable = fb.mutable };
+            return RbOut{ .ok = true, .ty = ft, .mutable = fb.mutable or sy_is_ptr(fb.ty) };
         }
-        if (self.nodes[u].kind != ND_INDEX) { return none; }
+        if (self.nodes[u].kind != ND_INDEX) {
+            self.fail(223, self.nodes[u].off);
+            return none;
+        }
         // A nested index base (`m[i][j] = e`).
         self.ck_int_at(self.nodes[u].b);
         var inner: RbOut = self.ck_index_base(self.nodes[u].a);
@@ -1848,6 +2119,7 @@ const Ck = struct {
     fn ck_place(self: *Ck, n: i32) i64 {
         var u: usize = @as(usize, n);
         var k: u8 = self.nodes[u].kind;
+        if (k == ND_DEREF) { return self.ck_expr(n, SY_NONE); }
         if (k == ND_IDENT) {
             var lk: LkOut = self.lookup(self.cname(n));
             if (!lk.found) {
@@ -1860,7 +2132,8 @@ const Ck = struct {
             return lk.ty;
         }
         if (k == ND_FIELD) {
-            var bt: i64 = self.ck_place(self.nodes[u].a);
+            var bt: i64 = self.place_type_query(self.nodes[u].a);
+            if (!sy_is_ptr(bt)) { bt = self.ck_place(self.nodes[u].a); }
             if (bt == SY_NONE) { return SY_NONE; }
             return self.field_type_of(bt, self.cname(n), self.nodes[u].off);
         }
@@ -1886,16 +2159,21 @@ const Ck = struct {
             var bind_ty: i64 = SY_I64;
             if (self.nodes[u].a >= 0) {
                 var dt: i64 = self.resolve_ty(self.nodes[u].a);
-                var vt: i64 = self.ck_expr(self.nodes[u].b, dt);
+                var vt: i64 = self.ck_value(self.nodes[u].b, dt);
                 if (vt != SY_NONE and dt != vt) {
                     self.fail(110, self.nodes[@as(usize, self.nodes[u].b)].off);
                 }
                 bind_ty = dt;
             } else {
-                // Inferred (v0.121): no expected type — a literal defaults
-                // to i64. (The bare-null/error/enum inference errors are
-                // out-of-subset shapes.)
-                var vt2: i64 = self.ck_expr(self.nodes[u].b, SY_NONE);
+                // These literals require an annotation to determine their type.
+                var value: i32 = self.nodes[u].b;
+                var vu: usize = @as(usize, value);
+                var vk: u8 = self.nodes[vu].kind;
+                if (vk == ND_NULL or vk == ND_ERRLIT or vk == ND_ENUMLIT) {
+                    self.fail(260, self.nodes[vu].off);
+                    return;
+                }
+                var vt2: i64 = self.ck_value(value, SY_NONE);
                 if (vt2 != SY_NONE) { bind_ty = vt2; }
             }
             if (self.failed()) { return; }
@@ -1918,7 +2196,7 @@ const Ck = struct {
                 self.ck_compound(lk.ty, self.nodes[u].a, self.nodes[u].off);
                 return;
             }
-            var vt3: i64 = self.ck_expr(self.nodes[u].a, lk.ty);
+            var vt3: i64 = self.ck_coerce(self.nodes[u].a, lk.ty);
             if (vt3 != SY_NONE and vt3 != lk.ty) {
                 self.fail(110, self.nodes[@as(usize, self.nodes[u].a)].off);
             }
@@ -1941,7 +2219,7 @@ const Ck = struct {
                 self.ck_compound(pt, self.nodes[u].b, self.nodes[@as(usize, pl)].off);
                 return;
             }
-            var pv: i64 = self.ck_expr(self.nodes[u].b, pt);
+            var pv: i64 = self.ck_coerce(self.nodes[u].b, pt);
             if (pv != SY_NONE and pv != pt) {
                 self.fail(110, self.nodes[@as(usize, self.nodes[u].b)].off);
             }
@@ -1953,21 +2231,35 @@ const Ck = struct {
                     self.fail(110, self.nodes[u].off);
                     return;
                 }
-                var vt4: i64 = self.ck_expr(self.nodes[u].a, self.ret_ty);
+                var vt4: i64 = self.ck_value(self.nodes[u].a, self.ret_ty);
                 if (vt4 != SY_NONE and vt4 != self.ret_ty) {
                     self.fail(110, self.nodes[@as(usize, self.nodes[u].a)].off);
                 }
             } else {
-                if (self.ret_ty != SY_VOID) {
+                if (self.ret_ty != SY_VOID and !(sy_is_error_union(self.ret_ty) and self.wraps.payload(self.ret_ty) == SY_VOID)) {
                     self.fail(110, self.nodes[u].off);
                 }
             }
             return;
         }
         if (k == ND_IF) {
-            self.ck_cond(self.nodes[u].a);
-            if (self.failed()) { return; }
-            self.ck_block(self.nodes[u].b);
+            if ((self.nodes[u].flags & F_CAP) != 0) {
+                var cond: i32 = self.nodes[u].a;
+                var op_ty: i64 = self.ck_expr(cond, SY_NONE);
+                if (self.failed()) { return; }
+                if (!sy_is_optional(op_ty)) {
+                    self.fail(280, self.nodes[@as(usize, cond)].off);
+                    return;
+                }
+                self.push_scope();
+                self.define(self.nodes[u].xoff, self.nodes[u].xlen, self.wraps.payload(op_ty), M_PARAM);
+                self.ck_block(self.nodes[u].b);
+                self.pop_scope();
+            } else {
+                self.ck_cond(self.nodes[u].a);
+                if (self.failed()) { return; }
+                self.ck_block(self.nodes[u].b);
+            }
             if (self.failed()) { return; }
             if (self.nodes[u].c >= 0) { self.ck_stmt(self.nodes[u].c); }
             return;
@@ -1992,7 +2284,7 @@ const Ck = struct {
             }
             return;
         }
-        if (k == ND_DEFER) {
+        if (k == ND_DEFER or k == ND_ERRDEFER) {
             self.ck_stmt(self.nodes[u].a);
             return;
         }
@@ -2002,10 +2294,61 @@ const Ck = struct {
         }
         // An expression statement (the only remaining subset shape); the
         // result type is discarded, exactly like `Stmt::Expr`.
-        self.ck_expr(n, SY_NONE);
+        if (k == ND_FOR) {
+            var it: i32 = self.nodes[u].a;
+            var ty: i64 = self.ck_expr(it, SY_NONE);
+            if (self.failed()) { return; }
+            var elem: i64 = SY_NONE;
+            if (sy_is_slice(ty)) { elem = self.slice_elem_of(ty); }
+            if (sy_is_arr(ty)) { elem = self.arr_elem_of(ty); }
+            if (elem == SY_NONE) {
+                self.fail(300, self.nodes[@as(usize, it)].off);
+                return;
+            }
+            self.push_scope();
+            self.define(self.nodes[u].xoff, self.nodes[u].xlen, elem, M_PARAM);
+            if ((self.nodes[u].flags & F_IDX) != 0) {
+                self.define(self.nodes[u].yoff, self.nodes[u].ylen, SY_USIZE, M_PARAM);
+            }
+            self.loop_depth += 1;
+            self.ck_block(self.nodes[u].b);
+            self.loop_depth -= 1;
+            self.pop_scope();
+            return;
+        }
+        self.ck_value(n, SY_NONE);
     }
 
     // -- items -----------------------------------------------------------------
+
+    fn pointer_receiver(self: *Ck, param: i32, owner: i64) bool {
+        var t: i32 = self.nodes[@as(usize, param)].a;
+        var fl: i64 = self.nodes[@as(usize, t)].flags;
+        if ((fl & F_PTR) == 0 or (fl & (F_OPT | F_ERR | F_SLICE | F_ARRLIT | F_ARRPARAM)) != 0) {
+            return false;
+        }
+        if ((fl & F_THIS) != 0 or str_eq(self.cname(t), "Self")) { return true; }
+        return self.struct_id_of_name(self.cname(t)) == owner;
+    }
+
+    fn register_methods(self: *Ck, owner_node: i32) void {
+        var owner: i64 = self.struct_id_of_name(self.cname(owner_node));
+        var method: i32 = self.nodes[@as(usize, owner_node)].b;
+        while (method >= 0) {
+            var u: usize = @as(usize, method);
+            var row: usize = self.mt_count;
+            var first: i32 = self.nodes[u].a;
+            var has_self: bool = first >= 0 and str_eq(self.cname(first), "self");
+            self.mt_owner[row] = owner;
+            self.mt_noff[row] = self.nodes[u].xoff;
+            self.mt_nlen[row] = self.nodes[u].xlen;
+            self.mt_node[row] = method;
+            self.mt_ismethod[row] = has_self;
+            self.mt_isptr[row] = has_self and self.pointer_receiver(first, owner);
+            self.mt_count += 1;
+            method = self.nodes[u].next;
+        }
+    }
 
     fn ck_func(self: *Ck, fnode: i32) void {
         var u: usize = @as(usize, fnode);
@@ -2016,7 +2359,13 @@ const Ck = struct {
         var p: i32 = self.nodes[u].a;
         while (p >= 0) {
             var pu: usize = @as(usize, p);
-            var pt: i64 = self.resolve_ty(self.nodes[pu].a);
+            var pt: i64 = SY_NONE;
+            if (self.self_ty != SY_NONE and p == self.nodes[u].a and str_eq(self.cname(p), "self")) {
+                pt = self.self_ty;
+                if (self.pointer_receiver(p, sy_struct_id(pt))) { pt = self.ptr_of(self.self_ty); }
+            } else {
+                pt = self.resolve_ty(self.nodes[pu].a);
+            }
             self.define(self.nodes[pu].xoff, self.nodes[pu].xlen, pt, M_PARAM);
             p = self.nodes[pu].next;
         }
@@ -2041,8 +2390,7 @@ fn ss_is_builtin_name(name: []u8) bool {
     return str_eq(name, "print") or str_eq(name, "expect") or str_eq(name, "c_allocator") or str_eq(name, "alloc") or str_eq(name, "free");
 }
 
-/// The stage-28 checker over an ALREADY-DETECTED in-subset module: replay
-/// the Rust pass order and report the first diagnostic, or OK (code 0).
+/// Check an admitted module, returning its first diagnostic or code zero.
 pub fn ss_verdict(a: Allocator, src: []u8, nodes: []Node, root: i32) SsOut {
     var ck: Ck = Ck.init(a, src, nodes);
 
@@ -2129,6 +2477,15 @@ pub fn ss_verdict(a: Allocator, src: []u8, nodes: []Node, root: i32) SsOut {
         cur = nodes[u].next;
     }
 
+    // Pass 1b — collect every struct function before checking bodies, so
+    // methods and associated functions can be called before declaration.
+    cur = root;
+    while (cur >= 0) {
+        var cu: usize = @as(usize, cur);
+        if (nodes[cu].kind == ND_STRUCT) { ck.register_methods(cur); }
+        cur = nodes[cu].next;
+    }
+
     // Pass 2 — top-level consts in source order: the E0311 call rule, the
     // const-eval fold, the annotation check, then the record (so a later
     // const — and every body — resolves earlier ones by name).
@@ -2190,6 +2547,15 @@ pub fn ss_verdict(a: Allocator, src: []u8, nodes: []Node, root: i32) SsOut {
         var u3: usize = @as(usize, cur);
         if (nodes[u3].kind == ND_FN) {
             ck.ck_func(cur);
+        }
+        if (nodes[u3].kind == ND_STRUCT) {
+            ck.self_ty = sy_struct_of(ck.struct_id_of_name(ck.cname(cur)));
+            var method: i32 = nodes[u3].b;
+            while (method >= 0 and !ck.failed()) {
+                ck.ck_func(method);
+                method = nodes[@as(usize, method)].next;
+            }
+            ck.self_ty = SY_NONE;
         }
         if (nodes[u3].kind == ND_TEST) {
             ck.ck_test(cur);

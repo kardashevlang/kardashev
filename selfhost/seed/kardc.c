@@ -80,21 +80,6 @@ static inline kd_struct_MrFile kd_slice_struct_MrFile_get(kd_slice_struct_MrFile
 static inline kd_struct_MrFile *kd_slice_struct_MrFile_at(kd_slice_struct_MrFile s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr + i; }
 static inline kd_slice_struct_MrFile kd_slice_struct_MrFile_alloc(uintptr_t n) { kd_slice_struct_MrFile s; s.ptr = malloc(n * sizeof(kd_struct_MrFile)); if (!s.ptr && n != 0) { fputs("panic: out of memory\n", stderr); exit(101); } s.len = n; return s; }
 typedef struct { kd_slice_uint8_t kd_src; uintptr_t kd_src_len; kd_slice_struct_Node kd_nodes; uintptr_t kd_nd_len; kd_slice_int32_t kd_flat; uintptr_t kd_fl_len; kd_slice_uint8_t kd_pbuf; uintptr_t kd_pb_len; kd_slice_struct_MrFile kd_files; uintptr_t kd_f_len; int64_t kd_kind; int64_t kd_code; uintptr_t kd_pos; uintptr_t kd_std_off; uintptr_t kd_std_len; int64_t kd_first_import; } kd_struct_Mr;
-typedef struct { kd_slice_uint8_t kd_src; kd_slice_struct_Node kd_nodes; bool kd_found; kd_slice_uint8_t kd_word; uintptr_t kd_pos; int32_t kd_root; } kd_struct_SsDet;
-typedef struct { int64_t kd_kind; int64_t kd_val; } kd_struct_EvOut;
-typedef struct { bool kd_found; int64_t kd_ty; int64_t kd_m; } kd_struct_LkOut;
-typedef struct { int64_t kd_lt; int64_t kd_rt; } kd_struct_TyPair;
-typedef struct { bool kd_ok; int64_t kd_ty; bool kd_mutable; } kd_struct_RbOut;
-typedef struct { int64_t kd_code; uintptr_t kd_pos; } kd_struct_SsOut;
-typedef struct { uintptr_t *ptr; uintptr_t len; } kd_slice_uintptr_t;
-static inline uintptr_t kd_slice_uintptr_t_get(kd_slice_uintptr_t s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr[i]; }
-static inline uintptr_t *kd_slice_uintptr_t_at(kd_slice_uintptr_t s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr + i; }
-static inline kd_slice_uintptr_t kd_slice_uintptr_t_alloc(uintptr_t n) { kd_slice_uintptr_t s; s.ptr = malloc(n * sizeof(uintptr_t)); if (!s.ptr && n != 0) { fputs("panic: out of memory\n", stderr); exit(101); } s.len = n; return s; }
-typedef struct { bool *ptr; uintptr_t len; } kd_slice_bool;
-static inline bool kd_slice_bool_get(kd_slice_bool s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr[i]; }
-static inline bool *kd_slice_bool_at(kd_slice_bool s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr + i; }
-static inline kd_slice_bool kd_slice_bool_alloc(uintptr_t n) { kd_slice_bool s; s.ptr = malloc(n * sizeof(bool)); if (!s.ptr && n != 0) { fputs("panic: out of memory\n", stderr); exit(101); } s.len = n; return s; }
-typedef struct { kd_slice_uint8_t kd_src; kd_slice_struct_Node kd_nodes; int64_t kd_dcode; uintptr_t kd_dpos; kd_slice_uintptr_t kd_fn_noff; kd_slice_uintptr_t kd_fn_nlen; kd_slice_int32_t kd_fn_node; uintptr_t kd_fn_count; kd_slice_uintptr_t kd_co_noff; kd_slice_uintptr_t kd_co_nlen; kd_slice_int64_t kd_co_kind; kd_slice_int64_t kd_co_val; kd_slice_int64_t kd_co_ty; uintptr_t kd_co_count; kd_slice_uintptr_t kd_sb_noff; kd_slice_uintptr_t kd_sb_nlen; kd_slice_int64_t kd_sb_ty; kd_slice_int64_t kd_sb_mut; uintptr_t kd_sb_count; kd_slice_uintptr_t kd_sc_start; uintptr_t kd_sc_count; kd_slice_int64_t kd_ar_elem; kd_slice_int64_t kd_ar_alen; uintptr_t kd_ar_count; kd_slice_int64_t kd_sl_elem; uintptr_t kd_sl_count; kd_slice_int64_t kd_pp_pointee; uintptr_t kd_pp_count; kd_slice_uintptr_t kd_st_noff; kd_slice_uintptr_t kd_st_nlen; kd_slice_uintptr_t kd_st_fstart; kd_slice_uintptr_t kd_st_fcount; uintptr_t kd_st_count; kd_slice_uintptr_t kd_fd_noff; kd_slice_uintptr_t kd_fd_nlen; kd_slice_int64_t kd_fd_ty; uintptr_t kd_fd_count; kd_slice_int64_t kd_mt_owner; kd_slice_uintptr_t kd_mt_noff; kd_slice_uintptr_t kd_mt_nlen; kd_slice_int32_t kd_mt_node; kd_slice_bool kd_mt_ismethod; kd_slice_bool kd_mt_isptr; uintptr_t kd_mt_count; int64_t kd_self_ty; bool kd_in_test; int64_t kd_loop_depth; int64_t kd_ret_ty; } kd_struct_Ck;
 typedef struct { kd_slice_uint8_t kd_src; kd_slice_struct_Node kd_nodes; bool kd_found; kd_slice_uint8_t kd_word; uintptr_t kd_pos; int32_t kd_droot; int32_t kd_dfn; bool kd_dmeth; int32_t kd_dctor; bool kd_dself; } kd_struct_Det;
 typedef struct { int32_t kd_rt0; bool kd_ok; } kd_struct_GcSub;
 typedef struct { bool kd_ok; bool kd_isb; int64_t kd_val; } kd_struct_EvRes;
@@ -107,6 +92,10 @@ typedef struct { kd_struct_EmScope *ptr; uintptr_t len; } kd_slice_struct_EmScop
 static inline kd_struct_EmScope kd_slice_struct_EmScope_get(kd_slice_struct_EmScope s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr[i]; }
 static inline kd_struct_EmScope *kd_slice_struct_EmScope_at(kd_slice_struct_EmScope s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr + i; }
 static inline kd_slice_struct_EmScope kd_slice_struct_EmScope_alloc(uintptr_t n) { kd_slice_struct_EmScope s; s.ptr = malloc(n * sizeof(kd_struct_EmScope)); if (!s.ptr && n != 0) { fputs("panic: out of memory\n", stderr); exit(101); } s.len = n; return s; }
+typedef struct { bool *ptr; uintptr_t len; } kd_slice_bool;
+static inline bool kd_slice_bool_get(kd_slice_bool s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr[i]; }
+static inline bool *kd_slice_bool_at(kd_slice_bool s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr + i; }
+static inline kd_slice_bool kd_slice_bool_alloc(uintptr_t n) { kd_slice_bool s; s.ptr = malloc(n * sizeof(bool)); if (!s.ptr && n != 0) { fputs("panic: out of memory\n", stderr); exit(101); } s.len = n; return s; }
 typedef struct { kd_struct_VtEnt *ptr; uintptr_t len; } kd_slice_struct_VtEnt;
 static inline kd_struct_VtEnt kd_slice_struct_VtEnt_get(kd_slice_struct_VtEnt s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr[i]; }
 static inline kd_struct_VtEnt *kd_slice_struct_VtEnt_at(kd_slice_struct_VtEnt s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr + i; }
@@ -120,7 +109,41 @@ static inline kd_struct_CEnt kd_slice_struct_CEnt_get(kd_slice_struct_CEnt s, in
 static inline kd_struct_CEnt *kd_slice_struct_CEnt_at(kd_slice_struct_CEnt s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr + i; }
 static inline kd_slice_struct_CEnt kd_slice_struct_CEnt_alloc(uintptr_t n) { kd_slice_struct_CEnt s; s.ptr = malloc(n * sizeof(kd_struct_CEnt)); if (!s.ptr && n != 0) { fputs("panic: out of memory\n", stderr); exit(101); } s.len = n; return s; }
 typedef struct { kd_slice_uint8_t kd_src; kd_slice_struct_Node kd_nodes; int32_t kd_root; kd_slice_uint8_t kd_out; uintptr_t kd_out_len; int64_t kd_indent; kd_slice_struct_EmScope kd_scopes; uintptr_t kd_sc_len; kd_slice_int32_t kd_defers; kd_slice_bool kd_derr; uintptr_t kd_df_len; kd_slice_struct_VtEnt kd_vts; uintptr_t kd_vt_len; kd_slice_struct_FnSig kd_fns; uintptr_t kd_fn_len; kd_slice_struct_CEnt kd_consts; uintptr_t kd_ct_len; int64_t kd_cur_ret; int64_t kd_str_count; int64_t kd_idx_count; kd_slice_int64_t kd_slices; uintptr_t kd_sl_len; kd_slice_int64_t kd_ar_elem; kd_slice_int64_t kd_ar_len_; uintptr_t kd_ar_count; int64_t kd_for_count; kd_slice_int64_t kd_st_name_off; kd_slice_int64_t kd_st_name_len; kd_slice_int64_t kd_st_f_start; kd_slice_int64_t kd_st_f_count; uintptr_t kd_st_count; kd_slice_int64_t kd_sf_name_off; kd_slice_int64_t kd_sf_name_len; kd_slice_int64_t kd_sf_ty; uintptr_t kd_sf_count; kd_slice_int64_t kd_mt_sid; kd_slice_int64_t kd_mt_noff; kd_slice_int64_t kd_mt_nlen; kd_slice_int64_t kd_mt_ret; kd_slice_int32_t kd_mt_node; kd_slice_bool kd_mt_live; uintptr_t kd_mt_count; kd_slice_int64_t kd_fp_ty; uintptr_t kd_fp_count; kd_slice_int64_t kd_mt_p_start; kd_slice_int64_t kd_mt_p_count; kd_slice_int64_t kd_en_name_off; kd_slice_int64_t kd_en_name_len; kd_slice_int64_t kd_en_v_start; kd_slice_int64_t kd_en_v_count; uintptr_t kd_en_count; kd_slice_int64_t kd_un_name_off; kd_slice_int64_t kd_un_name_len; kd_slice_int64_t kd_un_v_start; kd_slice_int64_t kd_un_v_count; uintptr_t kd_un_count; kd_slice_int64_t kd_uv_name_off; kd_slice_int64_t kd_uv_name_len; kd_slice_int64_t kd_uv_ty; uintptr_t kd_uv_count; kd_slice_int64_t kd_opt_inners; uintptr_t kd_opt_count; kd_slice_int64_t kd_eu_payloads; uintptr_t kd_eu_count; kd_slice_int64_t kd_pt_pointees; kd_slice_bool kd_pt_local; uintptr_t kd_pt_count; uintptr_t kd_pend_loff; int64_t kd_pend_lblid; int64_t kd_label_seq; uintptr_t kd_pend_llen; kd_slice_int64_t kd_er_off; kd_slice_int64_t kd_er_len; uintptr_t kd_er_count; int64_t kd_try_count; int64_t kd_catch_count; int64_t kd_if_count; kd_slice_int64_t kd_ev_name_off; kd_slice_int64_t kd_ev_name_len; kd_slice_int64_t kd_ev_val; uintptr_t kd_ev_count; kd_slice_int64_t kd_gf_noff; kd_slice_int64_t kd_gf_nlen; kd_slice_int32_t kd_gf_node; uintptr_t kd_gf_count; kd_slice_int64_t kd_in_gf; kd_slice_int64_t kd_in_astart; kd_slice_int64_t kd_in_acount; uintptr_t kd_in_count; kd_slice_bool kd_ia_isty; kd_slice_int64_t kd_ia_val; uintptr_t kd_ia_count; kd_slice_int64_t kd_sb_noff; kd_slice_int64_t kd_sb_nlen; kd_slice_bool kd_sb_isty; kd_slice_int64_t kd_sb_val; uintptr_t kd_sb_len; uintptr_t kd_sb_start; uintptr_t kd_sb_end; bool kd_ev_vsubst; kd_slice_int64_t kd_tc_noff; kd_slice_int64_t kd_tc_nlen; kd_slice_int32_t kd_tc_node; uintptr_t kd_tc_count; kd_slice_uint8_t kd_nm_buf; uintptr_t kd_nm_len; kd_slice_int64_t kd_si_st; kd_slice_int64_t kd_si_tc; kd_slice_int64_t kd_si_astart; kd_slice_int64_t kd_si_acount; uintptr_t kd_si_count; kd_slice_int64_t kd_sa_code; uintptr_t kd_sa_count; kd_slice_int64_t kd_pq_si; uintptr_t kd_pq_count; uintptr_t kd_pq_next; kd_slice_int64_t kd_al_noff; kd_slice_int64_t kd_al_nlen; kd_slice_int64_t kd_al_code; uintptr_t kd_al_count; int64_t kd_self_code; kd_slice_int64_t kd_mt_si; bool kd_uses_panic; bool kd_uses_io; bool kd_uses_fileout; bool kd_uses_argv; bool kd_uses_arg; bool kd_is_test; } kd_struct_Em;
+typedef struct { uintptr_t *ptr; uintptr_t len; } kd_slice_uintptr_t;
+static inline uintptr_t kd_slice_uintptr_t_get(kd_slice_uintptr_t s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr[i]; }
+static inline uintptr_t *kd_slice_uintptr_t_at(kd_slice_uintptr_t s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr + i; }
+static inline kd_slice_uintptr_t kd_slice_uintptr_t_alloc(uintptr_t n) { kd_slice_uintptr_t s; s.ptr = malloc(n * sizeof(uintptr_t)); if (!s.ptr && n != 0) { fputs("panic: out of memory\n", stderr); exit(101); } s.len = n; return s; }
 typedef struct { kd_slice_uintptr_t kd_offs; kd_slice_uintptr_t kd_lens; uintptr_t kd_len; } kd_struct_PendList;
+typedef struct { kd_slice_uint8_t kd_src; kd_slice_struct_Node kd_nodes; int32_t kd_root; int64_t kd_code; uintptr_t kd_pos; bool kd_skip; } kd_struct_SgOut;
+typedef struct { uintptr_t kd_off; uintptr_t kd_len; } kd_struct_SgName;
+typedef struct { int32_t kd_node; uintptr_t kd_parameter_count; int32_t kd_struct_body; bool kd_has_value_params; } kd_struct_SgTemplate;
+typedef struct { int32_t kd_node; kd_struct_SgName kd_ty; } kd_struct_SgAlias;
+typedef struct { kd_struct_SgName *ptr; uintptr_t len; } kd_slice_struct_SgName;
+static inline kd_struct_SgName kd_slice_struct_SgName_get(kd_slice_struct_SgName s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr[i]; }
+static inline kd_struct_SgName *kd_slice_struct_SgName_at(kd_slice_struct_SgName s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr + i; }
+static inline kd_slice_struct_SgName kd_slice_struct_SgName_alloc(uintptr_t n) { kd_slice_struct_SgName s; s.ptr = malloc(n * sizeof(kd_struct_SgName)); if (!s.ptr && n != 0) { fputs("panic: out of memory\n", stderr); exit(101); } s.len = n; return s; }
+typedef struct { int32_t kd_template_id; kd_slice_struct_SgName kd_args; kd_struct_SgName kd_name; int32_t kd_parent; int32_t kd_decl; bool kd_linked; } kd_struct_SgInstance;
+typedef struct { kd_struct_SgTemplate *ptr; uintptr_t len; } kd_slice_struct_SgTemplate;
+static inline kd_struct_SgTemplate kd_slice_struct_SgTemplate_get(kd_slice_struct_SgTemplate s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr[i]; }
+static inline kd_struct_SgTemplate *kd_slice_struct_SgTemplate_at(kd_slice_struct_SgTemplate s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr + i; }
+static inline kd_slice_struct_SgTemplate kd_slice_struct_SgTemplate_alloc(uintptr_t n) { kd_slice_struct_SgTemplate s; s.ptr = malloc(n * sizeof(kd_struct_SgTemplate)); if (!s.ptr && n != 0) { fputs("panic: out of memory\n", stderr); exit(101); } s.len = n; return s; }
+typedef struct { kd_struct_SgAlias *ptr; uintptr_t len; } kd_slice_struct_SgAlias;
+static inline kd_struct_SgAlias kd_slice_struct_SgAlias_get(kd_slice_struct_SgAlias s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr[i]; }
+static inline kd_struct_SgAlias *kd_slice_struct_SgAlias_at(kd_slice_struct_SgAlias s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr + i; }
+static inline kd_slice_struct_SgAlias kd_slice_struct_SgAlias_alloc(uintptr_t n) { kd_slice_struct_SgAlias s; s.ptr = malloc(n * sizeof(kd_struct_SgAlias)); if (!s.ptr && n != 0) { fputs("panic: out of memory\n", stderr); exit(101); } s.len = n; return s; }
+typedef struct { kd_struct_SgInstance *ptr; uintptr_t len; } kd_slice_struct_SgInstance;
+static inline kd_struct_SgInstance kd_slice_struct_SgInstance_get(kd_slice_struct_SgInstance s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr[i]; }
+static inline kd_struct_SgInstance *kd_slice_struct_SgInstance_at(kd_slice_struct_SgInstance s, int64_t i) { if (i < 0 || (uint64_t)i >= s.len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } return s.ptr + i; }
+static inline kd_slice_struct_SgInstance kd_slice_struct_SgInstance_alloc(uintptr_t n) { kd_slice_struct_SgInstance s; s.ptr = malloc(n * sizeof(kd_struct_SgInstance)); if (!s.ptr && n != 0) { fputs("panic: out of memory\n", stderr); exit(101); } s.len = n; return s; }
+typedef struct { kd_allocator kd_allocator; kd_slice_uint8_t kd_src; kd_slice_struct_Node kd_input; kd_struct_StrBuilder kd_text; kd_slice_struct_Node kd_nodes; uintptr_t kd_node_count; kd_slice_struct_SgTemplate kd_templates; uintptr_t kd_template_count; kd_slice_struct_SgAlias kd_aliases; uintptr_t kd_alias_count; kd_slice_struct_SgName kd_type_names; uintptr_t kd_type_count; kd_slice_struct_SgInstance kd_instances; uintptr_t kd_instance_count; int32_t kd_active_instance; kd_struct_SgName kd_owner_name; kd_struct_Chain kd_items; int64_t kd_code; uintptr_t kd_pos; bool kd_skip; } kd_struct_Sg;
+typedef struct { kd_slice_int64_t kd_inner; uintptr_t kd_count; } kd_struct_SyWrappedTypes;
+typedef struct { kd_slice_uint8_t kd_src; kd_slice_struct_Node kd_nodes; bool kd_found; kd_slice_uint8_t kd_word; uintptr_t kd_pos; int32_t kd_root; bool kd_in_method; } kd_struct_SsDet;
+typedef struct { int64_t kd_kind; int64_t kd_val; } kd_struct_EvOut;
+typedef struct { bool kd_found; int64_t kd_ty; int64_t kd_m; } kd_struct_LkOut;
+typedef struct { int64_t kd_lt; int64_t kd_rt; } kd_struct_TyPair;
+typedef struct { bool kd_ok; int64_t kd_ty; bool kd_mutable; } kd_struct_RbOut;
+typedef struct { int64_t kd_code; uintptr_t kd_pos; } kd_struct_SsOut;
+typedef struct { kd_struct_SyWrappedTypes kd_wraps; kd_slice_uint8_t kd_src; kd_slice_struct_Node kd_nodes; int64_t kd_dcode; uintptr_t kd_dpos; kd_slice_uintptr_t kd_fn_noff; kd_slice_uintptr_t kd_fn_nlen; kd_slice_int32_t kd_fn_node; uintptr_t kd_fn_count; kd_slice_uintptr_t kd_co_noff; kd_slice_uintptr_t kd_co_nlen; kd_slice_int64_t kd_co_kind; kd_slice_int64_t kd_co_val; kd_slice_int64_t kd_co_ty; uintptr_t kd_co_count; kd_slice_uintptr_t kd_sb_noff; kd_slice_uintptr_t kd_sb_nlen; kd_slice_int64_t kd_sb_ty; kd_slice_int64_t kd_sb_mut; uintptr_t kd_sb_count; kd_slice_uintptr_t kd_sc_start; uintptr_t kd_sc_count; kd_slice_int64_t kd_ar_elem; kd_slice_int64_t kd_ar_alen; uintptr_t kd_ar_count; kd_slice_int64_t kd_sl_elem; uintptr_t kd_sl_count; kd_slice_int64_t kd_pp_pointee; uintptr_t kd_pp_count; kd_slice_uintptr_t kd_st_noff; kd_slice_uintptr_t kd_st_nlen; kd_slice_uintptr_t kd_st_fstart; kd_slice_uintptr_t kd_st_fcount; uintptr_t kd_st_count; kd_slice_uintptr_t kd_fd_noff; kd_slice_uintptr_t kd_fd_nlen; kd_slice_int64_t kd_fd_ty; uintptr_t kd_fd_count; kd_slice_int64_t kd_mt_owner; kd_slice_uintptr_t kd_mt_noff; kd_slice_uintptr_t kd_mt_nlen; kd_slice_int32_t kd_mt_node; kd_slice_bool kd_mt_ismethod; kd_slice_bool kd_mt_isptr; uintptr_t kd_mt_count; int64_t kd_self_ty; bool kd_in_test; int64_t kd_loop_depth; int64_t kd_ret_ty; } kd_struct_Ck;
 typedef struct { kd_slice_struct_SpanPair kd_items; uintptr_t kd_count; } kd_struct_ArrayList__struct_SpanPair;
 typedef struct { kd_slice_struct_Token kd_items; uintptr_t kd_count; } kd_struct_ArrayList__struct_Token;
 typedef struct { bool has; int64_t val; } kd_opt_int64_t;
@@ -343,26 +366,6 @@ static const int64_t kd_PS_BIN_LEVELS = 10;
 static const int64_t kd_MR_OK = 0;
 static const int64_t kd_MR_ERROR = 1;
 static const int64_t kd_MR_SKIP_STD = 2;
-static const int64_t kd_SY_NONE = -1;
-static const int64_t kd_SY_I32 = 0;
-static const int64_t kd_SY_I64 = 1;
-static const int64_t kd_SY_BOOL = 2;
-static const int64_t kd_SY_VOID = 3;
-static const int64_t kd_SY_U8 = 4;
-static const int64_t kd_SY_USIZE = 5;
-static const int64_t kd_SY_I8 = 6;
-static const int64_t kd_SY_I16 = 7;
-static const int64_t kd_SY_U16 = 8;
-static const int64_t kd_SY_U32 = 9;
-static const int64_t kd_SY_U64 = 10;
-static const int64_t kd_SY_ALLOC = 11;
-static const int64_t kd_SY_STRUCT_BASE = 1000000;
-static const int64_t kd_SY_SLICE_BASE = 2000000;
-static const int64_t kd_SY_ARR_BASE = 3000000;
-static const int64_t kd_SY_PTR_BASE = 4000000;
-static const int64_t kd_M_VAR = 0;
-static const int64_t kd_M_PARAM = 1;
-static const int64_t kd_M_CONST = 2;
 static const int64_t kd_ET_VOID = 0;
 static const int64_t kd_ET_I32 = 1;
 static const int64_t kd_ET_I64 = 2;
@@ -389,6 +392,29 @@ static const int64_t kd_ET_ERRU_BASE = 6000000000;
 static const int64_t kd_ET_PTR_BASE = 7000000000;
 static const int64_t kd_ET_UNION_BASE = 8000000000;
 static const int64_t kd_ET_SLICE_UNION_BASE = 9000000000;
+static const int64_t kd_SY_OPTIONAL_BASE = 5000000;
+static const int64_t kd_SY_ERROR_BASE = 6000000;
+static const int64_t kd_SY_NONE = -1;
+static const int64_t kd_SY_I32 = 0;
+static const int64_t kd_SY_I64 = 1;
+static const int64_t kd_SY_BOOL = 2;
+static const int64_t kd_SY_VOID = 3;
+static const int64_t kd_SY_U8 = 4;
+static const int64_t kd_SY_USIZE = 5;
+static const int64_t kd_SY_I8 = 6;
+static const int64_t kd_SY_I16 = 7;
+static const int64_t kd_SY_U16 = 8;
+static const int64_t kd_SY_U32 = 9;
+static const int64_t kd_SY_U64 = 10;
+static const int64_t kd_SY_ALLOC = 11;
+static const int64_t kd_SY_F64 = 12;
+static const int64_t kd_SY_STRUCT_BASE = 1000000;
+static const int64_t kd_SY_SLICE_BASE = 2000000;
+static const int64_t kd_SY_ARR_BASE = 3000000;
+static const int64_t kd_SY_PTR_BASE = 4000000;
+static const int64_t kd_M_VAR = 0;
+static const int64_t kd_M_PARAM = 1;
+static const int64_t kd_M_CONST = 2;
 
 bool kd_str_eq(kd_slice_uint8_t kd_a, kd_slice_uint8_t kd_b);
 kd_slice_uint8_t kd_fmt_i64(kd_allocator kd_a, int64_t kd_v);
@@ -419,19 +445,6 @@ int32_t kd_mr_load(kd_struct_Mr* kd_mr, kd_allocator kd_a, kd_slice_uint8_t kd_f
 void kd_mr_resolve_file(kd_struct_Mr* kd_mr, kd_allocator kd_a, kd_slice_uint8_t kd_norm, uintptr_t kd_import_pos, bool kd_is_root);
 bool kd_mr_named(kd_slice_struct_Node kd_nodes, int32_t kd_n);
 kd_struct_MrOut kd_mr_resolve(kd_allocator kd_a, kd_slice_uint8_t kd_root_path, kd_slice_uint8_t kd_std_path);
-int64_t kd_sy_struct_of(int64_t kd_id);
-bool kd_sy_is_struct(int64_t kd_t);
-int64_t kd_sy_struct_id(int64_t kd_t);
-bool kd_sy_is_slice(int64_t kd_t);
-bool kd_sy_is_arr(int64_t kd_t);
-bool kd_sy_is_aggregate(int64_t kd_t);
-int64_t kd_sy_from_name(kd_slice_uint8_t kd_name);
-bool kd_sy_is_int(int64_t kd_t);
-bool kd_sy_is_numeric(int64_t kd_t);
-bool kd_sy_is_signed(int64_t kd_t);
-kd_struct_SsDet kd_ss_detect(kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root);
-bool kd_ss_is_builtin_name(kd_slice_uint8_t kd_name);
-kd_struct_SsOut kd_ss_verdict(kd_allocator kd_a, kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root);
 int64_t kd_et_slice_of(int64_t kd_elem);
 bool kd_et_is_slice(int64_t kd_t);
 int64_t kd_et_slice_elem(int64_t kd_t);
@@ -483,6 +496,25 @@ kd_slice_uint8_t kd_es_c_escape(kd_allocator kd_a, kd_slice_uint8_t kd_bytes);
 kd_slice_uint8_t kd_es_c_string_literal(kd_allocator kd_a, kd_slice_uint8_t kd_bytes);
 kd_slice_uint8_t kd_es_emit_program(kd_allocator kd_a, kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root);
 kd_slice_uint8_t kd_es_emit_test(kd_allocator kd_a, kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root);
+kd_struct_SgName kd_sg_name(kd_struct_Node kd_n);
+kd_struct_SgOut kd_sg_expand(kd_allocator kd_a, kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root);
+bool kd_sy_is_optional(int64_t kd_t);
+bool kd_sy_is_error_union(int64_t kd_t);
+int64_t kd_sy_struct_of(int64_t kd_id);
+bool kd_sy_is_struct(int64_t kd_t);
+int64_t kd_sy_struct_id(int64_t kd_t);
+bool kd_sy_is_slice(int64_t kd_t);
+bool kd_sy_is_arr(int64_t kd_t);
+bool kd_sy_is_ptr(int64_t kd_t);
+bool kd_sy_is_aggregate(int64_t kd_t);
+int64_t kd_sy_from_name(kd_slice_uint8_t kd_name);
+bool kd_sy_is_int(int64_t kd_t);
+bool kd_sy_is_numeric(int64_t kd_t);
+bool kd_sy_is_signed(int64_t kd_t);
+bool kd_ss_runtime_builtin(kd_slice_uint8_t kd_name);
+kd_struct_SsDet kd_ss_detect(kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root);
+bool kd_ss_is_builtin_name(kd_slice_uint8_t kd_name);
+kd_struct_SsOut kd_ss_verdict(kd_allocator kd_a, kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root);
 int32_t kd_kc_usage(void);
 kd_struct_StrBuilder kd_kc_location(kd_allocator kd_a, kd_slice_uint8_t kd_root, uintptr_t kd_pos);
 int32_t kd_kc_error(kd_allocator kd_a, kd_slice_uint8_t kd_root, uintptr_t kd_pos, int64_t kd_code, kd_slice_uint8_t kd_message);
@@ -616,69 +648,6 @@ void kd_Mr_put_flat(kd_struct_Mr* kd_self, kd_allocator kd_a, int32_t kd_idx);
 uintptr_t kd_Mr_put_path(kd_struct_Mr* kd_self, kd_allocator kd_a, kd_slice_uint8_t kd_p);
 uintptr_t kd_Mr_add_file(kd_struct_Mr* kd_self, kd_allocator kd_a, kd_slice_uint8_t kd_norm, int64_t kd_state);
 int64_t kd_Mr_find_file(kd_struct_Mr* kd_self, kd_slice_uint8_t kd_norm);
-kd_struct_SsDet kd_SsDet_init(kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root);
-bool kd_SsDet_d_is_struct_name(kd_struct_SsDet* kd_self, kd_slice_uint8_t kd_name);
-void kd_SsDet_hit(kd_struct_SsDet* kd_self, kd_slice_uint8_t kd_word, uintptr_t kd_pos);
-kd_slice_uint8_t kd_SsDet_dname(kd_struct_SsDet* kd_self, int32_t kd_n);
-void kd_SsDet_d_type(kd_struct_SsDet* kd_self, int32_t kd_n);
-void kd_SsDet_d_targ(kd_struct_SsDet* kd_self, int32_t kd_n);
-void kd_SsDet_d_args(kd_struct_SsDet* kd_self, int32_t kd_head);
-int64_t kd_SsDet_d_count(kd_struct_SsDet* kd_self, int32_t kd_head);
-void kd_SsDet_d_call(kd_struct_SsDet* kd_self, int32_t kd_n);
-void kd_SsDet_d_expr(kd_struct_SsDet* kd_self, int32_t kd_n);
-void kd_SsDet_d_place(kd_struct_SsDet* kd_self, int32_t kd_n);
-void kd_SsDet_d_block(kd_struct_SsDet* kd_self, int32_t kd_n);
-void kd_SsDet_d_stmt(kd_struct_SsDet* kd_self, int32_t kd_n);
-kd_struct_Ck kd_Ck_init(kd_allocator kd_a, kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes);
-void kd_Ck_deinit(kd_struct_Ck kd_self, kd_allocator kd_a);
-bool kd_Ck_failed(kd_struct_Ck* kd_self);
-void kd_Ck_fail(kd_struct_Ck* kd_self, int64_t kd_code, uintptr_t kd_pos);
-kd_slice_uint8_t kd_Ck_cname(kd_struct_Ck* kd_self, int32_t kd_n);
-int64_t kd_Ck_arr_intern(kd_struct_Ck* kd_self, int64_t kd_elem, int64_t kd_alen);
-int64_t kd_Ck_arr_elem_of(kd_struct_Ck* kd_self, int64_t kd_t);
-int64_t kd_Ck_arr_len_of(kd_struct_Ck* kd_self, int64_t kd_t);
-int64_t kd_Ck_slice_of(kd_struct_Ck* kd_self, int64_t kd_elem);
-int64_t kd_Ck_slice_elem_of(kd_struct_Ck* kd_self, int64_t kd_t);
-int64_t kd_Ck_ptr_of(kd_struct_Ck* kd_self, int64_t kd_pointee);
-bool kd_Ck_is_str(kd_struct_Ck* kd_self, int64_t kd_t);
-int64_t kd_Ck_struct_id_of_name(kd_struct_Ck* kd_self, kd_slice_uint8_t kd_name);
-int64_t kd_Ck_field_ty_of(kd_struct_Ck* kd_self, int64_t kd_sid, kd_slice_uint8_t kd_fname);
-int64_t kd_Ck_resolve_field_ty(kd_struct_Ck* kd_self, int32_t kd_tnode, int64_t kd_owner_id);
-int64_t kd_Ck_resolve_base(kd_struct_Ck* kd_self, kd_slice_uint8_t kd_name);
-int64_t kd_Ck_resolve_ty(kd_struct_Ck* kd_self, int32_t kd_tnode);
-void kd_Ck_push_scope(kd_struct_Ck* kd_self);
-void kd_Ck_pop_scope(kd_struct_Ck* kd_self);
-void kd_Ck_define(kd_struct_Ck* kd_self, uintptr_t kd_noff, uintptr_t kd_nlen, int64_t kd_ty, int64_t kd_m);
-kd_struct_LkOut kd_Ck_lookup(kd_struct_Ck* kd_self, kd_slice_uint8_t kd_name);
-int32_t kd_Ck_fn_of(kd_struct_Ck* kd_self, kd_slice_uint8_t kd_name);
-kd_struct_EvOut kd_Ck_ev(kd_struct_Ck* kd_self, int32_t kd_n);
-kd_struct_EvOut kd_Ck_ev_bin(kd_struct_Ck* kd_self, int64_t kd_op, kd_struct_EvOut kd_l, kd_struct_EvOut kd_r, uintptr_t kd_pos);
-bool kd_Ck_is_flex(kd_struct_Ck* kd_self, int32_t kd_n);
-int64_t kd_Ck_ck_expr(kd_struct_Ck* kd_self, int32_t kd_n, int64_t kd_expected);
-int64_t kd_Ck_chain_len(kd_struct_Ck* kd_self, int32_t kd_head);
-void kd_Ck_ck_int_at(kd_struct_Ck* kd_self, int32_t kd_n);
-bool kd_Ck_ck_is_place(kd_struct_Ck* kd_self, int32_t kd_n);
-int64_t kd_Ck_ck_alit(kd_struct_Ck* kd_self, int32_t kd_n);
-int64_t kd_Ck_ck_index(kd_struct_Ck* kd_self, int32_t kd_n);
-int64_t kd_Ck_ck_slicex(kd_struct_Ck* kd_self, int32_t kd_n);
-int64_t kd_Ck_ck_field(kd_struct_Ck* kd_self, int32_t kd_n);
-int64_t kd_Ck_field_type_of(kd_struct_Ck* kd_self, int64_t kd_base, kd_slice_uint8_t kd_fname, uintptr_t kd_pos);
-int64_t kd_Ck_ck_slit(kd_struct_Ck* kd_self, int32_t kd_n);
-int64_t kd_Ck_ck_as(kd_struct_Ck* kd_self, int32_t kd_n);
-int64_t kd_Ck_ck_unary(kd_struct_Ck* kd_self, int32_t kd_n, int64_t kd_expected);
-kd_struct_TyPair kd_Ck_ck_operands(kd_struct_Ck* kd_self, int32_t kd_l, int32_t kd_r, int64_t kd_expected);
-int64_t kd_Ck_ck_binary(kd_struct_Ck* kd_self, int32_t kd_n, int64_t kd_expected);
-int64_t kd_Ck_ck_call(kd_struct_Ck* kd_self, int32_t kd_n);
-int64_t kd_Ck_arg_count(kd_struct_Ck* kd_self, int32_t kd_n);
-void kd_Ck_ck_alloc_arg(kd_struct_Ck* kd_self, int32_t kd_n);
-void kd_Ck_ck_cond(kd_struct_Ck* kd_self, int32_t kd_n);
-void kd_Ck_ck_block(kd_struct_Ck* kd_self, int32_t kd_n);
-void kd_Ck_ck_compound(kd_struct_Ck* kd_self, int64_t kd_place_ty, int32_t kd_rhs, uintptr_t kd_stmt_off);
-kd_struct_RbOut kd_Ck_ck_index_base(kd_struct_Ck* kd_self, int32_t kd_n);
-int64_t kd_Ck_ck_place(kd_struct_Ck* kd_self, int32_t kd_n);
-void kd_Ck_ck_stmt(kd_struct_Ck* kd_self, int32_t kd_n);
-void kd_Ck_ck_func(kd_struct_Ck* kd_self, int32_t kd_fnode);
-void kd_Ck_ck_test(kd_struct_Ck* kd_self, int32_t kd_tnode);
 kd_struct_Det kd_Det_init(kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root);
 kd_slice_uint8_t kd_Det_dt_name(kd_struct_Det* kd_self, int32_t kd_n);
 bool kd_Det_is_type_param(kd_struct_Det* kd_self, kd_slice_uint8_t kd_name);
@@ -799,6 +768,7 @@ kd_struct_EvRes kd_Em_eval_binary(kd_struct_Em* kd_self, int64_t kd_op, kd_struc
 kd_slice_uint8_t kd_Em_trunc_back(kd_struct_Em* kd_self, kd_allocator kd_a, int64_t kd_t, kd_slice_uint8_t kd_s);
 kd_slice_uint8_t kd_Em_const_literal(kd_struct_Em* kd_self, kd_allocator kd_a, kd_struct_EvRes kd_v);
 bool kd_Em_is_ptr_to_struct(kd_struct_Em* kd_self, kd_allocator kd_a, int32_t kd_n);
+int64_t kd_Em_associated_receiver(kd_struct_Em* kd_self, kd_allocator kd_a, int32_t kd_n);
 int64_t kd_Em_type_of_expr(kd_struct_Em* kd_self, kd_allocator kd_a, int32_t kd_n);
 kd_slice_uint8_t kd_Em_emit_coerced(kd_struct_Em* kd_self, kd_allocator kd_a, int32_t kd_n, int64_t kd_expected);
 kd_slice_uint8_t kd_Em_coerce_str(kd_struct_Em* kd_self, kd_allocator kd_a, kd_slice_uint8_t kd_raw, int64_t kd_src, int64_t kd_expected);
@@ -883,6 +853,108 @@ kd_struct_PendList kd_PendList_init(kd_allocator kd_a);
 void kd_PendList_push(kd_struct_PendList* kd_self, kd_allocator kd_a, uintptr_t kd_off, uintptr_t kd_len);
 bool kd_PendList_contains(kd_struct_PendList* kd_self, kd_slice_uint8_t kd_src, kd_slice_uint8_t kd_name);
 void kd_PendList_deinit(kd_struct_PendList* kd_self, kd_allocator kd_a);
+kd_struct_Sg kd_Sg_init(kd_allocator kd_a, kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_input, uintptr_t kd_items);
+void kd_Sg_err(kd_struct_Sg* kd_self, int64_t kd_code, uintptr_t kd_pos);
+void kd_Sg_unsupported(kd_struct_Sg* kd_self, uintptr_t kd_pos);
+kd_slice_uint8_t kd_Sg_bytes(kd_struct_Sg* kd_self, kd_struct_SgName kd_n);
+bool kd_Sg_same(kd_struct_Sg* kd_self, kd_struct_SgName kd_l, kd_struct_SgName kd_r);
+kd_struct_Node kd_Sg_original(kd_struct_Sg* kd_self, int32_t kd_n);
+int32_t kd_Sg_push(kd_struct_Sg* kd_self, kd_struct_Node kd_node);
+void kd_Sg_register_fn(kd_struct_Sg* kd_self, int32_t kd_id);
+int32_t kd_Sg_template(kd_struct_Sg* kd_self, kd_struct_SgName kd_name);
+int32_t kd_Sg_constructor(kd_struct_Sg* kd_self, kd_struct_SgName kd_name);
+int32_t kd_Sg_alias_of(kd_struct_Sg* kd_self, kd_struct_SgName kd_name);
+kd_struct_SgName kd_Sg_substituted(kd_struct_Sg* kd_self, kd_struct_SgName kd_name);
+kd_struct_SgName kd_Sg_concrete(kd_struct_Sg* kd_self, kd_struct_SgName kd_name);
+bool kd_Sg_known(kd_struct_Sg* kd_self, kd_struct_SgName kd_name);
+kd_struct_SgName kd_Sg_intern(kd_struct_Sg* kd_self, int32_t kd_template_id, kd_slice_struct_SgName kd_args, uintptr_t kd_pos);
+kd_struct_SgName kd_Sg_apply(kd_struct_Sg* kd_self, int32_t kd_template_id, int32_t kd_head, uintptr_t kd_pos);
+int32_t kd_Sg_copies(kd_struct_Sg* kd_self, int32_t kd_head);
+int32_t kd_Sg_ident(kd_struct_Sg* kd_self, kd_struct_Node kd_basis, kd_struct_SgName kd_name);
+int32_t kd_Sg_copy_one(kd_struct_Sg* kd_self, int32_t kd_id);
+void kd_Sg_materialize(kd_struct_Sg* kd_self, uintptr_t kd_index);
+bool kd_Sg_ready(kd_struct_Sg* kd_self, uintptr_t kd_index);
+void kd_Sg_expand(kd_struct_Sg* kd_self, int32_t kd_root);
+kd_struct_SyWrappedTypes kd_SyWrappedTypes_init(kd_allocator kd_a, uintptr_t kd_nodes);
+int64_t kd_SyWrappedTypes_wrap(kd_struct_SyWrappedTypes* kd_self, int64_t kd_band, int64_t kd_inner);
+int64_t kd_SyWrappedTypes_payload(kd_struct_SyWrappedTypes* kd_self, int64_t kd_t);
+kd_struct_SsDet kd_SsDet_init(kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root);
+bool kd_SsDet_d_is_struct_name(kd_struct_SsDet* kd_self, kd_slice_uint8_t kd_name);
+void kd_SsDet_hit(kd_struct_SsDet* kd_self, kd_slice_uint8_t kd_word, uintptr_t kd_pos);
+kd_slice_uint8_t kd_SsDet_dname(kd_struct_SsDet* kd_self, int32_t kd_n);
+void kd_SsDet_d_type(kd_struct_SsDet* kd_self, int32_t kd_n);
+void kd_SsDet_d_targ(kd_struct_SsDet* kd_self, int32_t kd_n);
+void kd_SsDet_d_args(kd_struct_SsDet* kd_self, int32_t kd_head);
+int64_t kd_SsDet_d_count(kd_struct_SsDet* kd_self, int32_t kd_head);
+void kd_SsDet_d_call(kd_struct_SsDet* kd_self, int32_t kd_n);
+void kd_SsDet_d_expr(kd_struct_SsDet* kd_self, int32_t kd_n);
+void kd_SsDet_d_place(kd_struct_SsDet* kd_self, int32_t kd_n);
+void kd_SsDet_d_block(kd_struct_SsDet* kd_self, int32_t kd_n);
+void kd_SsDet_d_stmt(kd_struct_SsDet* kd_self, int32_t kd_n);
+kd_struct_Ck kd_Ck_init(kd_allocator kd_a, kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes);
+void kd_Ck_deinit(kd_struct_Ck kd_self, kd_allocator kd_a);
+bool kd_Ck_failed(kd_struct_Ck* kd_self);
+void kd_Ck_fail(kd_struct_Ck* kd_self, int64_t kd_code, uintptr_t kd_pos);
+kd_slice_uint8_t kd_Ck_cname(kd_struct_Ck* kd_self, int32_t kd_n);
+int64_t kd_Ck_arr_intern(kd_struct_Ck* kd_self, int64_t kd_elem, int64_t kd_alen);
+int64_t kd_Ck_arr_elem_of(kd_struct_Ck* kd_self, int64_t kd_t);
+int64_t kd_Ck_arr_len_of(kd_struct_Ck* kd_self, int64_t kd_t);
+int64_t kd_Ck_slice_of(kd_struct_Ck* kd_self, int64_t kd_elem);
+int64_t kd_Ck_slice_elem_of(kd_struct_Ck* kd_self, int64_t kd_t);
+int64_t kd_Ck_ptr_of(kd_struct_Ck* kd_self, int64_t kd_pointee);
+int64_t kd_Ck_ptr_pointee_of(kd_struct_Ck* kd_self, int64_t kd_t);
+bool kd_Ck_is_str(kd_struct_Ck* kd_self, int64_t kd_t);
+int64_t kd_Ck_struct_id_of_name(kd_struct_Ck* kd_self, kd_slice_uint8_t kd_name);
+int64_t kd_Ck_field_ty_of(kd_struct_Ck* kd_self, int64_t kd_sid, kd_slice_uint8_t kd_fname);
+int64_t kd_Ck_method_of(kd_struct_Ck* kd_self, int64_t kd_sid, kd_slice_uint8_t kd_name);
+int64_t kd_Ck_resolve_field_ty(kd_struct_Ck* kd_self, int32_t kd_tnode, int64_t kd_owner_id);
+int64_t kd_Ck_resolve_base(kd_struct_Ck* kd_self, kd_slice_uint8_t kd_name);
+int64_t kd_Ck_resolve_ty(kd_struct_Ck* kd_self, int32_t kd_tnode);
+void kd_Ck_push_scope(kd_struct_Ck* kd_self);
+void kd_Ck_pop_scope(kd_struct_Ck* kd_self);
+void kd_Ck_define(kd_struct_Ck* kd_self, uintptr_t kd_noff, uintptr_t kd_nlen, int64_t kd_ty, int64_t kd_m);
+kd_struct_LkOut kd_Ck_lookup(kd_struct_Ck* kd_self, kd_slice_uint8_t kd_name);
+int32_t kd_Ck_fn_of(kd_struct_Ck* kd_self, kd_slice_uint8_t kd_name);
+kd_struct_EvOut kd_Ck_ev(kd_struct_Ck* kd_self, int32_t kd_n);
+kd_struct_EvOut kd_Ck_ev_bin(kd_struct_Ck* kd_self, int64_t kd_op, kd_struct_EvOut kd_l, kd_struct_EvOut kd_r, uintptr_t kd_pos);
+bool kd_Ck_is_flex(kd_struct_Ck* kd_self, int32_t kd_n);
+int64_t kd_Ck_ck_coerce(kd_struct_Ck* kd_self, int32_t kd_expr, int64_t kd_expected);
+int64_t kd_Ck_ck_value(kd_struct_Ck* kd_self, int32_t kd_expr, int64_t kd_expected);
+int64_t kd_Ck_ck_unwrap(kd_struct_Ck* kd_self, int32_t kd_n, int64_t kd_expected);
+int64_t kd_Ck_ck_expr(kd_struct_Ck* kd_self, int32_t kd_n, int64_t kd_expected);
+int64_t kd_Ck_chain_len(kd_struct_Ck* kd_self, int32_t kd_head);
+void kd_Ck_ck_int_at(kd_struct_Ck* kd_self, int32_t kd_n);
+bool kd_Ck_ck_is_place(kd_struct_Ck* kd_self, int32_t kd_n);
+int64_t kd_Ck_place_type_query(kd_struct_Ck* kd_self, int32_t kd_n);
+bool kd_Ck_addr_const_root(kd_struct_Ck* kd_self, int32_t kd_n);
+int64_t kd_Ck_ck_addressable(kd_struct_Ck* kd_self, int32_t kd_n);
+int64_t kd_Ck_ck_alit(kd_struct_Ck* kd_self, int32_t kd_n);
+int64_t kd_Ck_ck_index(kd_struct_Ck* kd_self, int32_t kd_n);
+int64_t kd_Ck_ck_slicex(kd_struct_Ck* kd_self, int32_t kd_n);
+int64_t kd_Ck_ck_field(kd_struct_Ck* kd_self, int32_t kd_n);
+int64_t kd_Ck_field_type_of(kd_struct_Ck* kd_self, int64_t kd_base, kd_slice_uint8_t kd_fname, uintptr_t kd_pos);
+int64_t kd_Ck_ck_slit(kd_struct_Ck* kd_self, int32_t kd_n);
+int64_t kd_Ck_ck_as(kd_struct_Ck* kd_self, int32_t kd_n);
+void kd_Ck_ck_argument(kd_struct_Ck* kd_self, int32_t kd_arg, int64_t kd_want, int64_t kd_code);
+int64_t kd_Ck_ck_builtin(kd_struct_Ck* kd_self, int32_t kd_n, int64_t kd_expected);
+int64_t kd_Ck_ck_unary(kd_struct_Ck* kd_self, int32_t kd_n, int64_t kd_expected);
+kd_struct_TyPair kd_Ck_ck_operands(kd_struct_Ck* kd_self, int32_t kd_l, int32_t kd_r, int64_t kd_expected);
+int64_t kd_Ck_ck_binary(kd_struct_Ck* kd_self, int32_t kd_n, int64_t kd_expected);
+int64_t kd_Ck_method_type(kd_struct_Ck* kd_self, int64_t kd_owner, int32_t kd_type_node);
+int64_t kd_Ck_ck_method_call(kd_struct_Ck* kd_self, int32_t kd_n);
+int64_t kd_Ck_ck_call(kd_struct_Ck* kd_self, int32_t kd_n);
+int64_t kd_Ck_arg_count(kd_struct_Ck* kd_self, int32_t kd_n);
+void kd_Ck_ck_alloc_arg(kd_struct_Ck* kd_self, int32_t kd_n);
+void kd_Ck_ck_cond(kd_struct_Ck* kd_self, int32_t kd_n);
+void kd_Ck_ck_block(kd_struct_Ck* kd_self, int32_t kd_n);
+void kd_Ck_ck_compound(kd_struct_Ck* kd_self, int64_t kd_place_ty, int32_t kd_rhs, uintptr_t kd_stmt_off);
+kd_struct_RbOut kd_Ck_ck_index_base(kd_struct_Ck* kd_self, int32_t kd_n);
+int64_t kd_Ck_ck_place(kd_struct_Ck* kd_self, int32_t kd_n);
+void kd_Ck_ck_stmt(kd_struct_Ck* kd_self, int32_t kd_n);
+bool kd_Ck_pointer_receiver(kd_struct_Ck* kd_self, int32_t kd_param, int64_t kd_owner);
+void kd_Ck_register_methods(kd_struct_Ck* kd_self, int32_t kd_owner_node);
+void kd_Ck_ck_func(kd_struct_Ck* kd_self, int32_t kd_fnode);
+void kd_Ck_ck_test(kd_struct_Ck* kd_self, int32_t kd_tnode);
 kd_struct_ArrayList__struct_SpanPair kd_ArrayList__struct_SpanPair_init(kd_allocator kd_a);
 void kd_ArrayList__struct_SpanPair_push(kd_struct_ArrayList__struct_SpanPair* kd_self, kd_allocator kd_a, kd_struct_SpanPair kd_x);
 kd_struct_SpanPair kd_ArrayList__struct_SpanPair_get(kd_struct_ArrayList__struct_SpanPair kd_self, uintptr_t kd_i);
@@ -1614,326 +1686,7 @@ kd_struct_MrOut kd_mr_resolve(kd_allocator kd_a, kd_slice_uint8_t kd_root_path, 
             (kd_slice_struct_Node_at((kd_mr).kd_nodes, ((uintptr_t)(kd_prev)))->kd_next) = ((0 - 1));
         }
     }
-    return (((kd_struct_MrOut){ .kd_kind = (kd_mr).kd_kind, .kd_code = (kd_mr).kd_code, .kd_pos = (kd_mr).kd_pos, .kd_src = (( (0) < 0 || ((kd_mr).kd_src_len) < (0) || ((kd_mr).kd_src_len) > (((kd_mr).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((kd_mr).kd_src).ptr + (0), .len = ((kd_mr).kd_src_len) - (0) }), .kd_nodes = (kd_mr).kd_nodes, .kd_root = kd_head, .kd_first_import = (kd_mr).kd_first_import }));
-}
-
-int64_t kd_sy_struct_of(int64_t kd_id) {
-    return ((kd_SY_STRUCT_BASE + kd_id));
-}
-
-bool kd_sy_is_struct(int64_t kd_t) {
-    return (((kd_t >= kd_SY_STRUCT_BASE) && (kd_t < kd_SY_SLICE_BASE)));
-}
-
-int64_t kd_sy_struct_id(int64_t kd_t) {
-    return ((kd_t - kd_SY_STRUCT_BASE));
-}
-
-bool kd_sy_is_slice(int64_t kd_t) {
-    return (((kd_t >= kd_SY_SLICE_BASE) && (kd_t < kd_SY_ARR_BASE)));
-}
-
-bool kd_sy_is_arr(int64_t kd_t) {
-    return (((kd_t >= kd_SY_ARR_BASE) && (kd_t < kd_SY_PTR_BASE)));
-}
-
-bool kd_sy_is_aggregate(int64_t kd_t) {
-    return ((kd_sy_is_slice(kd_t) || kd_sy_is_arr(kd_t)));
-}
-
-int64_t kd_sy_from_name(kd_slice_uint8_t kd_name) {
-    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"i32", .len = 3 }))) {
-        return (kd_SY_I32);
-    }
-    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"i64", .len = 3 }))) {
-        return (kd_SY_I64);
-    }
-    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"bool", .len = 4 }))) {
-        return (kd_SY_BOOL);
-    }
-    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"void", .len = 4 }))) {
-        return (kd_SY_VOID);
-    }
-    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"u8", .len = 2 }))) {
-        return (kd_SY_U8);
-    }
-    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"usize", .len = 5 }))) {
-        return (kd_SY_USIZE);
-    }
-    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"i8", .len = 2 }))) {
-        return (kd_SY_I8);
-    }
-    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"i16", .len = 3 }))) {
-        return (kd_SY_I16);
-    }
-    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"u16", .len = 3 }))) {
-        return (kd_SY_U16);
-    }
-    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"u32", .len = 3 }))) {
-        return (kd_SY_U32);
-    }
-    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"u64", .len = 3 }))) {
-        return (kd_SY_U64);
-    }
-    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"Allocator", .len = 9 }))) {
-        return (kd_SY_ALLOC);
-    }
-    return (kd_SY_NONE);
-}
-
-bool kd_sy_is_int(int64_t kd_t) {
-    return ((((((((((kd_t == kd_SY_I8) || (kd_t == kd_SY_I16)) || (kd_t == kd_SY_I32)) || (kd_t == kd_SY_I64)) || (kd_t == kd_SY_U8)) || (kd_t == kd_SY_U16)) || (kd_t == kd_SY_U32)) || (kd_t == kd_SY_U64)) || (kd_t == kd_SY_USIZE)));
-}
-
-bool kd_sy_is_numeric(int64_t kd_t) {
-    return (kd_sy_is_int(kd_t));
-}
-
-bool kd_sy_is_signed(int64_t kd_t) {
-    return (((((kd_t == kd_SY_I8) || (kd_t == kd_SY_I16)) || (kd_t == kd_SY_I32)) || (kd_t == kd_SY_I64)));
-}
-
-kd_struct_SsDet kd_ss_detect(kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root) {
-    kd_struct_SsDet kd_d = kd_SsDet_init(kd_src, kd_nodes, kd_root);
-    int32_t kd_cur = kd_root;
-    while ((kd_cur >= 0)) {
-        uintptr_t kd_u = ((uintptr_t)(kd_cur));
-        uint8_t kd_k = (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_kind;
-        if ((kd_k == kd_ND_IMPORT)) {
-            kd_SsDet_hit((&(kd_d)), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"import", .len = 6 }), (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_off);
-            return (kd_d);
-        }
-        if ((kd_k == kd_ND_STRUCT)) {
-            if (((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_b >= 0)) {
-                kd_SsDet_hit((&(kd_d)), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"method", .len = 6 }), (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_off);
-                return (kd_d);
-            }
-            int32_t kd_f = (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_a;
-            while ((kd_f >= 0)) {
-                uintptr_t kd_fu = ((uintptr_t)(kd_f));
-                kd_SsDet_d_type((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_a);
-                if ((kd_d).kd_found) {
-                    return (kd_d);
-                }
-                kd_f = (kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_next;
-            }
-        }
-        if ((((kd_k == kd_ND_ENUM) || (kd_k == kd_ND_UNION)) || (kd_k == kd_ND_ERRSET))) {
-            kd_SsDet_hit((&(kd_d)), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"item", .len = 4 }), (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_off);
-            return (kd_d);
-        }
-        if ((kd_k == kd_ND_FN)) {
-            int32_t kd_p = (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_a;
-            while ((kd_p >= 0)) {
-                uintptr_t kd_pu = ((uintptr_t)(kd_p));
-                if ((((kd_slice_struct_Node_get(kd_nodes, kd_pu)).kd_flags & kd_F_COMPTIME) != 0)) {
-                    kd_SsDet_hit((&(kd_d)), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"generic-param", .len = 13 }), (kd_slice_struct_Node_get(kd_nodes, kd_pu)).kd_off);
-                    return (kd_d);
-                }
-                kd_SsDet_d_type((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_pu)).kd_a);
-                if ((kd_d).kd_found) {
-                    return (kd_d);
-                }
-                kd_p = (kd_slice_struct_Node_get(kd_nodes, kd_pu)).kd_next;
-            }
-            kd_SsDet_d_type((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_b);
-            if ((kd_d).kd_found) {
-                return (kd_d);
-            }
-            kd_SsDet_d_block((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_c);
-            if ((kd_d).kd_found) {
-                return (kd_d);
-            }
-        }
-        if ((kd_k == kd_ND_CONST)) {
-            if (((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_a >= 0)) {
-                kd_SsDet_d_type((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_a);
-                if ((kd_d).kd_found) {
-                    return (kd_d);
-                }
-            }
-            kd_SsDet_d_expr((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_b);
-            if ((kd_d).kd_found) {
-                return (kd_d);
-            }
-        }
-        if ((kd_k == kd_ND_TEST)) {
-            kd_SsDet_d_block((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_a);
-            if ((kd_d).kd_found) {
-                return (kd_d);
-            }
-        }
-        kd_cur = (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_next;
-    }
-    return (kd_d);
-}
-
-bool kd_ss_is_builtin_name(kd_slice_uint8_t kd_name) {
-    return (((((kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"print", .len = 5 })) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"expect", .len = 6 }))) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"c_allocator", .len = 11 }))) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"alloc", .len = 5 }))) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"free", .len = 4 }))));
-}
-
-kd_struct_SsOut kd_ss_verdict(kd_allocator kd_a, kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root) {
-    kd_struct_Ck kd_ck = kd_Ck_init(kd_a, kd_src, kd_nodes);
-    int32_t kd_c0 = kd_root;
-    while ((kd_c0 >= 0)) {
-        uintptr_t kd_z = ((uintptr_t)(kd_c0));
-        if (((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_kind == kd_ND_STRUCT)) {
-            if ((kd_Ck_struct_id_of_name((&(kd_ck)), (( ((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xoff) < 0 || (((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xlen)) < ((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xoff) || (((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xlen)) > ((kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = (kd_src).ptr + ((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xoff), .len = (((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xlen)) - ((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xoff) })) < 0)) {
-                { int64_t __kd_idx0 = ((kd_ck).kd_st_count); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= ((kd_ck).kd_st_noff).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_st_noff).ptr[__kd_idx0] = ((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xoff); }
-                { int64_t __kd_idx1 = ((kd_ck).kd_st_count); if (__kd_idx1 < 0 || (uint64_t)__kd_idx1 >= ((kd_ck).kd_st_nlen).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_st_nlen).ptr[__kd_idx1] = ((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xlen); }
-                { int64_t __kd_idx2 = ((kd_ck).kd_st_count); if (__kd_idx2 < 0 || (uint64_t)__kd_idx2 >= ((kd_ck).kd_st_fstart).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_st_fstart).ptr[__kd_idx2] = (0); }
-                { int64_t __kd_idx3 = ((kd_ck).kd_st_count); if (__kd_idx3 < 0 || (uint64_t)__kd_idx3 >= ((kd_ck).kd_st_fcount).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_st_fcount).ptr[__kd_idx3] = (0); }
-                {
-                    uintptr_t *__kd_pl4 = (&((kd_ck).kd_st_count));
-                    *__kd_pl4 = *__kd_pl4 + (1);
-                }
-            }
-        }
-        kd_c0 = (kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_next;
-    }
-    int32_t kd_c1 = kd_root;
-    while ((kd_c1 >= 0)) {
-        uintptr_t kd_y = ((uintptr_t)(kd_c1));
-        if (((kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_kind == kd_ND_STRUCT)) {
-            int64_t kd_owner = kd_Ck_struct_id_of_name((&(kd_ck)), (( ((kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xoff) < 0 || (((kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xlen)) < ((kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xoff) || (((kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xlen)) > ((kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = (kd_src).ptr + ((kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xoff), .len = (((kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xlen)) - ((kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xoff) }));
-            uintptr_t kd_os = ((uintptr_t)(kd_owner));
-            { int64_t __kd_idx5 = (kd_os); if (__kd_idx5 < 0 || (uint64_t)__kd_idx5 >= ((kd_ck).kd_st_fstart).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_st_fstart).ptr[__kd_idx5] = ((kd_ck).kd_fd_count); }
-            int32_t kd_f = (kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_a;
-            while ((kd_f >= 0)) {
-                uintptr_t kd_fu = ((uintptr_t)(kd_f));
-                kd_slice_uint8_t kd_fname = (( ((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xoff) < 0 || (((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xlen)) < ((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xoff) || (((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xlen)) > ((kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = (kd_src).ptr + ((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xoff), .len = (((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xlen)) - ((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xoff) });
-                bool kd_dup = false;
-                uintptr_t kd_q = kd_slice_uintptr_t_get((kd_ck).kd_st_fstart, kd_os);
-                while ((kd_q < (kd_ck).kd_fd_count)) {
-                    if (kd_str_eq((( (kd_slice_uintptr_t_get((kd_ck).kd_fd_noff, kd_q)) < 0 || ((kd_slice_uintptr_t_get((kd_ck).kd_fd_noff, kd_q) + kd_slice_uintptr_t_get((kd_ck).kd_fd_nlen, kd_q))) < (kd_slice_uintptr_t_get((kd_ck).kd_fd_noff, kd_q)) || ((kd_slice_uintptr_t_get((kd_ck).kd_fd_noff, kd_q) + kd_slice_uintptr_t_get((kd_ck).kd_fd_nlen, kd_q))) > ((kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = (kd_src).ptr + (kd_slice_uintptr_t_get((kd_ck).kd_fd_noff, kd_q)), .len = ((kd_slice_uintptr_t_get((kd_ck).kd_fd_noff, kd_q) + kd_slice_uintptr_t_get((kd_ck).kd_fd_nlen, kd_q))) - (kd_slice_uintptr_t_get((kd_ck).kd_fd_noff, kd_q)) }), kd_fname)) {
-                        kd_dup = true;
-                    }
-                    kd_q = kd_q + (1);
-                }
-                if (kd_dup) {
-                    kd_Ck_fail((&(kd_ck)), 162, (kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_off);
-                } else {
-                    int64_t kd_fty = kd_Ck_resolve_field_ty((&(kd_ck)), (kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_a, kd_owner);
-                    if ((kd_fty == kd_SY_NONE)) {
-                        kd_fty = kd_SY_I64;
-                    }
-                    { int64_t __kd_idx6 = ((kd_ck).kd_fd_count); if (__kd_idx6 < 0 || (uint64_t)__kd_idx6 >= ((kd_ck).kd_fd_noff).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_fd_noff).ptr[__kd_idx6] = ((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xoff); }
-                    { int64_t __kd_idx7 = ((kd_ck).kd_fd_count); if (__kd_idx7 < 0 || (uint64_t)__kd_idx7 >= ((kd_ck).kd_fd_nlen).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_fd_nlen).ptr[__kd_idx7] = ((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xlen); }
-                    { int64_t __kd_idx8 = ((kd_ck).kd_fd_count); if (__kd_idx8 < 0 || (uint64_t)__kd_idx8 >= ((kd_ck).kd_fd_ty).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_fd_ty).ptr[__kd_idx8] = (kd_fty); }
-                    {
-                        uintptr_t *__kd_pl9 = (&((kd_ck).kd_fd_count));
-                        *__kd_pl9 = *__kd_pl9 + (1);
-                    }
-                }
-                if (kd_Ck_failed((&(kd_ck)))) {
-                    kd_struct_SsOut kd_out0 = ((kd_struct_SsOut){ .kd_code = (kd_ck).kd_dcode, .kd_pos = (kd_ck).kd_dpos });
-                    kd_Ck_deinit(kd_ck, kd_a);
-                    return (kd_out0);
-                }
-                kd_f = (kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_next;
-            }
-            { int64_t __kd_idx10 = (kd_os); if (__kd_idx10 < 0 || (uint64_t)__kd_idx10 >= ((kd_ck).kd_st_fcount).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_st_fcount).ptr[__kd_idx10] = (((kd_ck).kd_fd_count - kd_slice_uintptr_t_get((kd_ck).kd_st_fstart, kd_os))); }
-        }
-        kd_c1 = (kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_next;
-    }
-    int32_t kd_cur = kd_root;
-    while ((kd_cur >= 0)) {
-        uintptr_t kd_u = ((uintptr_t)(kd_cur));
-        if (((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_kind == kd_ND_FN)) {
-            if (kd_ss_is_builtin_name((( ((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xoff) < 0 || (((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xlen)) < ((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xoff) || (((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xlen)) > ((kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = (kd_src).ptr + ((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xoff), .len = (((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xlen)) - ((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xoff) }))) {
-                kd_Ck_fail((&(kd_ck)), 101, (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_off);
-                kd_struct_SsOut kd_out1 = ((kd_struct_SsOut){ .kd_code = (kd_ck).kd_dcode, .kd_pos = (kd_ck).kd_dpos });
-                kd_Ck_deinit(kd_ck, kd_a);
-                return (kd_out1);
-            }
-            { int64_t __kd_idx11 = ((kd_ck).kd_fn_count); if (__kd_idx11 < 0 || (uint64_t)__kd_idx11 >= ((kd_ck).kd_fn_noff).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_fn_noff).ptr[__kd_idx11] = ((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xoff); }
-            { int64_t __kd_idx12 = ((kd_ck).kd_fn_count); if (__kd_idx12 < 0 || (uint64_t)__kd_idx12 >= ((kd_ck).kd_fn_nlen).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_fn_nlen).ptr[__kd_idx12] = ((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xlen); }
-            { int64_t __kd_idx13 = ((kd_ck).kd_fn_count); if (__kd_idx13 < 0 || (uint64_t)__kd_idx13 >= ((kd_ck).kd_fn_node).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_fn_node).ptr[__kd_idx13] = (kd_cur); }
-            {
-                uintptr_t *__kd_pl14 = (&((kd_ck).kd_fn_count));
-                *__kd_pl14 = *__kd_pl14 + (1);
-            }
-        }
-        kd_cur = (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_next;
-    }
-    kd_cur = kd_root;
-    while ((kd_cur >= 0)) {
-        uintptr_t kd_u2 = ((uintptr_t)(kd_cur));
-        if (((kd_slice_struct_Node_get(kd_nodes, kd_u2)).kd_kind == kd_ND_CONST)) {
-            int32_t kd_v = (kd_slice_struct_Node_get(kd_nodes, kd_u2)).kd_b;
-            uintptr_t kd_vu = ((uintptr_t)(kd_v));
-            if (((kd_slice_struct_Node_get(kd_nodes, kd_vu)).kd_kind == kd_ND_CALL)) {
-                if ((kd_Ck_fn_of((&(kd_ck)), kd_Ck_cname((&(kd_ck)), kd_v)) >= 0)) {
-                    kd_Ck_fail((&(kd_ck)), 311, (kd_slice_struct_Node_get(kd_nodes, kd_vu)).kd_off);
-                }
-            }
-            if ((!kd_Ck_failed((&(kd_ck))))) {
-                bool kd_have_dt = ((kd_slice_struct_Node_get(kd_nodes, kd_u2)).kd_a >= 0);
-                int64_t kd_dt = kd_SY_NONE;
-                if (kd_have_dt) {
-                    kd_dt = kd_Ck_resolve_ty((&(kd_ck)), (kd_slice_struct_Node_get(kd_nodes, kd_u2)).kd_a);
-                }
-                kd_struct_EvOut kd_evd = kd_Ck_ev((&(kd_ck)), kd_v);
-                if (((kd_evd).kd_kind != 0)) {
-                    if (kd_have_dt) {
-                        bool kd_ok = false;
-                        if (((kd_evd).kd_kind == 1)) {
-                            kd_ok = kd_sy_is_int(kd_dt);
-                        }
-                        if (((kd_evd).kd_kind == 2)) {
-                            kd_ok = (kd_dt == kd_SY_BOOL);
-                        }
-                        if ((!kd_ok)) {
-                            kd_Ck_fail((&(kd_ck)), 110, (kd_slice_struct_Node_get(kd_nodes, kd_vu)).kd_off);
-                        }
-                    }
-                    if ((!kd_Ck_failed((&(kd_ck))))) {
-                        int64_t kd_ty = kd_dt;
-                        if ((!kd_have_dt)) {
-                            kd_ty = kd_SY_I64;
-                            if (((kd_evd).kd_kind == 2)) {
-                                kd_ty = kd_SY_BOOL;
-                            }
-                        }
-                        { int64_t __kd_idx15 = ((kd_ck).kd_co_count); if (__kd_idx15 < 0 || (uint64_t)__kd_idx15 >= ((kd_ck).kd_co_noff).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_co_noff).ptr[__kd_idx15] = ((kd_slice_struct_Node_get(kd_nodes, kd_u2)).kd_xoff); }
-                        { int64_t __kd_idx16 = ((kd_ck).kd_co_count); if (__kd_idx16 < 0 || (uint64_t)__kd_idx16 >= ((kd_ck).kd_co_nlen).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_co_nlen).ptr[__kd_idx16] = ((kd_slice_struct_Node_get(kd_nodes, kd_u2)).kd_xlen); }
-                        { int64_t __kd_idx17 = ((kd_ck).kd_co_count); if (__kd_idx17 < 0 || (uint64_t)__kd_idx17 >= ((kd_ck).kd_co_kind).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_co_kind).ptr[__kd_idx17] = ((kd_evd).kd_kind); }
-                        { int64_t __kd_idx18 = ((kd_ck).kd_co_count); if (__kd_idx18 < 0 || (uint64_t)__kd_idx18 >= ((kd_ck).kd_co_val).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_co_val).ptr[__kd_idx18] = ((kd_evd).kd_val); }
-                        { int64_t __kd_idx19 = ((kd_ck).kd_co_count); if (__kd_idx19 < 0 || (uint64_t)__kd_idx19 >= ((kd_ck).kd_co_ty).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_co_ty).ptr[__kd_idx19] = (kd_ty); }
-                        {
-                            uintptr_t *__kd_pl20 = (&((kd_ck).kd_co_count));
-                            *__kd_pl20 = *__kd_pl20 + (1);
-                        }
-                    }
-                }
-            }
-            if (kd_Ck_failed((&(kd_ck)))) {
-                kd_struct_SsOut kd_out2 = ((kd_struct_SsOut){ .kd_code = (kd_ck).kd_dcode, .kd_pos = (kd_ck).kd_dpos });
-                kd_Ck_deinit(kd_ck, kd_a);
-                return (kd_out2);
-            }
-        }
-        kd_cur = (kd_slice_struct_Node_get(kd_nodes, kd_u2)).kd_next;
-    }
-    kd_cur = kd_root;
-    while ((kd_cur >= 0)) {
-        uintptr_t kd_u3 = ((uintptr_t)(kd_cur));
-        if (((kd_slice_struct_Node_get(kd_nodes, kd_u3)).kd_kind == kd_ND_FN)) {
-            kd_Ck_ck_func((&(kd_ck)), kd_cur);
-        }
-        if (((kd_slice_struct_Node_get(kd_nodes, kd_u3)).kd_kind == kd_ND_TEST)) {
-            kd_Ck_ck_test((&(kd_ck)), kd_cur);
-        }
-        if (kd_Ck_failed((&(kd_ck)))) {
-            kd_struct_SsOut kd_out3 = ((kd_struct_SsOut){ .kd_code = (kd_ck).kd_dcode, .kd_pos = (kd_ck).kd_dpos });
-            kd_Ck_deinit(kd_ck, kd_a);
-            return (kd_out3);
-        }
-        kd_cur = (kd_slice_struct_Node_get(kd_nodes, kd_u3)).kd_next;
-    }
-    kd_struct_SsOut kd_out = ((kd_struct_SsOut){ .kd_code = 0, .kd_pos = 0 });
-    kd_Ck_deinit(kd_ck, kd_a);
-    return (kd_out);
+    return (((kd_struct_MrOut){ .kd_kind = (kd_mr).kd_kind, .kd_code = (kd_mr).kd_code, .kd_pos = (kd_mr).kd_pos, .kd_src = (( (0) < 0 || ((kd_mr).kd_src_len) < (0) || ((kd_mr).kd_src_len) > (((kd_mr).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((kd_mr).kd_src).ptr + (0), .len = ((kd_mr).kd_src_len) - (0) }), .kd_nodes = (( (0) < 0 || ((kd_mr).kd_nd_len) < (0) || ((kd_mr).kd_nd_len) > (((kd_mr).kd_nodes).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_struct_Node){0}) : (kd_slice_struct_Node){ .ptr = ((kd_mr).kd_nodes).ptr + (0), .len = ((kd_mr).kd_nd_len) - (0) }), .kd_root = kd_head, .kd_first_import = (kd_mr).kd_first_import }));
 }
 
 int64_t kd_et_slice_of(int64_t kd_elem) {
@@ -3008,6 +2761,430 @@ kd_slice_uint8_t kd_es_emit_test(kd_allocator kd_a, kd_slice_uint8_t kd_src, kd_
     return ((( (0) < 0 || ((kd_em).kd_out_len) < (0) || ((kd_em).kd_out_len) > (((kd_em).kd_out).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((kd_em).kd_out).ptr + (0), .len = ((kd_em).kd_out_len) - (0) }));
 }
 
+kd_struct_SgName kd_sg_name(kd_struct_Node kd_n) {
+    return (((kd_struct_SgName){ .kd_off = (kd_n).kd_xoff, .kd_len = (kd_n).kd_xlen }));
+}
+
+kd_struct_SgOut kd_sg_expand(kd_allocator kd_a, kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root) {
+    uintptr_t kd_items = 0;
+    int32_t kd_n = kd_root;
+    bool kd_needed = false;
+    while ((kd_n >= 0)) {
+        kd_items = kd_items + (1);
+        kd_struct_Node kd_item = kd_slice_struct_Node_get(kd_nodes, ((uintptr_t)(kd_n)));
+        if (((kd_item).kd_kind == kd_ND_FN)) {
+            if (kd_es_ty_is_type_kw(kd_src, kd_nodes, (kd_item).kd_b)) {
+                kd_needed = true;
+            }
+            int32_t kd_p = (kd_item).kd_a;
+            while (((kd_p >= 0) && (!kd_needed))) {
+                if ((((kd_slice_struct_Node_get(kd_nodes, ((uintptr_t)(kd_p)))).kd_flags & kd_F_COMPTIME) != 0)) {
+                    kd_needed = true;
+                }
+                kd_p = (kd_slice_struct_Node_get(kd_nodes, ((uintptr_t)(kd_p)))).kd_next;
+            }
+        }
+        kd_n = (kd_slice_struct_Node_get(kd_nodes, ((uintptr_t)(kd_n)))).kd_next;
+    }
+    uintptr_t kd_probe = 0;
+    while (((kd_probe < (kd_nodes).len) && (!kd_needed))) {
+        kd_struct_Node kd_candidate = kd_slice_struct_Node_get(kd_nodes, kd_probe);
+        kd_needed = (((kd_candidate).kd_kind == kd_ND_STRUCTTYPE) || (((kd_candidate).kd_kind == kd_ND_TYPE) && (((kd_candidate).kd_flags & kd_F_APP) != 0)));
+        kd_probe = kd_probe + (1);
+    }
+    if ((!kd_needed)) {
+        return (((kd_struct_SgOut){ .kd_src = kd_src, .kd_nodes = kd_nodes, .kd_root = kd_root, .kd_code = 0, .kd_pos = 0, .kd_skip = false }));
+    }
+    kd_struct_Sg kd_sg = kd_Sg_init(kd_a, kd_src, kd_nodes, kd_items);
+    kd_Sg_expand((&(kd_sg)), kd_root);
+    uintptr_t kd_i = 0;
+    while ((kd_i < (kd_sg).kd_instance_count)) {
+        free(((kd_slice_struct_SgInstance_get((kd_sg).kd_instances, kd_i)).kd_args).ptr);
+        kd_i = kd_i + (1);
+    }
+    free(((kd_sg).kd_instances).ptr);
+    free(((kd_sg).kd_templates).ptr);
+    free(((kd_sg).kd_aliases).ptr);
+    free(((kd_sg).kd_type_names).ptr);
+    return (((kd_struct_SgOut){ .kd_src = (( (0) < 0 || (((kd_sg).kd_text).kd_count) < (0) || (((kd_sg).kd_text).kd_count) > ((((kd_sg).kd_text).kd_buf).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = (((kd_sg).kd_text).kd_buf).ptr + (0), .len = (((kd_sg).kd_text).kd_count) - (0) }), .kd_nodes = (( (0) < 0 || ((kd_sg).kd_node_count) < (0) || ((kd_sg).kd_node_count) > (((kd_sg).kd_nodes).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_struct_Node){0}) : (kd_slice_struct_Node){ .ptr = ((kd_sg).kd_nodes).ptr + (0), .len = ((kd_sg).kd_node_count) - (0) }), .kd_root = ((kd_sg).kd_items).kd_head, .kd_code = (kd_sg).kd_code, .kd_pos = (kd_sg).kd_pos, .kd_skip = (kd_sg).kd_skip }));
+}
+
+bool kd_sy_is_optional(int64_t kd_t) {
+    return (((kd_t >= kd_SY_OPTIONAL_BASE) && (kd_t < kd_SY_ERROR_BASE)));
+}
+
+bool kd_sy_is_error_union(int64_t kd_t) {
+    return (((kd_t >= kd_SY_ERROR_BASE) && (kd_t < 7000000)));
+}
+
+int64_t kd_sy_struct_of(int64_t kd_id) {
+    return ((kd_SY_STRUCT_BASE + kd_id));
+}
+
+bool kd_sy_is_struct(int64_t kd_t) {
+    return (((kd_t >= kd_SY_STRUCT_BASE) && (kd_t < kd_SY_SLICE_BASE)));
+}
+
+int64_t kd_sy_struct_id(int64_t kd_t) {
+    return ((kd_t - kd_SY_STRUCT_BASE));
+}
+
+bool kd_sy_is_slice(int64_t kd_t) {
+    return (((kd_t >= kd_SY_SLICE_BASE) && (kd_t < kd_SY_ARR_BASE)));
+}
+
+bool kd_sy_is_arr(int64_t kd_t) {
+    return (((kd_t >= kd_SY_ARR_BASE) && (kd_t < kd_SY_PTR_BASE)));
+}
+
+bool kd_sy_is_ptr(int64_t kd_t) {
+    return (((kd_t >= kd_SY_PTR_BASE) && (kd_t < kd_SY_OPTIONAL_BASE)));
+}
+
+bool kd_sy_is_aggregate(int64_t kd_t) {
+    return ((((kd_sy_is_slice(kd_t) || kd_sy_is_arr(kd_t)) || kd_sy_is_optional(kd_t)) || kd_sy_is_error_union(kd_t)));
+}
+
+int64_t kd_sy_from_name(kd_slice_uint8_t kd_name) {
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"f64", .len = 3 }))) {
+        return (kd_SY_F64);
+    }
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"i32", .len = 3 }))) {
+        return (kd_SY_I32);
+    }
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"i64", .len = 3 }))) {
+        return (kd_SY_I64);
+    }
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"bool", .len = 4 }))) {
+        return (kd_SY_BOOL);
+    }
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"void", .len = 4 }))) {
+        return (kd_SY_VOID);
+    }
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"u8", .len = 2 }))) {
+        return (kd_SY_U8);
+    }
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"usize", .len = 5 }))) {
+        return (kd_SY_USIZE);
+    }
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"i8", .len = 2 }))) {
+        return (kd_SY_I8);
+    }
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"i16", .len = 3 }))) {
+        return (kd_SY_I16);
+    }
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"u16", .len = 3 }))) {
+        return (kd_SY_U16);
+    }
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"u32", .len = 3 }))) {
+        return (kd_SY_U32);
+    }
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"u64", .len = 3 }))) {
+        return (kd_SY_U64);
+    }
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"Allocator", .len = 9 }))) {
+        return (kd_SY_ALLOC);
+    }
+    return (kd_SY_NONE);
+}
+
+bool kd_sy_is_int(int64_t kd_t) {
+    return ((((((((((kd_t == kd_SY_I8) || (kd_t == kd_SY_I16)) || (kd_t == kd_SY_I32)) || (kd_t == kd_SY_I64)) || (kd_t == kd_SY_U8)) || (kd_t == kd_SY_U16)) || (kd_t == kd_SY_U32)) || (kd_t == kd_SY_U64)) || (kd_t == kd_SY_USIZE)));
+}
+
+bool kd_sy_is_numeric(int64_t kd_t) {
+    return ((kd_sy_is_int(kd_t) || (kd_t == kd_SY_F64)));
+}
+
+bool kd_sy_is_signed(int64_t kd_t) {
+    return (((((kd_t == kd_SY_I8) || (kd_t == kd_SY_I16)) || (kd_t == kd_SY_I32)) || (kd_t == kd_SY_I64)));
+}
+
+bool kd_ss_runtime_builtin(kd_slice_uint8_t kd_name) {
+    return (((((((kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"argc", .len = 4 })) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"arg", .len = 3 }))) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"readFile", .len = 8 }))) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"readLine", .len = 8 }))) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"writeFile", .len = 9 }))) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"appendFile", .len = 10 }))) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"panic", .len = 5 }))));
+}
+
+kd_struct_SsDet kd_ss_detect(kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root) {
+    kd_struct_SsDet kd_d = kd_SsDet_init(kd_src, kd_nodes, kd_root);
+    int32_t kd_cur = kd_root;
+    while ((kd_cur >= 0)) {
+        uintptr_t kd_u = ((uintptr_t)(kd_cur));
+        uint8_t kd_k = (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_kind;
+        if ((kd_k == kd_ND_IMPORT)) {
+            kd_SsDet_hit((&(kd_d)), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"import", .len = 6 }), (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_off);
+            return (kd_d);
+        }
+        if ((kd_k == kd_ND_STRUCT)) {
+            int32_t kd_f = (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_a;
+            while ((kd_f >= 0)) {
+                uintptr_t kd_fu = ((uintptr_t)(kd_f));
+                kd_SsDet_d_type((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_a);
+                if ((kd_d).kd_found) {
+                    return (kd_d);
+                }
+                kd_f = (kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_next;
+            }
+            ((kd_d).kd_in_method) = (true);
+            int32_t kd_method = (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_b;
+            while ((kd_method >= 0)) {
+                uintptr_t kd_mu = ((uintptr_t)(kd_method));
+                int32_t kd_param = (kd_slice_struct_Node_get(kd_nodes, kd_mu)).kd_a;
+                while ((kd_param >= 0)) {
+                    uintptr_t kd_pu = ((uintptr_t)(kd_param));
+                    if ((((kd_slice_struct_Node_get(kd_nodes, kd_pu)).kd_flags & kd_F_COMPTIME) != 0)) {
+                        kd_SsDet_hit((&(kd_d)), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"generic-param", .len = 13 }), (kd_slice_struct_Node_get(kd_nodes, kd_pu)).kd_off);
+                        return (kd_d);
+                    }
+                    kd_SsDet_d_type((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_pu)).kd_a);
+                    if ((kd_d).kd_found) {
+                        return (kd_d);
+                    }
+                    kd_param = (kd_slice_struct_Node_get(kd_nodes, kd_pu)).kd_next;
+                }
+                kd_SsDet_d_type((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_mu)).kd_b);
+                kd_SsDet_d_block((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_mu)).kd_c);
+                if ((kd_d).kd_found) {
+                    return (kd_d);
+                }
+                kd_method = (kd_slice_struct_Node_get(kd_nodes, kd_mu)).kd_next;
+            }
+            ((kd_d).kd_in_method) = (false);
+        }
+        if ((((kd_k == kd_ND_ENUM) || (kd_k == kd_ND_UNION)) || (kd_k == kd_ND_ERRSET))) {
+            kd_SsDet_hit((&(kd_d)), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"item", .len = 4 }), (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_off);
+            return (kd_d);
+        }
+        if ((kd_k == kd_ND_FN)) {
+            int32_t kd_p = (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_a;
+            while ((kd_p >= 0)) {
+                uintptr_t kd_pu = ((uintptr_t)(kd_p));
+                if ((((kd_slice_struct_Node_get(kd_nodes, kd_pu)).kd_flags & kd_F_COMPTIME) != 0)) {
+                    kd_SsDet_hit((&(kd_d)), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"generic-param", .len = 13 }), (kd_slice_struct_Node_get(kd_nodes, kd_pu)).kd_off);
+                    return (kd_d);
+                }
+                kd_SsDet_d_type((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_pu)).kd_a);
+                if ((kd_d).kd_found) {
+                    return (kd_d);
+                }
+                kd_p = (kd_slice_struct_Node_get(kd_nodes, kd_pu)).kd_next;
+            }
+            kd_SsDet_d_type((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_b);
+            if ((kd_d).kd_found) {
+                return (kd_d);
+            }
+            kd_SsDet_d_block((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_c);
+            if ((kd_d).kd_found) {
+                return (kd_d);
+            }
+        }
+        if ((kd_k == kd_ND_CONST)) {
+            if (((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_a >= 0)) {
+                kd_SsDet_d_type((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_a);
+                if ((kd_d).kd_found) {
+                    return (kd_d);
+                }
+            }
+            kd_SsDet_d_expr((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_b);
+            if ((kd_d).kd_found) {
+                return (kd_d);
+            }
+        }
+        if ((kd_k == kd_ND_TEST)) {
+            kd_SsDet_d_block((&(kd_d)), (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_a);
+            if ((kd_d).kd_found) {
+                return (kd_d);
+            }
+        }
+        kd_cur = (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_next;
+    }
+    return (kd_d);
+}
+
+bool kd_ss_is_builtin_name(kd_slice_uint8_t kd_name) {
+    return (((((kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"print", .len = 5 })) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"expect", .len = 6 }))) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"c_allocator", .len = 11 }))) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"alloc", .len = 5 }))) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"free", .len = 4 }))));
+}
+
+kd_struct_SsOut kd_ss_verdict(kd_allocator kd_a, kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root) {
+    kd_struct_Ck kd_ck = kd_Ck_init(kd_a, kd_src, kd_nodes);
+    int32_t kd_c0 = kd_root;
+    while ((kd_c0 >= 0)) {
+        uintptr_t kd_z = ((uintptr_t)(kd_c0));
+        if (((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_kind == kd_ND_STRUCT)) {
+            if ((kd_Ck_struct_id_of_name((&(kd_ck)), (( ((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xoff) < 0 || (((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xlen)) < ((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xoff) || (((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xlen)) > ((kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = (kd_src).ptr + ((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xoff), .len = (((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xlen)) - ((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xoff) })) < 0)) {
+                { int64_t __kd_idx0 = ((kd_ck).kd_st_count); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= ((kd_ck).kd_st_noff).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_st_noff).ptr[__kd_idx0] = ((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xoff); }
+                { int64_t __kd_idx1 = ((kd_ck).kd_st_count); if (__kd_idx1 < 0 || (uint64_t)__kd_idx1 >= ((kd_ck).kd_st_nlen).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_st_nlen).ptr[__kd_idx1] = ((kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_xlen); }
+                { int64_t __kd_idx2 = ((kd_ck).kd_st_count); if (__kd_idx2 < 0 || (uint64_t)__kd_idx2 >= ((kd_ck).kd_st_fstart).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_st_fstart).ptr[__kd_idx2] = (0); }
+                { int64_t __kd_idx3 = ((kd_ck).kd_st_count); if (__kd_idx3 < 0 || (uint64_t)__kd_idx3 >= ((kd_ck).kd_st_fcount).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_st_fcount).ptr[__kd_idx3] = (0); }
+                {
+                    uintptr_t *__kd_pl4 = (&((kd_ck).kd_st_count));
+                    *__kd_pl4 = *__kd_pl4 + (1);
+                }
+            }
+        }
+        kd_c0 = (kd_slice_struct_Node_get(kd_nodes, kd_z)).kd_next;
+    }
+    int32_t kd_c1 = kd_root;
+    while ((kd_c1 >= 0)) {
+        uintptr_t kd_y = ((uintptr_t)(kd_c1));
+        if (((kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_kind == kd_ND_STRUCT)) {
+            int64_t kd_owner = kd_Ck_struct_id_of_name((&(kd_ck)), (( ((kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xoff) < 0 || (((kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xlen)) < ((kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xoff) || (((kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xlen)) > ((kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = (kd_src).ptr + ((kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xoff), .len = (((kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xlen)) - ((kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_xoff) }));
+            uintptr_t kd_os = ((uintptr_t)(kd_owner));
+            { int64_t __kd_idx5 = (kd_os); if (__kd_idx5 < 0 || (uint64_t)__kd_idx5 >= ((kd_ck).kd_st_fstart).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_st_fstart).ptr[__kd_idx5] = ((kd_ck).kd_fd_count); }
+            int32_t kd_f = (kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_a;
+            while ((kd_f >= 0)) {
+                uintptr_t kd_fu = ((uintptr_t)(kd_f));
+                kd_slice_uint8_t kd_fname = (( ((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xoff) < 0 || (((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xlen)) < ((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xoff) || (((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xlen)) > ((kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = (kd_src).ptr + ((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xoff), .len = (((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xlen)) - ((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xoff) });
+                bool kd_dup = false;
+                uintptr_t kd_q = kd_slice_uintptr_t_get((kd_ck).kd_st_fstart, kd_os);
+                while ((kd_q < (kd_ck).kd_fd_count)) {
+                    if (kd_str_eq((( (kd_slice_uintptr_t_get((kd_ck).kd_fd_noff, kd_q)) < 0 || ((kd_slice_uintptr_t_get((kd_ck).kd_fd_noff, kd_q) + kd_slice_uintptr_t_get((kd_ck).kd_fd_nlen, kd_q))) < (kd_slice_uintptr_t_get((kd_ck).kd_fd_noff, kd_q)) || ((kd_slice_uintptr_t_get((kd_ck).kd_fd_noff, kd_q) + kd_slice_uintptr_t_get((kd_ck).kd_fd_nlen, kd_q))) > ((kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = (kd_src).ptr + (kd_slice_uintptr_t_get((kd_ck).kd_fd_noff, kd_q)), .len = ((kd_slice_uintptr_t_get((kd_ck).kd_fd_noff, kd_q) + kd_slice_uintptr_t_get((kd_ck).kd_fd_nlen, kd_q))) - (kd_slice_uintptr_t_get((kd_ck).kd_fd_noff, kd_q)) }), kd_fname)) {
+                        kd_dup = true;
+                    }
+                    kd_q = kd_q + (1);
+                }
+                if (kd_dup) {
+                    kd_Ck_fail((&(kd_ck)), 162, (kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_off);
+                } else {
+                    int64_t kd_fty = kd_Ck_resolve_field_ty((&(kd_ck)), (kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_a, kd_owner);
+                    if ((kd_fty == kd_SY_NONE)) {
+                        kd_fty = kd_SY_I64;
+                    }
+                    { int64_t __kd_idx6 = ((kd_ck).kd_fd_count); if (__kd_idx6 < 0 || (uint64_t)__kd_idx6 >= ((kd_ck).kd_fd_noff).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_fd_noff).ptr[__kd_idx6] = ((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xoff); }
+                    { int64_t __kd_idx7 = ((kd_ck).kd_fd_count); if (__kd_idx7 < 0 || (uint64_t)__kd_idx7 >= ((kd_ck).kd_fd_nlen).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_fd_nlen).ptr[__kd_idx7] = ((kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_xlen); }
+                    { int64_t __kd_idx8 = ((kd_ck).kd_fd_count); if (__kd_idx8 < 0 || (uint64_t)__kd_idx8 >= ((kd_ck).kd_fd_ty).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_fd_ty).ptr[__kd_idx8] = (kd_fty); }
+                    {
+                        uintptr_t *__kd_pl9 = (&((kd_ck).kd_fd_count));
+                        *__kd_pl9 = *__kd_pl9 + (1);
+                    }
+                }
+                if (kd_Ck_failed((&(kd_ck)))) {
+                    kd_struct_SsOut kd_out0 = ((kd_struct_SsOut){ .kd_code = (kd_ck).kd_dcode, .kd_pos = (kd_ck).kd_dpos });
+                    kd_Ck_deinit(kd_ck, kd_a);
+                    return (kd_out0);
+                }
+                kd_f = (kd_slice_struct_Node_get(kd_nodes, kd_fu)).kd_next;
+            }
+            { int64_t __kd_idx10 = (kd_os); if (__kd_idx10 < 0 || (uint64_t)__kd_idx10 >= ((kd_ck).kd_st_fcount).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_st_fcount).ptr[__kd_idx10] = (((kd_ck).kd_fd_count - kd_slice_uintptr_t_get((kd_ck).kd_st_fstart, kd_os))); }
+        }
+        kd_c1 = (kd_slice_struct_Node_get(kd_nodes, kd_y)).kd_next;
+    }
+    int32_t kd_cur = kd_root;
+    while ((kd_cur >= 0)) {
+        uintptr_t kd_u = ((uintptr_t)(kd_cur));
+        if (((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_kind == kd_ND_FN)) {
+            if (kd_ss_is_builtin_name((( ((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xoff) < 0 || (((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xlen)) < ((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xoff) || (((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xlen)) > ((kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = (kd_src).ptr + ((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xoff), .len = (((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xlen)) - ((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xoff) }))) {
+                kd_Ck_fail((&(kd_ck)), 101, (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_off);
+                kd_struct_SsOut kd_out1 = ((kd_struct_SsOut){ .kd_code = (kd_ck).kd_dcode, .kd_pos = (kd_ck).kd_dpos });
+                kd_Ck_deinit(kd_ck, kd_a);
+                return (kd_out1);
+            }
+            { int64_t __kd_idx11 = ((kd_ck).kd_fn_count); if (__kd_idx11 < 0 || (uint64_t)__kd_idx11 >= ((kd_ck).kd_fn_noff).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_fn_noff).ptr[__kd_idx11] = ((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xoff); }
+            { int64_t __kd_idx12 = ((kd_ck).kd_fn_count); if (__kd_idx12 < 0 || (uint64_t)__kd_idx12 >= ((kd_ck).kd_fn_nlen).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_fn_nlen).ptr[__kd_idx12] = ((kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_xlen); }
+            { int64_t __kd_idx13 = ((kd_ck).kd_fn_count); if (__kd_idx13 < 0 || (uint64_t)__kd_idx13 >= ((kd_ck).kd_fn_node).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_fn_node).ptr[__kd_idx13] = (kd_cur); }
+            {
+                uintptr_t *__kd_pl14 = (&((kd_ck).kd_fn_count));
+                *__kd_pl14 = *__kd_pl14 + (1);
+            }
+        }
+        kd_cur = (kd_slice_struct_Node_get(kd_nodes, kd_u)).kd_next;
+    }
+    kd_cur = kd_root;
+    while ((kd_cur >= 0)) {
+        uintptr_t kd_cu = ((uintptr_t)(kd_cur));
+        if (((kd_slice_struct_Node_get(kd_nodes, kd_cu)).kd_kind == kd_ND_STRUCT)) {
+            kd_Ck_register_methods((&(kd_ck)), kd_cur);
+        }
+        kd_cur = (kd_slice_struct_Node_get(kd_nodes, kd_cu)).kd_next;
+    }
+    kd_cur = kd_root;
+    while ((kd_cur >= 0)) {
+        uintptr_t kd_u2 = ((uintptr_t)(kd_cur));
+        if (((kd_slice_struct_Node_get(kd_nodes, kd_u2)).kd_kind == kd_ND_CONST)) {
+            int32_t kd_v = (kd_slice_struct_Node_get(kd_nodes, kd_u2)).kd_b;
+            uintptr_t kd_vu = ((uintptr_t)(kd_v));
+            if (((kd_slice_struct_Node_get(kd_nodes, kd_vu)).kd_kind == kd_ND_CALL)) {
+                if ((kd_Ck_fn_of((&(kd_ck)), kd_Ck_cname((&(kd_ck)), kd_v)) >= 0)) {
+                    kd_Ck_fail((&(kd_ck)), 311, (kd_slice_struct_Node_get(kd_nodes, kd_vu)).kd_off);
+                }
+            }
+            if ((!kd_Ck_failed((&(kd_ck))))) {
+                bool kd_have_dt = ((kd_slice_struct_Node_get(kd_nodes, kd_u2)).kd_a >= 0);
+                int64_t kd_dt = kd_SY_NONE;
+                if (kd_have_dt) {
+                    kd_dt = kd_Ck_resolve_ty((&(kd_ck)), (kd_slice_struct_Node_get(kd_nodes, kd_u2)).kd_a);
+                }
+                kd_struct_EvOut kd_evd = kd_Ck_ev((&(kd_ck)), kd_v);
+                if (((kd_evd).kd_kind != 0)) {
+                    if (kd_have_dt) {
+                        bool kd_ok = false;
+                        if (((kd_evd).kd_kind == 1)) {
+                            kd_ok = kd_sy_is_int(kd_dt);
+                        }
+                        if (((kd_evd).kd_kind == 2)) {
+                            kd_ok = (kd_dt == kd_SY_BOOL);
+                        }
+                        if ((!kd_ok)) {
+                            kd_Ck_fail((&(kd_ck)), 110, (kd_slice_struct_Node_get(kd_nodes, kd_vu)).kd_off);
+                        }
+                    }
+                    if ((!kd_Ck_failed((&(kd_ck))))) {
+                        int64_t kd_ty = kd_dt;
+                        if ((!kd_have_dt)) {
+                            kd_ty = kd_SY_I64;
+                            if (((kd_evd).kd_kind == 2)) {
+                                kd_ty = kd_SY_BOOL;
+                            }
+                        }
+                        { int64_t __kd_idx15 = ((kd_ck).kd_co_count); if (__kd_idx15 < 0 || (uint64_t)__kd_idx15 >= ((kd_ck).kd_co_noff).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_co_noff).ptr[__kd_idx15] = ((kd_slice_struct_Node_get(kd_nodes, kd_u2)).kd_xoff); }
+                        { int64_t __kd_idx16 = ((kd_ck).kd_co_count); if (__kd_idx16 < 0 || (uint64_t)__kd_idx16 >= ((kd_ck).kd_co_nlen).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_co_nlen).ptr[__kd_idx16] = ((kd_slice_struct_Node_get(kd_nodes, kd_u2)).kd_xlen); }
+                        { int64_t __kd_idx17 = ((kd_ck).kd_co_count); if (__kd_idx17 < 0 || (uint64_t)__kd_idx17 >= ((kd_ck).kd_co_kind).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_co_kind).ptr[__kd_idx17] = ((kd_evd).kd_kind); }
+                        { int64_t __kd_idx18 = ((kd_ck).kd_co_count); if (__kd_idx18 < 0 || (uint64_t)__kd_idx18 >= ((kd_ck).kd_co_val).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_co_val).ptr[__kd_idx18] = ((kd_evd).kd_val); }
+                        { int64_t __kd_idx19 = ((kd_ck).kd_co_count); if (__kd_idx19 < 0 || (uint64_t)__kd_idx19 >= ((kd_ck).kd_co_ty).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((kd_ck).kd_co_ty).ptr[__kd_idx19] = (kd_ty); }
+                        {
+                            uintptr_t *__kd_pl20 = (&((kd_ck).kd_co_count));
+                            *__kd_pl20 = *__kd_pl20 + (1);
+                        }
+                    }
+                }
+            }
+            if (kd_Ck_failed((&(kd_ck)))) {
+                kd_struct_SsOut kd_out2 = ((kd_struct_SsOut){ .kd_code = (kd_ck).kd_dcode, .kd_pos = (kd_ck).kd_dpos });
+                kd_Ck_deinit(kd_ck, kd_a);
+                return (kd_out2);
+            }
+        }
+        kd_cur = (kd_slice_struct_Node_get(kd_nodes, kd_u2)).kd_next;
+    }
+    kd_cur = kd_root;
+    while ((kd_cur >= 0)) {
+        uintptr_t kd_u3 = ((uintptr_t)(kd_cur));
+        if (((kd_slice_struct_Node_get(kd_nodes, kd_u3)).kd_kind == kd_ND_FN)) {
+            kd_Ck_ck_func((&(kd_ck)), kd_cur);
+        }
+        if (((kd_slice_struct_Node_get(kd_nodes, kd_u3)).kd_kind == kd_ND_STRUCT)) {
+            ((kd_ck).kd_self_ty) = (kd_sy_struct_of(kd_Ck_struct_id_of_name((&(kd_ck)), kd_Ck_cname((&(kd_ck)), kd_cur))));
+            int32_t kd_method = (kd_slice_struct_Node_get(kd_nodes, kd_u3)).kd_b;
+            while (((kd_method >= 0) && (!kd_Ck_failed((&(kd_ck)))))) {
+                kd_Ck_ck_func((&(kd_ck)), kd_method);
+                kd_method = (kd_slice_struct_Node_get(kd_nodes, ((uintptr_t)(kd_method)))).kd_next;
+            }
+            ((kd_ck).kd_self_ty) = (kd_SY_NONE);
+        }
+        if (((kd_slice_struct_Node_get(kd_nodes, kd_u3)).kd_kind == kd_ND_TEST)) {
+            kd_Ck_ck_test((&(kd_ck)), kd_cur);
+        }
+        if (kd_Ck_failed((&(kd_ck)))) {
+            kd_struct_SsOut kd_out3 = ((kd_struct_SsOut){ .kd_code = (kd_ck).kd_dcode, .kd_pos = (kd_ck).kd_dpos });
+            kd_Ck_deinit(kd_ck, kd_a);
+            return (kd_out3);
+        }
+        kd_cur = (kd_slice_struct_Node_get(kd_nodes, kd_u3)).kd_next;
+    }
+    kd_struct_SsOut kd_out = ((kd_struct_SsOut){ .kd_code = 0, .kd_pos = 0 });
+    kd_Ck_deinit(kd_ck, kd_a);
+    return (kd_out);
+}
+
 int32_t kd_kc_usage(void) {
     { kd_slice_uint8_t __kd_str0 = (((kd_slice_uint8_t){ .ptr = (uint8_t *)"usage: kardc program|test INPUT STD_PATH OUTPUT [--assume-checked]", .len = 66 })); fwrite(__kd_str0.ptr, 1, __kd_str0.len, stdout); fputc('\n', stdout); };
     return (2);
@@ -3101,9 +3278,18 @@ int32_t kd_main(void) {
     if (((kd_m).kd_kind == kd_MR_SKIP_STD)) {
         return (kd_kc_error(kd_a, kd_input, (kd_m).kd_pos, 291, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"could not read the standard library", .len = 35 })));
     }
-    kd_struct_SsDet kd_sd = kd_ss_detect((kd_m).kd_src, (kd_m).kd_nodes, (kd_m).kd_root);
+    kd_struct_SgOut kd_g = kd_sg_expand(kd_a, (kd_m).kd_src, (kd_m).kd_nodes, (kd_m).kd_root);
+    if (((kd_g).kd_code != 0)) {
+        return (kd_kc_error(kd_a, kd_input, (kd_g).kd_pos, (kd_g).kd_code, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"invalid generic instantiation", .len = 29 })));
+    }
+    kd_struct_SsDet kd_sd = kd_SsDet_init((kd_g).kd_src, (kd_g).kd_nodes, (kd_g).kd_root);
+    if ((kd_g).kd_skip) {
+        kd_SsDet_hit((&(kd_sd)), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"generic-param", .len = 13 }), (kd_g).kd_pos);
+    } else {
+        kd_sd = kd_ss_detect((kd_g).kd_src, (kd_g).kd_nodes, (kd_g).kd_root);
+    }
     if ((!(kd_sd).kd_found)) {
-        kd_struct_SsOut kd_v = kd_ss_verdict(kd_a, (kd_m).kd_src, (kd_m).kd_nodes, (kd_m).kd_root);
+        kd_struct_SsOut kd_v = kd_ss_verdict(kd_a, (kd_g).kd_src, (kd_g).kd_nodes, (kd_g).kd_root);
         if (((kd_v).kd_code != 0)) {
             return (kd_kc_error(kd_a, kd_input, (kd_v).kd_pos, (kd_v).kd_code, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"semantic check failed", .len = 21 })));
         }
@@ -6283,1623 +6469,6 @@ int64_t kd_Mr_find_file(kd_struct_Mr* kd_self, kd_slice_uint8_t kd_norm) {
         kd_i = kd_i + (1);
     }
     return ((0 - 1));
-}
-
-kd_struct_SsDet kd_SsDet_init(kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root) {
-    return (((kd_struct_SsDet){ .kd_src = kd_src, .kd_nodes = kd_nodes, .kd_found = false, .kd_word = ((kd_slice_uint8_t){ .ptr = (uint8_t *)"", .len = 0 }), .kd_pos = 0, .kd_root = kd_root }));
-}
-
-bool kd_SsDet_d_is_struct_name(kd_struct_SsDet* kd_self, kd_slice_uint8_t kd_name) {
-    int32_t kd_cur = (*(kd_self)).kd_root;
-    while ((kd_cur >= 0)) {
-        uintptr_t kd_u = ((uintptr_t)(kd_cur));
-        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_STRUCT)) {
-            if (kd_str_eq(kd_SsDet_dname(kd_self, kd_cur), kd_name)) {
-                return (true);
-            }
-        }
-        kd_cur = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_next;
-    }
-    return (false);
-}
-
-void kd_SsDet_hit(kd_struct_SsDet* kd_self, kd_slice_uint8_t kd_word, uintptr_t kd_pos) {
-    if ((*(kd_self)).kd_found) {
-        return;
-    }
-    ((*(kd_self)).kd_found) = (true);
-    ((*(kd_self)).kd_word) = (kd_word);
-    ((*(kd_self)).kd_pos) = (kd_pos);
-}
-
-kd_slice_uint8_t kd_SsDet_dname(kd_struct_SsDet* kd_self, int32_t kd_n) {
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    return ((( ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff) < 0 || (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen)) < ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff) || (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen)) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff), .len = (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen)) - ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff) }));
-}
-
-void kd_SsDet_d_type(kd_struct_SsDet* kd_self, int32_t kd_n) {
-    if (((*(kd_self)).kd_found || (kd_n < 0))) {
-        return;
-    }
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    int64_t kd_composite = (((((kd_F_OPT | kd_F_ERR) | kd_F_PTR) | kd_F_ARRPARAM) | kd_F_ERRSET) | kd_F_APP);
-    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_composite) != 0)) {
-        kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"type-form", .len = 9 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        return;
-    }
-    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_THIS) != 0)) {
-        kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"type-name", .len = 9 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        return;
-    }
-    kd_slice_uint8_t kd_name = kd_SsDet_dname(kd_self, kd_n);
-    if (((kd_sy_from_name(kd_name) == kd_SY_NONE) && (!kd_SsDet_d_is_struct_name(kd_self, kd_name)))) {
-        kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"type-name", .len = 9 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-    }
-}
-
-void kd_SsDet_d_targ(kd_struct_SsDet* kd_self, int32_t kd_n) {
-    if (((*(kd_self)).kd_found || (kd_n < 0))) {
-        return;
-    }
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind != kd_ND_IDENT)) {
-        kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"type-name", .len = 9 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        return;
-    }
-    kd_slice_uint8_t kd_name = kd_SsDet_dname(kd_self, kd_n);
-    if (((kd_sy_from_name(kd_name) == kd_SY_NONE) && (!kd_SsDet_d_is_struct_name(kd_self, kd_name)))) {
-        kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"type-name", .len = 9 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-    }
-}
-
-void kd_SsDet_d_args(kd_struct_SsDet* kd_self, int32_t kd_head) {
-    int32_t kd_arg = kd_head;
-    while ((kd_arg >= 0)) {
-        kd_SsDet_d_expr(kd_self, kd_arg);
-        if ((*(kd_self)).kd_found) {
-            return;
-        }
-        kd_arg = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_arg)))).kd_next;
-    }
-}
-
-int64_t kd_SsDet_d_count(kd_struct_SsDet* kd_self, int32_t kd_head) {
-    int64_t kd_cnt = 0;
-    int32_t kd_arg = kd_head;
-    while ((kd_arg >= 0)) {
-        kd_cnt = kd_cnt + (1);
-        kd_arg = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_arg)))).kd_next;
-    }
-    return (kd_cnt);
-}
-
-void kd_SsDet_d_call(kd_struct_SsDet* kd_self, int32_t kd_n) {
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    int32_t kd_a0 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
-    if ((!kd_str_eq(kd_SsDet_dname(kd_self, kd_n), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"alloc", .len = 5 })))) {
-        kd_SsDet_d_args(kd_self, kd_a0);
-        return;
-    }
-    if ((kd_SsDet_d_count(kd_self, kd_a0) != 3)) {
-        kd_SsDet_d_expr(kd_self, kd_a0);
-        if (((*(kd_self)).kd_found || (kd_a0 < 0))) {
-            return;
-        }
-        int32_t kd_a1r = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a0)))).kd_next;
-        if ((kd_a1r < 0)) {
-            return;
-        }
-        kd_SsDet_d_args(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a1r)))).kd_next);
-        return;
-    }
-    int32_t kd_a1 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a0)))).kd_next;
-    int32_t kd_a2 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a1)))).kd_next;
-    kd_SsDet_d_expr(kd_self, kd_a0);
-    if ((*(kd_self)).kd_found) {
-        return;
-    }
-    kd_SsDet_d_expr(kd_self, kd_a2);
-    if ((*(kd_self)).kd_found) {
-        return;
-    }
-    kd_SsDet_d_targ(kd_self, kd_a1);
-}
-
-void kd_SsDet_d_expr(kd_struct_SsDet* kd_self, int32_t kd_n) {
-    if (((*(kd_self)).kd_found || (kd_n < 0))) {
-        return;
-    }
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind;
-    if (((((kd_k == kd_ND_INT) || (kd_k == kd_ND_BOOL)) || (kd_k == kd_ND_IDENT)) || (kd_k == kd_ND_STR))) {
-        return;
-    }
-    if ((((kd_k == kd_ND_UNARY) || (kd_k == kd_ND_COMPTIME)) || (kd_k == kd_ND_FIELD))) {
-        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        return;
-    }
-    if (((kd_k == kd_ND_BIN) || (kd_k == kd_ND_INDEX))) {
-        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
-        return;
-    }
-    if ((kd_k == kd_ND_SLICEX)) {
-        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        if ((*(kd_self)).kd_found) {
-            return;
-        }
-        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
-        if ((*(kd_self)).kd_found) {
-            return;
-        }
-        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c);
-        return;
-    }
-    if ((kd_k == kd_ND_ALIT)) {
-        kd_SsDet_d_type(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        if ((*(kd_self)).kd_found) {
-            return;
-        }
-        kd_SsDet_d_args(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
-        return;
-    }
-    if ((kd_k == kd_ND_SLIT)) {
-        int32_t kd_fi = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
-        while ((kd_fi >= 0)) {
-            kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_fi)))).kd_a);
-            if ((*(kd_self)).kd_found) {
-                return;
-            }
-            kd_fi = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_fi)))).kd_next;
-        }
-        return;
-    }
-    if ((kd_k == kd_ND_BUILTIN)) {
-        if ((!kd_str_eq(kd_SsDet_dname(kd_self, kd_n), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"as", .len = 2 })))) {
-            kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"expr", .len = 4 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return;
-        }
-        int32_t kd_head = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
-        if ((kd_SsDet_d_count(kd_self, kd_head) != 2)) {
-            return;
-        }
-        kd_SsDet_d_targ(kd_self, kd_head);
-        if ((*(kd_self)).kd_found) {
-            return;
-        }
-        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_head)))).kd_next);
-        return;
-    }
-    if ((kd_k == kd_ND_CALL)) {
-        kd_SsDet_d_call(kd_self, kd_n);
-        return;
-    }
-    kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"expr", .len = 4 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-}
-
-void kd_SsDet_d_place(kd_struct_SsDet* kd_self, int32_t kd_n) {
-    if (((*(kd_self)).kd_found || (kd_n < 0))) {
-        return;
-    }
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_IDENT)) {
-        return;
-    }
-    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_FIELD)) {
-        kd_SsDet_d_place(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        return;
-    }
-    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_INDEX)) {
-        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
-        if ((*(kd_self)).kd_found) {
-            return;
-        }
-        kd_SsDet_d_place(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        return;
-    }
-    kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"place", .len = 5 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-}
-
-void kd_SsDet_d_block(kd_struct_SsDet* kd_self, int32_t kd_n) {
-    if (((*(kd_self)).kd_found || (kd_n < 0))) {
-        return;
-    }
-    int32_t kd_s = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_n)))).kd_a;
-    while ((kd_s >= 0)) {
-        kd_SsDet_d_stmt(kd_self, kd_s);
-        if ((*(kd_self)).kd_found) {
-            return;
-        }
-        kd_s = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_s)))).kd_next;
-    }
-}
-
-void kd_SsDet_d_stmt(kd_struct_SsDet* kd_self, int32_t kd_n) {
-    if (((*(kd_self)).kd_found || (kd_n < 0))) {
-        return;
-    }
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind;
-    if ((kd_k == kd_ND_LET)) {
-        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a >= 0)) {
-            kd_SsDet_d_type(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        }
-        if ((*(kd_self)).kd_found) {
-            return;
-        }
-        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
-        return;
-    }
-    if ((kd_k == kd_ND_ASSIGN)) {
-        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        return;
-    }
-    if ((kd_k == kd_ND_RETURN)) {
-        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a >= 0)) {
-            kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        }
-        return;
-    }
-    if ((kd_k == kd_ND_IF)) {
-        if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_CAP) != 0)) {
-            kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"capture", .len = 7 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return;
-        }
-        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        if ((*(kd_self)).kd_found) {
-            return;
-        }
-        kd_SsDet_d_block(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
-        if ((*(kd_self)).kd_found) {
-            return;
-        }
-        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c >= 0)) {
-            kd_SsDet_d_stmt(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c);
-        }
-        return;
-    }
-    if ((kd_k == kd_ND_WHILE)) {
-        if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_LABEL) != 0)) {
-            kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"label", .len = 5 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return;
-        }
-        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        if ((*(kd_self)).kd_found) {
-            return;
-        }
-        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b >= 0)) {
-            kd_SsDet_d_stmt(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
-            if ((*(kd_self)).kd_found) {
-                return;
-            }
-        }
-        kd_SsDet_d_block(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c);
-        return;
-    }
-    if (((kd_k == kd_ND_BREAK) || (kd_k == kd_ND_CONTINUE))) {
-        if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_LABEL) != 0)) {
-            kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"label", .len = 5 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        }
-        return;
-    }
-    if ((kd_k == kd_ND_DEFER)) {
-        kd_SsDet_d_stmt(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        return;
-    }
-    if ((kd_k == kd_ND_BLOCK)) {
-        kd_SsDet_d_block(kd_self, kd_n);
-        return;
-    }
-    if ((kd_k == kd_ND_PASSIGN)) {
-        uint8_t kd_pk = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a)))).kd_kind;
-        if (((kd_pk != kd_ND_INDEX) && (kd_pk != kd_ND_FIELD))) {
-            kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"stmt", .len = 4 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return;
-        }
-        kd_SsDet_d_place(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        if ((*(kd_self)).kd_found) {
-            return;
-        }
-        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
-        return;
-    }
-    if ((((kd_k == kd_ND_FOR) || (kd_k == kd_ND_SWITCH)) || (kd_k == kd_ND_ERRDEFER))) {
-        kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"stmt", .len = 4 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        return;
-    }
-    kd_SsDet_d_expr(kd_self, kd_n);
-}
-
-kd_struct_Ck kd_Ck_init(kd_allocator kd_a, kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes) {
-    return (((kd_struct_Ck){ .kd_src = kd_src, .kd_nodes = kd_nodes, .kd_dcode = 0, .kd_dpos = 0, .kd_fn_noff = kd_slice_uintptr_t_alloc((uintptr_t)((kd_nodes).len)), .kd_fn_nlen = kd_slice_uintptr_t_alloc((uintptr_t)((kd_nodes).len)), .kd_fn_node = kd_slice_int32_t_alloc((uintptr_t)((kd_nodes).len)), .kd_fn_count = 0, .kd_co_noff = kd_slice_uintptr_t_alloc((uintptr_t)((kd_nodes).len)), .kd_co_nlen = kd_slice_uintptr_t_alloc((uintptr_t)((kd_nodes).len)), .kd_co_kind = kd_slice_int64_t_alloc((uintptr_t)((kd_nodes).len)), .kd_co_val = kd_slice_int64_t_alloc((uintptr_t)((kd_nodes).len)), .kd_co_ty = kd_slice_int64_t_alloc((uintptr_t)((kd_nodes).len)), .kd_co_count = 0, .kd_sb_noff = kd_slice_uintptr_t_alloc((uintptr_t)((kd_nodes).len)), .kd_sb_nlen = kd_slice_uintptr_t_alloc((uintptr_t)((kd_nodes).len)), .kd_sb_ty = kd_slice_int64_t_alloc((uintptr_t)((kd_nodes).len)), .kd_sb_mut = kd_slice_int64_t_alloc((uintptr_t)((kd_nodes).len)), .kd_sb_count = 0, .kd_sc_start = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 1))), .kd_sc_count = 0, .kd_ar_elem = kd_slice_int64_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_ar_alen = kd_slice_int64_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_ar_count = 0, .kd_sl_elem = kd_slice_int64_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_sl_count = 0, .kd_pp_pointee = kd_slice_int64_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_pp_count = 0, .kd_st_noff = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_st_nlen = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_st_fstart = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_st_fcount = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_st_count = 0, .kd_fd_noff = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_fd_nlen = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_fd_ty = kd_slice_int64_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_fd_count = 0, .kd_mt_owner = kd_slice_int64_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_mt_noff = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_mt_nlen = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_mt_node = kd_slice_int32_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_mt_ismethod = kd_slice_bool_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_mt_isptr = kd_slice_bool_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_mt_count = 0, .kd_self_ty = kd_SY_NONE, .kd_in_test = false, .kd_loop_depth = 0, .kd_ret_ty = kd_SY_VOID }));
-}
-
-void kd_Ck_deinit(kd_struct_Ck kd_self, kd_allocator kd_a) {
-    free(((kd_self).kd_fn_noff).ptr);
-    free(((kd_self).kd_fn_nlen).ptr);
-    free(((kd_self).kd_fn_node).ptr);
-    free(((kd_self).kd_co_noff).ptr);
-    free(((kd_self).kd_co_nlen).ptr);
-    free(((kd_self).kd_co_kind).ptr);
-    free(((kd_self).kd_co_val).ptr);
-    free(((kd_self).kd_co_ty).ptr);
-    free(((kd_self).kd_sb_noff).ptr);
-    free(((kd_self).kd_sb_nlen).ptr);
-    free(((kd_self).kd_sb_ty).ptr);
-    free(((kd_self).kd_sb_mut).ptr);
-    free(((kd_self).kd_sc_start).ptr);
-    free(((kd_self).kd_ar_elem).ptr);
-    free(((kd_self).kd_ar_alen).ptr);
-    free(((kd_self).kd_sl_elem).ptr);
-    free(((kd_self).kd_pp_pointee).ptr);
-    free(((kd_self).kd_st_noff).ptr);
-    free(((kd_self).kd_st_nlen).ptr);
-    free(((kd_self).kd_st_fstart).ptr);
-    free(((kd_self).kd_st_fcount).ptr);
-    free(((kd_self).kd_fd_noff).ptr);
-    free(((kd_self).kd_fd_nlen).ptr);
-    free(((kd_self).kd_fd_ty).ptr);
-    free(((kd_self).kd_mt_owner).ptr);
-    free(((kd_self).kd_mt_noff).ptr);
-    free(((kd_self).kd_mt_nlen).ptr);
-    free(((kd_self).kd_mt_node).ptr);
-    free(((kd_self).kd_mt_ismethod).ptr);
-    free(((kd_self).kd_mt_isptr).ptr);
-}
-
-bool kd_Ck_failed(kd_struct_Ck* kd_self) {
-    return (((*(kd_self)).kd_dcode != 0));
-}
-
-void kd_Ck_fail(kd_struct_Ck* kd_self, int64_t kd_code, uintptr_t kd_pos) {
-    if (((*(kd_self)).kd_dcode != 0)) {
-        return;
-    }
-    ((*(kd_self)).kd_dcode) = (kd_code);
-    ((*(kd_self)).kd_dpos) = (kd_pos);
-}
-
-kd_slice_uint8_t kd_Ck_cname(kd_struct_Ck* kd_self, int32_t kd_n) {
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    return ((( ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff) < 0 || (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen)) < ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff) || (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen)) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff), .len = (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen)) - ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff) }));
-}
-
-int64_t kd_Ck_arr_intern(kd_struct_Ck* kd_self, int64_t kd_elem, int64_t kd_alen) {
-    uintptr_t kd_i = 0;
-    while ((kd_i < (*(kd_self)).kd_ar_count)) {
-        if (((kd_slice_int64_t_get((*(kd_self)).kd_ar_elem, kd_i) == kd_elem) && (kd_slice_int64_t_get((*(kd_self)).kd_ar_alen, kd_i) == kd_alen))) {
-            return ((kd_SY_ARR_BASE + ((int64_t)(kd_i))));
-        }
-        kd_i = kd_i + (1);
-    }
-    { int64_t __kd_idx0 = ((*(kd_self)).kd_ar_count); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= ((*(kd_self)).kd_ar_elem).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_ar_elem).ptr[__kd_idx0] = (kd_elem); }
-    { int64_t __kd_idx1 = ((*(kd_self)).kd_ar_count); if (__kd_idx1 < 0 || (uint64_t)__kd_idx1 >= ((*(kd_self)).kd_ar_alen).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_ar_alen).ptr[__kd_idx1] = (kd_alen); }
-    {
-        uintptr_t *__kd_pl2 = (&((*(kd_self)).kd_ar_count));
-        *__kd_pl2 = *__kd_pl2 + (1);
-    }
-    return (((kd_SY_ARR_BASE + ((int64_t)((*(kd_self)).kd_ar_count))) - 1));
-}
-
-int64_t kd_Ck_arr_elem_of(kd_struct_Ck* kd_self, int64_t kd_t) {
-    return (kd_slice_int64_t_get((*(kd_self)).kd_ar_elem, ((uintptr_t)((kd_t - kd_SY_ARR_BASE)))));
-}
-
-int64_t kd_Ck_arr_len_of(kd_struct_Ck* kd_self, int64_t kd_t) {
-    return (kd_slice_int64_t_get((*(kd_self)).kd_ar_alen, ((uintptr_t)((kd_t - kd_SY_ARR_BASE)))));
-}
-
-int64_t kd_Ck_slice_of(kd_struct_Ck* kd_self, int64_t kd_elem) {
-    uintptr_t kd_i = 0;
-    while ((kd_i < (*(kd_self)).kd_sl_count)) {
-        if ((kd_slice_int64_t_get((*(kd_self)).kd_sl_elem, kd_i) == kd_elem)) {
-            return ((kd_SY_SLICE_BASE + ((int64_t)(kd_i))));
-        }
-        kd_i = kd_i + (1);
-    }
-    { int64_t __kd_idx0 = ((*(kd_self)).kd_sl_count); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= ((*(kd_self)).kd_sl_elem).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_sl_elem).ptr[__kd_idx0] = (kd_elem); }
-    {
-        uintptr_t *__kd_pl1 = (&((*(kd_self)).kd_sl_count));
-        *__kd_pl1 = *__kd_pl1 + (1);
-    }
-    return (((kd_SY_SLICE_BASE + ((int64_t)((*(kd_self)).kd_sl_count))) - 1));
-}
-
-int64_t kd_Ck_slice_elem_of(kd_struct_Ck* kd_self, int64_t kd_t) {
-    return (kd_slice_int64_t_get((*(kd_self)).kd_sl_elem, ((uintptr_t)((kd_t - kd_SY_SLICE_BASE)))));
-}
-
-int64_t kd_Ck_ptr_of(kd_struct_Ck* kd_self, int64_t kd_pointee) {
-    uintptr_t kd_i = 0;
-    while ((kd_i < (*(kd_self)).kd_pp_count)) {
-        if ((kd_slice_int64_t_get((*(kd_self)).kd_pp_pointee, kd_i) == kd_pointee)) {
-            return ((kd_SY_PTR_BASE + ((int64_t)(kd_i))));
-        }
-        kd_i = kd_i + (1);
-    }
-    { int64_t __kd_idx0 = ((*(kd_self)).kd_pp_count); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= ((*(kd_self)).kd_pp_pointee).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_pp_pointee).ptr[__kd_idx0] = (kd_pointee); }
-    {
-        uintptr_t *__kd_pl1 = (&((*(kd_self)).kd_pp_count));
-        *__kd_pl1 = *__kd_pl1 + (1);
-    }
-    return (((kd_SY_PTR_BASE + ((int64_t)((*(kd_self)).kd_pp_count))) - 1));
-}
-
-bool kd_Ck_is_str(kd_struct_Ck* kd_self, int64_t kd_t) {
-    return ((kd_sy_is_slice(kd_t) && (kd_Ck_slice_elem_of(kd_self, kd_t) == kd_SY_U8)));
-}
-
-int64_t kd_Ck_struct_id_of_name(kd_struct_Ck* kd_self, kd_slice_uint8_t kd_name) {
-    uintptr_t kd_i = 0;
-    while ((kd_i < (*(kd_self)).kd_st_count)) {
-        if (kd_str_eq((( (kd_slice_uintptr_t_get((*(kd_self)).kd_st_noff, kd_i)) < 0 || ((kd_slice_uintptr_t_get((*(kd_self)).kd_st_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_st_nlen, kd_i))) < (kd_slice_uintptr_t_get((*(kd_self)).kd_st_noff, kd_i)) || ((kd_slice_uintptr_t_get((*(kd_self)).kd_st_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_st_nlen, kd_i))) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + (kd_slice_uintptr_t_get((*(kd_self)).kd_st_noff, kd_i)), .len = ((kd_slice_uintptr_t_get((*(kd_self)).kd_st_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_st_nlen, kd_i))) - (kd_slice_uintptr_t_get((*(kd_self)).kd_st_noff, kd_i)) }), kd_name)) {
-            return (((int64_t)(kd_i)));
-        }
-        kd_i = kd_i + (1);
-    }
-    return ((0 - 1));
-}
-
-int64_t kd_Ck_field_ty_of(kd_struct_Ck* kd_self, int64_t kd_sid, kd_slice_uint8_t kd_fname) {
-    uintptr_t kd_s = ((uintptr_t)(kd_sid));
-    uintptr_t kd_i = kd_slice_uintptr_t_get((*(kd_self)).kd_st_fstart, kd_s);
-    uintptr_t kd_end = (kd_i + kd_slice_uintptr_t_get((*(kd_self)).kd_st_fcount, kd_s));
-    while ((kd_i < kd_end)) {
-        if (kd_str_eq((( (kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_i)) < 0 || ((kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_fd_nlen, kd_i))) < (kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_i)) || ((kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_fd_nlen, kd_i))) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + (kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_i)), .len = ((kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_fd_nlen, kd_i))) - (kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_i)) }), kd_fname)) {
-            return (kd_slice_int64_t_get((*(kd_self)).kd_fd_ty, kd_i));
-        }
-        kd_i = kd_i + (1);
-    }
-    return (kd_SY_NONE);
-}
-
-int64_t kd_Ck_resolve_field_ty(kd_struct_Ck* kd_self, int32_t kd_tnode, int64_t kd_owner_id) {
-    uintptr_t kd_u = ((uintptr_t)(kd_tnode));
-    kd_slice_uint8_t kd_name = kd_Ck_cname(kd_self, kd_tnode);
-    int64_t kd_inner = kd_sy_from_name(kd_name);
-    if ((kd_inner == kd_SY_NONE)) {
-        int64_t kd_sid = kd_Ck_struct_id_of_name(kd_self, kd_name);
-        if ((kd_sid < 0)) {
-            kd_Ck_fail(kd_self, 161, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return (kd_SY_NONE);
-        }
-        if ((kd_sid >= kd_owner_id)) {
-            kd_Ck_fail(kd_self, 160, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return (kd_SY_NONE);
-        }
-        kd_inner = kd_sy_struct_of(kd_sid);
-    }
-    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_PTR) != 0)) {
-        return (kd_Ck_ptr_of(kd_self, kd_inner));
-    }
-    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_SLICE) != 0)) {
-        return (kd_Ck_slice_of(kd_self, kd_inner));
-    }
-    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_ARRLIT) != 0)) {
-        return (kd_Ck_arr_intern(kd_self, kd_inner, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val));
-    }
-    return (kd_inner);
-}
-
-int64_t kd_Ck_resolve_base(kd_struct_Ck* kd_self, kd_slice_uint8_t kd_name) {
-    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"Self", .len = 4 }))) {
-        return ((*(kd_self)).kd_self_ty);
-    }
-    int64_t kd_t = kd_sy_from_name(kd_name);
-    if ((kd_t != kd_SY_NONE)) {
-        return (kd_t);
-    }
-    int64_t kd_sid = kd_Ck_struct_id_of_name(kd_self, kd_name);
-    if ((kd_sid >= 0)) {
-        return (kd_sy_struct_of(kd_sid));
-    }
-    return (kd_SY_NONE);
-}
-
-int64_t kd_Ck_resolve_ty(kd_struct_Ck* kd_self, int32_t kd_tnode) {
-    uintptr_t kd_u = ((uintptr_t)(kd_tnode));
-    int64_t kd_base = kd_SY_NONE;
-    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_THIS) != 0)) {
-        kd_base = (*(kd_self)).kd_self_ty;
-    } else {
-        kd_base = kd_Ck_resolve_base(kd_self, kd_Ck_cname(kd_self, kd_tnode));
-    }
-    if ((kd_base == kd_SY_NONE)) {
-        kd_base = kd_SY_I64;
-    }
-    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_PTR) != 0)) {
-        return (kd_Ck_ptr_of(kd_self, kd_base));
-    }
-    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_SLICE) != 0)) {
-        return (kd_Ck_slice_of(kd_self, kd_base));
-    }
-    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_ARRLIT) != 0)) {
-        return (kd_Ck_arr_intern(kd_self, kd_base, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val));
-    }
-    return (kd_base);
-}
-
-void kd_Ck_push_scope(kd_struct_Ck* kd_self) {
-    { int64_t __kd_idx0 = ((*(kd_self)).kd_sc_count); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= ((*(kd_self)).kd_sc_start).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_sc_start).ptr[__kd_idx0] = ((*(kd_self)).kd_sb_count); }
-    {
-        uintptr_t *__kd_pl1 = (&((*(kd_self)).kd_sc_count));
-        *__kd_pl1 = *__kd_pl1 + (1);
-    }
-}
-
-void kd_Ck_pop_scope(kd_struct_Ck* kd_self) {
-    {
-        uintptr_t *__kd_pl0 = (&((*(kd_self)).kd_sc_count));
-        *__kd_pl0 = *__kd_pl0 - (1);
-    }
-    ((*(kd_self)).kd_sb_count) = (kd_slice_uintptr_t_get((*(kd_self)).kd_sc_start, (*(kd_self)).kd_sc_count));
-}
-
-void kd_Ck_define(kd_struct_Ck* kd_self, uintptr_t kd_noff, uintptr_t kd_nlen, int64_t kd_ty, int64_t kd_m) {
-    { int64_t __kd_idx0 = ((*(kd_self)).kd_sb_count); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= ((*(kd_self)).kd_sb_noff).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_sb_noff).ptr[__kd_idx0] = (kd_noff); }
-    { int64_t __kd_idx1 = ((*(kd_self)).kd_sb_count); if (__kd_idx1 < 0 || (uint64_t)__kd_idx1 >= ((*(kd_self)).kd_sb_nlen).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_sb_nlen).ptr[__kd_idx1] = (kd_nlen); }
-    { int64_t __kd_idx2 = ((*(kd_self)).kd_sb_count); if (__kd_idx2 < 0 || (uint64_t)__kd_idx2 >= ((*(kd_self)).kd_sb_ty).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_sb_ty).ptr[__kd_idx2] = (kd_ty); }
-    { int64_t __kd_idx3 = ((*(kd_self)).kd_sb_count); if (__kd_idx3 < 0 || (uint64_t)__kd_idx3 >= ((*(kd_self)).kd_sb_mut).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_sb_mut).ptr[__kd_idx3] = (kd_m); }
-    {
-        uintptr_t *__kd_pl4 = (&((*(kd_self)).kd_sb_count));
-        *__kd_pl4 = *__kd_pl4 + (1);
-    }
-}
-
-kd_struct_LkOut kd_Ck_lookup(kd_struct_Ck* kd_self, kd_slice_uint8_t kd_name) {
-    uintptr_t kd_i = (*(kd_self)).kd_sb_count;
-    while ((kd_i > 0)) {
-        uintptr_t kd_j = (kd_i - 1);
-        if (kd_str_eq((( (kd_slice_uintptr_t_get((*(kd_self)).kd_sb_noff, kd_j)) < 0 || ((kd_slice_uintptr_t_get((*(kd_self)).kd_sb_noff, kd_j) + kd_slice_uintptr_t_get((*(kd_self)).kd_sb_nlen, kd_j))) < (kd_slice_uintptr_t_get((*(kd_self)).kd_sb_noff, kd_j)) || ((kd_slice_uintptr_t_get((*(kd_self)).kd_sb_noff, kd_j) + kd_slice_uintptr_t_get((*(kd_self)).kd_sb_nlen, kd_j))) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + (kd_slice_uintptr_t_get((*(kd_self)).kd_sb_noff, kd_j)), .len = ((kd_slice_uintptr_t_get((*(kd_self)).kd_sb_noff, kd_j) + kd_slice_uintptr_t_get((*(kd_self)).kd_sb_nlen, kd_j))) - (kd_slice_uintptr_t_get((*(kd_self)).kd_sb_noff, kd_j)) }), kd_name)) {
-            return (((kd_struct_LkOut){ .kd_found = true, .kd_ty = kd_slice_int64_t_get((*(kd_self)).kd_sb_ty, kd_j), .kd_m = kd_slice_int64_t_get((*(kd_self)).kd_sb_mut, kd_j) }));
-        }
-        kd_i = kd_i - (1);
-    }
-    uintptr_t kd_k = 0;
-    while ((kd_k < (*(kd_self)).kd_co_count)) {
-        if (kd_str_eq((( (kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_k)) < 0 || ((kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_k) + kd_slice_uintptr_t_get((*(kd_self)).kd_co_nlen, kd_k))) < (kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_k)) || ((kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_k) + kd_slice_uintptr_t_get((*(kd_self)).kd_co_nlen, kd_k))) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + (kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_k)), .len = ((kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_k) + kd_slice_uintptr_t_get((*(kd_self)).kd_co_nlen, kd_k))) - (kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_k)) }), kd_name)) {
-            return (((kd_struct_LkOut){ .kd_found = true, .kd_ty = kd_slice_int64_t_get((*(kd_self)).kd_co_ty, kd_k), .kd_m = kd_M_CONST }));
-        }
-        kd_k = kd_k + (1);
-    }
-    return (((kd_struct_LkOut){ .kd_found = false, .kd_ty = kd_SY_NONE, .kd_m = kd_M_CONST }));
-}
-
-int32_t kd_Ck_fn_of(kd_struct_Ck* kd_self, kd_slice_uint8_t kd_name) {
-    uintptr_t kd_i = 0;
-    while ((kd_i < (*(kd_self)).kd_fn_count)) {
-        if (kd_str_eq((( (kd_slice_uintptr_t_get((*(kd_self)).kd_fn_noff, kd_i)) < 0 || ((kd_slice_uintptr_t_get((*(kd_self)).kd_fn_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_fn_nlen, kd_i))) < (kd_slice_uintptr_t_get((*(kd_self)).kd_fn_noff, kd_i)) || ((kd_slice_uintptr_t_get((*(kd_self)).kd_fn_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_fn_nlen, kd_i))) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + (kd_slice_uintptr_t_get((*(kd_self)).kd_fn_noff, kd_i)), .len = ((kd_slice_uintptr_t_get((*(kd_self)).kd_fn_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_fn_nlen, kd_i))) - (kd_slice_uintptr_t_get((*(kd_self)).kd_fn_noff, kd_i)) }), kd_name)) {
-            return (kd_slice_int32_t_get((*(kd_self)).kd_fn_node, kd_i));
-        }
-        kd_i = kd_i + (1);
-    }
-    return ((0 - 1));
-}
-
-kd_struct_EvOut kd_Ck_ev(kd_struct_Ck* kd_self, int32_t kd_n) {
-    kd_struct_EvOut kd_none = ((kd_struct_EvOut){ .kd_kind = 0, .kd_val = 0 });
-    if ((kd_Ck_failed(kd_self) || (kd_n < 0))) {
-        return (kd_none);
-    }
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind;
-    if ((kd_k == kd_ND_INT)) {
-        return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val }));
-    }
-    if ((kd_k == kd_ND_BOOL)) {
-        return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val }));
-    }
-    if ((kd_k == kd_ND_IDENT)) {
-        kd_slice_uint8_t kd_name = kd_Ck_cname(kd_self, kd_n);
-        uintptr_t kd_i = 0;
-        while ((kd_i < (*(kd_self)).kd_co_count)) {
-            if (kd_str_eq((( (kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_i)) < 0 || ((kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_co_nlen, kd_i))) < (kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_i)) || ((kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_co_nlen, kd_i))) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + (kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_i)), .len = ((kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_co_nlen, kd_i))) - (kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_i)) }), kd_name)) {
-                if ((kd_slice_int64_t_get((*(kd_self)).kd_co_kind, kd_i) != 0)) {
-                    return (((kd_struct_EvOut){ .kd_kind = kd_slice_int64_t_get((*(kd_self)).kd_co_kind, kd_i), .kd_val = kd_slice_int64_t_get((*(kd_self)).kd_co_val, kd_i) }));
-                }
-            }
-            kd_i = kd_i + (1);
-        }
-        kd_Ck_fail(kd_self, 131, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        return (kd_none);
-    }
-    if ((kd_k == kd_ND_COMPTIME)) {
-        return (kd_Ck_ev(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a));
-    }
-    if ((kd_k == kd_ND_UNARY)) {
-        kd_struct_EvOut kd_v = kd_Ck_ev(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        if (((kd_v).kd_kind == 0)) {
-            return (kd_none);
-        }
-        int64_t kd_op = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val;
-        if ((kd_op == kd_UOP_NEG)) {
-            if (((kd_v).kd_kind == 1)) {
-                return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = (0 - (kd_v).kd_val) }));
-            }
-            kd_Ck_fail(kd_self, 132, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return (kd_none);
-        }
-        if ((kd_op == kd_UOP_NOT)) {
-            if (((kd_v).kd_kind == 2)) {
-                if (((kd_v).kd_val == 0)) {
-                    return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = 1 }));
-                }
-                return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = 0 }));
-            }
-            kd_Ck_fail(kd_self, 132, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return (kd_none);
-        }
-        if (((kd_v).kd_kind == 1)) {
-            return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = (~(kd_v).kd_val) }));
-        }
-        kd_Ck_fail(kd_self, 132, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        return (kd_none);
-    }
-    if ((kd_k == kd_ND_BIN)) {
-        kd_struct_EvOut kd_l = kd_Ck_ev(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        if (((kd_l).kd_kind == 0)) {
-            return (kd_none);
-        }
-        kd_struct_EvOut kd_r = kd_Ck_ev(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
-        if (((kd_r).kd_kind == 0)) {
-            return (kd_none);
-        }
-        return (kd_Ck_ev_bin(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val, kd_l, kd_r, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off));
-    }
-    kd_Ck_fail(kd_self, 130, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-    return (kd_none);
-}
-
-kd_struct_EvOut kd_Ck_ev_bin(kd_struct_Ck* kd_self, int64_t kd_op, kd_struct_EvOut kd_l, kd_struct_EvOut kd_r, uintptr_t kd_pos) {
-    kd_struct_EvOut kd_none = ((kd_struct_EvOut){ .kd_kind = 0, .kd_val = 0 });
-    if ((((((kd_op == kd_OPC_ADD) || (kd_op == kd_OPC_SUB)) || (kd_op == kd_OPC_MUL)) || (kd_op == kd_OPC_DIV)) || (kd_op == kd_OPC_REM))) {
-        if ((((kd_l).kd_kind != 1) || ((kd_r).kd_kind != 1))) {
-            kd_Ck_fail(kd_self, 132, kd_pos);
-            return (kd_none);
-        }
-        if ((kd_op == kd_OPC_ADD)) {
-            return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val + (kd_r).kd_val) }));
-        }
-        if ((kd_op == kd_OPC_SUB)) {
-            return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val - (kd_r).kd_val) }));
-        }
-        if ((kd_op == kd_OPC_MUL)) {
-            return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val * (kd_r).kd_val) }));
-        }
-        if (((kd_r).kd_val == 0)) {
-            kd_Ck_fail(kd_self, 132, kd_pos);
-            return (kd_none);
-        }
-        if ((kd_op == kd_OPC_DIV)) {
-            return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val / (kd_r).kd_val) }));
-        }
-        return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val % (kd_r).kd_val) }));
-    }
-    if (((kd_op == kd_OPC_EQ) || (kd_op == kd_OPC_NE))) {
-        if (((kd_l).kd_kind != (kd_r).kd_kind)) {
-            kd_Ck_fail(kd_self, 132, kd_pos);
-            return (kd_none);
-        }
-        bool kd_eq = ((kd_l).kd_val == (kd_r).kd_val);
-        if ((kd_op == kd_OPC_NE)) {
-            kd_eq = (!kd_eq);
-        }
-        if (kd_eq) {
-            return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = 1 }));
-        }
-        return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = 0 }));
-    }
-    if (((((kd_op == kd_OPC_LT) || (kd_op == kd_OPC_LE)) || (kd_op == kd_OPC_GT)) || (kd_op == kd_OPC_GE))) {
-        if (((kd_l).kd_kind != (kd_r).kd_kind)) {
-            kd_Ck_fail(kd_self, 132, kd_pos);
-            return (kd_none);
-        }
-        bool kd_res = false;
-        if ((kd_op == kd_OPC_LT)) {
-            kd_res = ((kd_l).kd_val < (kd_r).kd_val);
-        }
-        if ((kd_op == kd_OPC_LE)) {
-            kd_res = ((kd_l).kd_val <= (kd_r).kd_val);
-        }
-        if ((kd_op == kd_OPC_GT)) {
-            kd_res = ((kd_l).kd_val > (kd_r).kd_val);
-        }
-        if ((kd_op == kd_OPC_GE)) {
-            kd_res = ((kd_l).kd_val >= (kd_r).kd_val);
-        }
-        if (kd_res) {
-            return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = 1 }));
-        }
-        return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = 0 }));
-    }
-    if (((kd_op == kd_OPC_AND) || (kd_op == kd_OPC_OR))) {
-        if ((((kd_l).kd_kind != 2) || ((kd_r).kd_kind != 2))) {
-            kd_Ck_fail(kd_self, 132, kd_pos);
-            return (kd_none);
-        }
-        bool kd_out = false;
-        if ((kd_op == kd_OPC_AND)) {
-            kd_out = (((kd_l).kd_val != 0) && ((kd_r).kd_val != 0));
-        }
-        if ((kd_op == kd_OPC_OR)) {
-            kd_out = (((kd_l).kd_val != 0) || ((kd_r).kd_val != 0));
-        }
-        if (kd_out) {
-            return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = 1 }));
-        }
-        return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = 0 }));
-    }
-    if ((((kd_l).kd_kind != 1) || ((kd_r).kd_kind != 1))) {
-        kd_Ck_fail(kd_self, 132, kd_pos);
-        return (kd_none);
-    }
-    if ((kd_op == kd_OPC_BAND)) {
-        return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val & (kd_r).kd_val) }));
-    }
-    if ((kd_op == kd_OPC_BOR)) {
-        return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val | (kd_r).kd_val) }));
-    }
-    if ((kd_op == kd_OPC_BXOR)) {
-        return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val ^ (kd_r).kd_val) }));
-    }
-    int64_t kd_amt = ((kd_r).kd_val & 63);
-    if ((kd_op == kd_OPC_SHL)) {
-        return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val << kd_amt) }));
-    }
-    return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val >> kd_amt) }));
-}
-
-bool kd_Ck_is_flex(kd_struct_Ck* kd_self, int32_t kd_n) {
-    if ((kd_n < 0)) {
-        return (false);
-    }
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_INT)) {
-        return (true);
-    }
-    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_UNARY) && ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val == kd_UOP_NEG))) {
-        return (kd_Ck_is_flex(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a));
-    }
-    return (false);
-}
-
-int64_t kd_Ck_ck_expr(kd_struct_Ck* kd_self, int32_t kd_n, int64_t kd_expected) {
-    if ((kd_Ck_failed(kd_self) || (kd_n < 0))) {
-        return (kd_SY_NONE);
-    }
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind;
-    if ((kd_k == kd_ND_INT)) {
-        if (((kd_expected != kd_SY_NONE) && kd_sy_is_int(kd_expected))) {
-            return (kd_expected);
-        }
-        return (kd_SY_I64);
-    }
-    if ((kd_k == kd_ND_BOOL)) {
-        return (kd_SY_BOOL);
-    }
-    if ((kd_k == kd_ND_STR)) {
-        return (kd_Ck_slice_of(kd_self, kd_SY_U8));
-    }
-    if ((kd_k == kd_ND_IDENT)) {
-        kd_struct_LkOut kd_lk = kd_Ck_lookup(kd_self, kd_Ck_cname(kd_self, kd_n));
-        if ((kd_lk).kd_found) {
-            return ((kd_lk).kd_ty);
-        }
-        kd_Ck_fail(kd_self, 100, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        return (kd_SY_NONE);
-    }
-    if ((kd_k == kd_ND_UNARY)) {
-        return (kd_Ck_ck_unary(kd_self, kd_n, kd_expected));
-    }
-    if ((kd_k == kd_ND_BIN)) {
-        return (kd_Ck_ck_binary(kd_self, kd_n, kd_expected));
-    }
-    if ((kd_k == kd_ND_CALL)) {
-        return (kd_Ck_ck_call(kd_self, kd_n));
-    }
-    if ((kd_k == kd_ND_ALIT)) {
-        return (kd_Ck_ck_alit(kd_self, kd_n));
-    }
-    if ((kd_k == kd_ND_SLIT)) {
-        return (kd_Ck_ck_slit(kd_self, kd_n));
-    }
-    if ((kd_k == kd_ND_INDEX)) {
-        return (kd_Ck_ck_index(kd_self, kd_n));
-    }
-    if ((kd_k == kd_ND_SLICEX)) {
-        return (kd_Ck_ck_slicex(kd_self, kd_n));
-    }
-    if ((kd_k == kd_ND_FIELD)) {
-        return (kd_Ck_ck_field(kd_self, kd_n));
-    }
-    if ((kd_k == kd_ND_BUILTIN)) {
-        return (kd_Ck_ck_as(kd_self, kd_n));
-    }
-    if ((kd_k == kd_ND_COMPTIME)) {
-        kd_struct_EvOut kd_v = kd_Ck_ev(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        if (((kd_v).kd_kind == 0)) {
-            return (kd_SY_NONE);
-        }
-        if (((kd_v).kd_kind == 1)) {
-            if (((kd_expected != kd_SY_NONE) && kd_sy_is_int(kd_expected))) {
-                return (kd_expected);
-            }
-            return (kd_SY_I64);
-        }
-        return (kd_SY_BOOL);
-    }
-    return (kd_SY_NONE);
-}
-
-int64_t kd_Ck_chain_len(kd_struct_Ck* kd_self, int32_t kd_head) {
-    int64_t kd_cnt = 0;
-    int32_t kd_e = kd_head;
-    while ((kd_e >= 0)) {
-        kd_cnt = kd_cnt + (1);
-        kd_e = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_e)))).kd_next;
-    }
-    return (kd_cnt);
-}
-
-void kd_Ck_ck_int_at(kd_struct_Ck* kd_self, int32_t kd_n) {
-    int64_t kd_t = kd_Ck_ck_expr(kd_self, kd_n, kd_SY_NONE);
-    if (((kd_t != kd_SY_NONE) && (!kd_sy_is_int(kd_t)))) {
-        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_n)))).kd_off);
-    }
-}
-
-bool kd_Ck_ck_is_place(kd_struct_Ck* kd_self, int32_t kd_n) {
-    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_n)))).kd_kind;
-    return (((((kd_k == kd_ND_IDENT) || (kd_k == kd_ND_FIELD)) || (kd_k == kd_ND_INDEX)) || (kd_k == kd_ND_DEREF)));
-}
-
-int64_t kd_Ck_ck_alit(kd_struct_Ck* kd_self, int32_t kd_n) {
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    int64_t kd_at = kd_Ck_resolve_ty(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-    int32_t kd_e = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b;
-    if ((!kd_sy_is_arr(kd_at))) {
-        while ((kd_e >= 0)) {
-            kd_Ck_ck_expr(kd_self, kd_e, kd_SY_NONE);
-            if (kd_Ck_failed(kd_self)) {
-                return (kd_SY_NONE);
-            }
-            kd_e = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_e)))).kd_next;
-        }
-        return (kd_SY_NONE);
-    }
-    if ((kd_Ck_chain_len(kd_self, kd_e) != kd_Ck_arr_len_of(kd_self, kd_at))) {
-        kd_Ck_fail(kd_self, 221, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        return (kd_SY_NONE);
-    }
-    int64_t kd_et = kd_Ck_arr_elem_of(kd_self, kd_at);
-    while ((kd_e >= 0)) {
-        int64_t kd_vt = kd_Ck_ck_expr(kd_self, kd_e, kd_et);
-        if (((kd_vt != kd_SY_NONE) && (kd_vt != kd_et))) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_e)))).kd_off);
-        }
-        if (kd_Ck_failed(kd_self)) {
-            return (kd_SY_NONE);
-        }
-        kd_e = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_e)))).kd_next;
-    }
-    return (kd_at);
-}
-
-int64_t kd_Ck_ck_index(kd_struct_Ck* kd_self, int32_t kd_n) {
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    int64_t kd_bt = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_SY_NONE);
-    kd_Ck_ck_int_at(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
-    if (kd_sy_is_arr(kd_bt)) {
-        return (kd_Ck_arr_elem_of(kd_self, kd_bt));
-    }
-    if (kd_sy_is_slice(kd_bt)) {
-        return (kd_Ck_slice_elem_of(kd_self, kd_bt));
-    }
-    if ((kd_bt == kd_SY_NONE)) {
-        return (kd_SY_NONE);
-    }
-    kd_Ck_fail(kd_self, 220, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-    return (kd_SY_NONE);
-}
-
-int64_t kd_Ck_ck_slicex(kd_struct_Ck* kd_self, int32_t kd_n) {
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    int64_t kd_bt = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_SY_NONE);
-    kd_Ck_ck_int_at(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
-    kd_Ck_ck_int_at(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c);
-    if (kd_sy_is_arr(kd_bt)) {
-        if ((!kd_Ck_ck_is_place(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a))) {
-            kd_Ck_fail(kd_self, 232, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        }
-        return (kd_Ck_slice_of(kd_self, kd_Ck_arr_elem_of(kd_self, kd_bt)));
-    }
-    if (kd_sy_is_slice(kd_bt)) {
-        return (kd_bt);
-    }
-    if ((kd_bt == kd_SY_NONE)) {
-        return (kd_SY_NONE);
-    }
-    kd_Ck_fail(kd_self, 232, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-    return (kd_SY_NONE);
-}
-
-int64_t kd_Ck_ck_field(kd_struct_Ck* kd_self, int32_t kd_n) {
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    int64_t kd_bt = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_SY_NONE);
-    if ((kd_bt == kd_SY_NONE)) {
-        return (kd_SY_NONE);
-    }
-    if ((kd_str_eq(kd_Ck_cname(kd_self, kd_n), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"len", .len = 3 })) && (kd_sy_is_arr(kd_bt) || kd_sy_is_slice(kd_bt)))) {
-        return (kd_SY_USIZE);
-    }
-    return (kd_Ck_field_type_of(kd_self, kd_bt, kd_Ck_cname(kd_self, kd_n), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off));
-}
-
-int64_t kd_Ck_field_type_of(kd_struct_Ck* kd_self, int64_t kd_base, kd_slice_uint8_t kd_fname, uintptr_t kd_pos) {
-    if (kd_sy_is_struct(kd_base)) {
-        int64_t kd_ft = kd_Ck_field_ty_of(kd_self, kd_sy_struct_id(kd_base), kd_fname);
-        if ((kd_ft != kd_SY_NONE)) {
-            return (kd_ft);
-        }
-        kd_Ck_fail(kd_self, 166, kd_pos);
-        return (kd_SY_NONE);
-    }
-    kd_Ck_fail(kd_self, 165, kd_pos);
-    return (kd_SY_NONE);
-}
-
-int64_t kd_Ck_ck_slit(kd_struct_Ck* kd_self, int32_t kd_n) {
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    int64_t kd_sid = kd_Ck_struct_id_of_name(kd_self, kd_Ck_cname(kd_self, kd_n));
-    if ((kd_sid < 0)) {
-        kd_Ck_fail(kd_self, 163, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        return (kd_SY_NONE);
-    }
-    int32_t kd_fi = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
-    while ((kd_fi >= 0)) {
-        uintptr_t kd_fu = ((uintptr_t)(kd_fi));
-        kd_slice_uint8_t kd_fname = kd_Ck_cname(kd_self, kd_fi);
-        int64_t kd_ft = kd_Ck_field_ty_of(kd_self, kd_sid, kd_fname);
-        if ((kd_ft == kd_SY_NONE)) {
-            kd_Ck_fail(kd_self, 164, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_off);
-            return (kd_sy_struct_of(kd_sid));
-        }
-        int32_t kd_prev = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
-        while (((kd_prev >= 0) && (kd_prev != kd_fi))) {
-            if (kd_str_eq(kd_Ck_cname(kd_self, kd_prev), kd_fname)) {
-                kd_Ck_fail(kd_self, 164, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_off);
-                return (kd_sy_struct_of(kd_sid));
-            }
-            kd_prev = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_prev)))).kd_next;
-        }
-        int64_t kd_vt = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_a, kd_ft);
-        if (((kd_vt != kd_SY_NONE) && (kd_vt != kd_ft))) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_a)))).kd_off);
-        }
-        if (kd_Ck_failed(kd_self)) {
-            return (kd_sy_struct_of(kd_sid));
-        }
-        kd_fi = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_next;
-    }
-    uintptr_t kd_s = ((uintptr_t)(kd_sid));
-    uintptr_t kd_f = kd_slice_uintptr_t_get((*(kd_self)).kd_st_fstart, kd_s);
-    uintptr_t kd_end = (kd_f + kd_slice_uintptr_t_get((*(kd_self)).kd_st_fcount, kd_s));
-    while ((kd_f < kd_end)) {
-        kd_slice_uint8_t kd_dname = (( (kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_f)) < 0 || ((kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_f) + kd_slice_uintptr_t_get((*(kd_self)).kd_fd_nlen, kd_f))) < (kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_f)) || ((kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_f) + kd_slice_uintptr_t_get((*(kd_self)).kd_fd_nlen, kd_f))) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + (kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_f)), .len = ((kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_f) + kd_slice_uintptr_t_get((*(kd_self)).kd_fd_nlen, kd_f))) - (kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_f)) });
-        bool kd_seen = false;
-        int32_t kd_q = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
-        while ((kd_q >= 0)) {
-            if (kd_str_eq(kd_Ck_cname(kd_self, kd_q), kd_dname)) {
-                kd_seen = true;
-            }
-            kd_q = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_q)))).kd_next;
-        }
-        if ((!kd_seen)) {
-            kd_Ck_fail(kd_self, 164, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return (kd_sy_struct_of(kd_sid));
-        }
-        kd_f = kd_f + (1);
-    }
-    return (kd_sy_struct_of(kd_sid));
-}
-
-int64_t kd_Ck_ck_as(kd_struct_Ck* kd_self, int32_t kd_n) {
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    int32_t kd_a0 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
-    if ((kd_Ck_chain_len(kd_self, kd_a0) != 2)) {
-        kd_Ck_fail(kd_self, 320, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        return (kd_SY_NONE);
-    }
-    int32_t kd_a1 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a0)))).kd_next;
-    int64_t kd_target = kd_sy_from_name(kd_Ck_cname(kd_self, kd_a0));
-    if ((!kd_sy_is_numeric(kd_target))) {
-        kd_Ck_fail(kd_self, 321, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a0)))).kd_off);
-    }
-    int64_t kd_vt = kd_Ck_ck_expr(kd_self, kd_a1, kd_SY_NONE);
-    if (((kd_vt != kd_SY_NONE) && (!kd_sy_is_numeric(kd_vt)))) {
-        kd_Ck_fail(kd_self, 321, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a1)))).kd_off);
-    }
-    return (kd_target);
-}
-
-int64_t kd_Ck_ck_unary(kd_struct_Ck* kd_self, int32_t kd_n, int64_t kd_expected) {
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    int64_t kd_op = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val;
-    if ((kd_op == kd_UOP_NEG)) {
-        int64_t kd_t = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_expected);
-        if ((kd_t == kd_SY_NONE)) {
-            return (kd_SY_NONE);
-        }
-        if ((kd_sy_is_int(kd_t) && kd_sy_is_signed(kd_t))) {
-            return (kd_t);
-        }
-        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        return (kd_SY_NONE);
-    }
-    if ((kd_op == kd_UOP_NOT)) {
-        int64_t kd_t2 = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_SY_BOOL);
-        if ((kd_t2 == kd_SY_NONE)) {
-            return (kd_SY_NONE);
-        }
-        if ((kd_t2 == kd_SY_BOOL)) {
-            return (kd_SY_BOOL);
-        }
-        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        return (kd_SY_NONE);
-    }
-    int64_t kd_exp3 = kd_SY_NONE;
-    if (((kd_expected != kd_SY_NONE) && kd_sy_is_int(kd_expected))) {
-        kd_exp3 = kd_expected;
-    }
-    int64_t kd_t3 = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_exp3);
-    if ((kd_t3 == kd_SY_NONE)) {
-        return (kd_SY_NONE);
-    }
-    if (kd_sy_is_int(kd_t3)) {
-        return (kd_t3);
-    }
-    kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-    return (kd_SY_NONE);
-}
-
-kd_struct_TyPair kd_Ck_ck_operands(kd_struct_Ck* kd_self, int32_t kd_l, int32_t kd_r, int64_t kd_expected) {
-    if ((kd_expected != kd_SY_NONE)) {
-        int64_t kd_lt0 = kd_Ck_ck_expr(kd_self, kd_l, kd_expected);
-        int64_t kd_rt0 = kd_Ck_ck_expr(kd_self, kd_r, kd_expected);
-        return (((kd_struct_TyPair){ .kd_lt = kd_lt0, .kd_rt = kd_rt0 }));
-    }
-    if ((!kd_Ck_is_flex(kd_self, kd_l))) {
-        int64_t kd_lt1 = kd_Ck_ck_expr(kd_self, kd_l, kd_SY_NONE);
-        int64_t kd_anchor1 = kd_SY_NONE;
-        if (((kd_lt1 != kd_SY_NONE) && kd_sy_is_int(kd_lt1))) {
-            kd_anchor1 = kd_lt1;
-        }
-        int64_t kd_rt1 = kd_Ck_ck_expr(kd_self, kd_r, kd_anchor1);
-        return (((kd_struct_TyPair){ .kd_lt = kd_lt1, .kd_rt = kd_rt1 }));
-    }
-    if ((!kd_Ck_is_flex(kd_self, kd_r))) {
-        int64_t kd_rt2 = kd_Ck_ck_expr(kd_self, kd_r, kd_SY_NONE);
-        int64_t kd_anchor2 = kd_SY_NONE;
-        if (((kd_rt2 != kd_SY_NONE) && kd_sy_is_int(kd_rt2))) {
-            kd_anchor2 = kd_rt2;
-        }
-        int64_t kd_lt2 = kd_Ck_ck_expr(kd_self, kd_l, kd_anchor2);
-        return (((kd_struct_TyPair){ .kd_lt = kd_lt2, .kd_rt = kd_rt2 }));
-    }
-    int64_t kd_lt3 = kd_Ck_ck_expr(kd_self, kd_l, kd_SY_I64);
-    int64_t kd_rt3 = kd_Ck_ck_expr(kd_self, kd_r, kd_SY_I64);
-    return (((kd_struct_TyPair){ .kd_lt = kd_lt3, .kd_rt = kd_rt3 }));
-}
-
-int64_t kd_Ck_ck_binary(kd_struct_Ck* kd_self, int32_t kd_n, int64_t kd_expected) {
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    int64_t kd_op = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val;
-    int32_t kd_l = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
-    int32_t kd_r = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b;
-    uintptr_t kd_lu = ((uintptr_t)(kd_l));
-    uintptr_t kd_ru = ((uintptr_t)(kd_r));
-    if ((((((kd_op == kd_OPC_ADD) || (kd_op == kd_OPC_SUB)) || (kd_op == kd_OPC_MUL)) || (kd_op == kd_OPC_DIV)) || (kd_op == kd_OPC_REM))) {
-        int64_t kd_exp = kd_SY_NONE;
-        if (((kd_expected != kd_SY_NONE) && kd_sy_is_int(kd_expected))) {
-            kd_exp = kd_expected;
-        }
-        kd_struct_TyPair kd_p = kd_Ck_ck_operands(kd_self, kd_l, kd_r, kd_exp);
-        if ((((kd_p).kd_lt == kd_SY_NONE) || ((kd_p).kd_rt == kd_SY_NONE))) {
-            return (kd_SY_NONE);
-        }
-        if ((!kd_sy_is_int((kd_p).kd_lt))) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_lu)).kd_off);
-            return (kd_SY_NONE);
-        }
-        if ((!kd_sy_is_int((kd_p).kd_rt))) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_off);
-            return (kd_SY_NONE);
-        }
-        if (((kd_p).kd_lt != (kd_p).kd_rt)) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return (kd_SY_NONE);
-        }
-        return ((kd_p).kd_lt);
-    }
-    if (((((((kd_op == kd_OPC_EQ) || (kd_op == kd_OPC_NE)) || (kd_op == kd_OPC_LT)) || (kd_op == kd_OPC_LE)) || (kd_op == kd_OPC_GT)) || (kd_op == kd_OPC_GE))) {
-        kd_struct_TyPair kd_p2 = kd_Ck_ck_operands(kd_self, kd_l, kd_r, kd_SY_NONE);
-        if ((((kd_p2).kd_lt == kd_SY_NONE) || ((kd_p2).kd_rt == kd_SY_NONE))) {
-            return (kd_SY_NONE);
-        }
-        if ((kd_sy_is_struct((kd_p2).kd_lt) || kd_sy_is_struct((kd_p2).kd_rt))) {
-            if (((kd_op == kd_OPC_EQ) || (kd_op == kd_OPC_NE))) {
-                kd_Ck_fail(kd_self, 168, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            } else {
-                kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            }
-            return (kd_SY_NONE);
-        }
-        if ((((kd_p2).kd_lt == kd_SY_ALLOC) || ((kd_p2).kd_rt == kd_SY_ALLOC))) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return (kd_SY_NONE);
-        }
-        if ((kd_sy_is_aggregate((kd_p2).kd_lt) || kd_sy_is_aggregate((kd_p2).kd_rt))) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return (kd_SY_NONE);
-        }
-        if (((kd_p2).kd_lt != (kd_p2).kd_rt)) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return (kd_SY_NONE);
-        }
-        return (kd_SY_BOOL);
-    }
-    if (((kd_op == kd_OPC_AND) || (kd_op == kd_OPC_OR))) {
-        int64_t kd_lt = kd_Ck_ck_expr(kd_self, kd_l, kd_SY_BOOL);
-        int64_t kd_rt = kd_Ck_ck_expr(kd_self, kd_r, kd_SY_BOOL);
-        if (((kd_lt == kd_SY_NONE) || (kd_rt == kd_SY_NONE))) {
-            return (kd_SY_NONE);
-        }
-        bool kd_ok = true;
-        if ((kd_lt != kd_SY_BOOL)) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_lu)).kd_off);
-            kd_ok = false;
-        }
-        if ((kd_rt != kd_SY_BOOL)) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_off);
-            kd_ok = false;
-        }
-        if (kd_ok) {
-            return (kd_SY_BOOL);
-        }
-        return (kd_SY_NONE);
-    }
-    int64_t kd_exp4 = kd_SY_NONE;
-    if (((kd_expected != kd_SY_NONE) && kd_sy_is_int(kd_expected))) {
-        kd_exp4 = kd_expected;
-    }
-    kd_struct_TyPair kd_p3 = kd_Ck_ck_operands(kd_self, kd_l, kd_r, kd_exp4);
-    if ((((kd_p3).kd_lt == kd_SY_NONE) || ((kd_p3).kd_rt == kd_SY_NONE))) {
-        return (kd_SY_NONE);
-    }
-    if ((!kd_sy_is_int((kd_p3).kd_lt))) {
-        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_lu)).kd_off);
-        return (kd_SY_NONE);
-    }
-    if ((!kd_sy_is_int((kd_p3).kd_rt))) {
-        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_off);
-        return (kd_SY_NONE);
-    }
-    if (((kd_p3).kd_lt != (kd_p3).kd_rt)) {
-        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        return (kd_SY_NONE);
-    }
-    return ((kd_p3).kd_lt);
-}
-
-int64_t kd_Ck_ck_call(kd_struct_Ck* kd_self, int32_t kd_n) {
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    kd_slice_uint8_t kd_callee = kd_Ck_cname(kd_self, kd_n);
-    if (kd_str_eq(kd_callee, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"print", .len = 5 }))) {
-        int64_t kd_cnt = kd_Ck_arg_count(kd_self, kd_n);
-        if ((kd_cnt != 1)) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return (kd_SY_VOID);
-        }
-        int64_t kd_t = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_SY_NONE);
-        if ((kd_t != kd_SY_NONE)) {
-            if (((!kd_sy_is_int(kd_t)) && (!kd_Ck_is_str(kd_self, kd_t)))) {
-                kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a)))).kd_off);
-            }
-        }
-        return (kd_SY_VOID);
-    }
-    if (kd_str_eq(kd_callee, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"expect", .len = 6 }))) {
-        if ((!(*(kd_self)).kd_in_test)) {
-            kd_Ck_fail(kd_self, 140, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return (kd_SY_VOID);
-        }
-        int64_t kd_cnt2 = kd_Ck_arg_count(kd_self, kd_n);
-        if ((kd_cnt2 != 1)) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return (kd_SY_VOID);
-        }
-        int64_t kd_t2 = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_SY_BOOL);
-        if ((kd_t2 != kd_SY_NONE)) {
-            if ((kd_t2 != kd_SY_BOOL)) {
-                kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a)))).kd_off);
-            }
-        }
-        return (kd_SY_VOID);
-    }
-    if (kd_str_eq(kd_callee, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"c_allocator", .len = 11 }))) {
-        if ((kd_Ck_arg_count(kd_self, kd_n) != 0)) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        }
-        return (kd_SY_ALLOC);
-    }
-    if (kd_str_eq(kd_callee, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"alloc", .len = 5 }))) {
-        int32_t kd_a0 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
-        if ((kd_Ck_arg_count(kd_self, kd_n) != 3)) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return (kd_SY_NONE);
-        }
-        int32_t kd_a1 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a0)))).kd_next;
-        int32_t kd_a2 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a1)))).kd_next;
-        kd_Ck_ck_alloc_arg(kd_self, kd_a0);
-        int64_t kd_nt = kd_Ck_ck_expr(kd_self, kd_a2, kd_SY_USIZE);
-        if (((kd_nt != kd_SY_NONE) && (!kd_sy_is_int(kd_nt)))) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a2)))).kd_off);
-        }
-        return (kd_Ck_slice_of(kd_self, kd_Ck_resolve_base(kd_self, kd_Ck_cname(kd_self, kd_a1))));
-    }
-    if (kd_str_eq(kd_callee, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"free", .len = 4 }))) {
-        int32_t kd_f0 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
-        if ((kd_Ck_arg_count(kd_self, kd_n) != 2)) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return (kd_SY_VOID);
-        }
-        int32_t kd_f1 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_f0)))).kd_next;
-        kd_Ck_ck_alloc_arg(kd_self, kd_f0);
-        int64_t kd_st = kd_Ck_ck_expr(kd_self, kd_f1, kd_SY_NONE);
-        if (((kd_st != kd_SY_NONE) && (!kd_sy_is_slice(kd_st)))) {
-            kd_Ck_fail(kd_self, 242, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_f1)))).kd_off);
-        }
-        return (kd_SY_VOID);
-    }
-    int32_t kd_fnode = kd_Ck_fn_of(kd_self, kd_callee);
-    if ((kd_fnode < 0)) {
-        kd_Ck_fail(kd_self, 100, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        return (kd_SY_NONE);
-    }
-    uintptr_t kd_fu = ((uintptr_t)(kd_fnode));
-    int64_t kd_pcount = 0;
-    int32_t kd_p = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_a;
-    while ((kd_p >= 0)) {
-        kd_pcount = kd_pcount + (1);
-        kd_p = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_p)))).kd_next;
-    }
-    int64_t kd_acount = kd_Ck_arg_count(kd_self, kd_n);
-    int64_t kd_rett = kd_Ck_resolve_ty(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_b);
-    if ((kd_acount != kd_pcount)) {
-        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        return (kd_rett);
-    }
-    int32_t kd_arg = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
-    int32_t kd_pp = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_a;
-    while (((kd_arg >= 0) && (kd_pp >= 0))) {
-        int64_t kd_pt = kd_Ck_resolve_ty(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_pp)))).kd_a);
-        int64_t kd_at = kd_Ck_ck_expr(kd_self, kd_arg, kd_pt);
-        if (((kd_at != kd_SY_NONE) && (kd_at != kd_pt))) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_arg)))).kd_off);
-        }
-        if (kd_Ck_failed(kd_self)) {
-            return (kd_rett);
-        }
-        kd_arg = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_arg)))).kd_next;
-        kd_pp = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_pp)))).kd_next;
-    }
-    return (kd_rett);
-}
-
-int64_t kd_Ck_arg_count(kd_struct_Ck* kd_self, int32_t kd_n) {
-    return (kd_Ck_chain_len(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_n)))).kd_a));
-}
-
-void kd_Ck_ck_alloc_arg(kd_struct_Ck* kd_self, int32_t kd_n) {
-    int64_t kd_t = kd_Ck_ck_expr(kd_self, kd_n, kd_SY_ALLOC);
-    if (((kd_t != kd_SY_NONE) && (kd_t != kd_SY_ALLOC))) {
-        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_n)))).kd_off);
-    }
-}
-
-void kd_Ck_ck_cond(kd_struct_Ck* kd_self, int32_t kd_n) {
-    int64_t kd_t = kd_Ck_ck_expr(kd_self, kd_n, kd_SY_BOOL);
-    if (((kd_t != kd_SY_NONE) && (kd_t != kd_SY_BOOL))) {
-        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_n)))).kd_off);
-    }
-}
-
-void kd_Ck_ck_block(kd_struct_Ck* kd_self, int32_t kd_n) {
-    if ((kd_Ck_failed(kd_self) || (kd_n < 0))) {
-        return;
-    }
-    kd_Ck_push_scope(kd_self);
-    int32_t kd_s = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_n)))).kd_a;
-    while ((kd_s >= 0)) {
-        kd_Ck_ck_stmt(kd_self, kd_s);
-        if (kd_Ck_failed(kd_self)) {
-            break;
-        }
-        kd_s = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_s)))).kd_next;
-    }
-    kd_Ck_pop_scope(kd_self);
-}
-
-void kd_Ck_ck_compound(kd_struct_Ck* kd_self, int64_t kd_place_ty, int32_t kd_rhs, uintptr_t kd_stmt_off) {
-    int64_t kd_exp = kd_SY_NONE;
-    if (kd_sy_is_int(kd_place_ty)) {
-        kd_exp = kd_place_ty;
-    }
-    int64_t kd_rt = kd_Ck_ck_expr(kd_self, kd_rhs, kd_exp);
-    if (kd_Ck_failed(kd_self)) {
-        return;
-    }
-    if ((!kd_sy_is_int(kd_place_ty))) {
-        kd_Ck_fail(kd_self, 110, kd_stmt_off);
-        return;
-    }
-    if ((kd_rt == kd_SY_NONE)) {
-        return;
-    }
-    if ((!kd_sy_is_int(kd_rt))) {
-        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_rhs)))).kd_off);
-        return;
-    }
-    if ((kd_rt != kd_place_ty)) {
-        kd_Ck_fail(kd_self, 110, kd_stmt_off);
-    }
-}
-
-kd_struct_RbOut kd_Ck_ck_index_base(kd_struct_Ck* kd_self, int32_t kd_n) {
-    kd_struct_RbOut kd_none = ((kd_struct_RbOut){ .kd_ok = false, .kd_ty = kd_SY_NONE, .kd_mutable = false });
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_IDENT)) {
-        kd_struct_LkOut kd_lk = kd_Ck_lookup(kd_self, kd_Ck_cname(kd_self, kd_n));
-        if ((!(kd_lk).kd_found)) {
-            kd_Ck_fail(kd_self, 100, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return (kd_none);
-        }
-        return (((kd_struct_RbOut){ .kd_ok = true, .kd_ty = (kd_lk).kd_ty, .kd_mutable = ((kd_lk).kd_m == kd_M_VAR) }));
-    }
-    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_FIELD)) {
-        kd_struct_RbOut kd_fb = kd_Ck_ck_index_base(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        if ((!(kd_fb).kd_ok)) {
-            return (kd_none);
-        }
-        int64_t kd_ft = kd_Ck_field_type_of(kd_self, (kd_fb).kd_ty, kd_Ck_cname(kd_self, kd_n), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        if ((kd_ft == kd_SY_NONE)) {
-            return (kd_none);
-        }
-        return (((kd_struct_RbOut){ .kd_ok = true, .kd_ty = kd_ft, .kd_mutable = (kd_fb).kd_mutable }));
-    }
-    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind != kd_ND_INDEX)) {
-        return (kd_none);
-    }
-    kd_Ck_ck_int_at(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
-    kd_struct_RbOut kd_inner = kd_Ck_ck_index_base(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-    if ((!(kd_inner).kd_ok)) {
-        return (kd_none);
-    }
-    if (kd_sy_is_arr((kd_inner).kd_ty)) {
-        return (((kd_struct_RbOut){ .kd_ok = true, .kd_ty = kd_Ck_arr_elem_of(kd_self, (kd_inner).kd_ty), .kd_mutable = (kd_inner).kd_mutable }));
-    }
-    if (kd_sy_is_slice((kd_inner).kd_ty)) {
-        return (((kd_struct_RbOut){ .kd_ok = true, .kd_ty = kd_Ck_slice_elem_of(kd_self, (kd_inner).kd_ty), .kd_mutable = (kd_inner).kd_mutable }));
-    }
-    kd_Ck_fail(kd_self, 223, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-    return (kd_none);
-}
-
-int64_t kd_Ck_ck_place(kd_struct_Ck* kd_self, int32_t kd_n) {
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind;
-    if ((kd_k == kd_ND_IDENT)) {
-        kd_struct_LkOut kd_lk = kd_Ck_lookup(kd_self, kd_Ck_cname(kd_self, kd_n));
-        if ((!(kd_lk).kd_found)) {
-            kd_Ck_fail(kd_self, 100, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return (kd_SY_NONE);
-        }
-        if (((kd_lk).kd_m != kd_M_VAR)) {
-            kd_Ck_fail(kd_self, 167, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        }
-        return ((kd_lk).kd_ty);
-    }
-    if ((kd_k == kd_ND_FIELD)) {
-        int64_t kd_bt = kd_Ck_ck_place(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        if ((kd_bt == kd_SY_NONE)) {
-            return (kd_SY_NONE);
-        }
-        return (kd_Ck_field_type_of(kd_self, kd_bt, kd_Ck_cname(kd_self, kd_n), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off));
-    }
-    kd_Ck_ck_int_at(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
-    kd_struct_RbOut kd_b = kd_Ck_ck_index_base(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-    if ((!(kd_b).kd_ok)) {
-        return (kd_SY_NONE);
-    }
-    if (kd_sy_is_arr((kd_b).kd_ty)) {
-        if ((!(kd_b).kd_mutable)) {
-            kd_Ck_fail(kd_self, 223, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        }
-        return (kd_Ck_arr_elem_of(kd_self, (kd_b).kd_ty));
-    }
-    if (kd_sy_is_slice((kd_b).kd_ty)) {
-        return (kd_Ck_slice_elem_of(kd_self, (kd_b).kd_ty));
-    }
-    kd_Ck_fail(kd_self, 223, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-    return (kd_SY_NONE);
-}
-
-void kd_Ck_ck_stmt(kd_struct_Ck* kd_self, int32_t kd_n) {
-    if ((kd_Ck_failed(kd_self) || (kd_n < 0))) {
-        return;
-    }
-    uintptr_t kd_u = ((uintptr_t)(kd_n));
-    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind;
-    if ((kd_k == kd_ND_LET)) {
-        int64_t kd_bind_ty = kd_SY_I64;
-        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a >= 0)) {
-            int64_t kd_dt = kd_Ck_resolve_ty(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-            int64_t kd_vt = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b, kd_dt);
-            if (((kd_vt != kd_SY_NONE) && (kd_dt != kd_vt))) {
-                kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b)))).kd_off);
-            }
-            kd_bind_ty = kd_dt;
-        } else {
-            int64_t kd_vt2 = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b, kd_SY_NONE);
-            if ((kd_vt2 != kd_SY_NONE)) {
-                kd_bind_ty = kd_vt2;
-            }
-        }
-        if (kd_Ck_failed(kd_self)) {
-            return;
-        }
-        int64_t kd_m = kd_M_VAR;
-        if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_CONST) != 0)) {
-            kd_m = kd_M_CONST;
-        }
-        kd_Ck_define(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen, kd_bind_ty, kd_m);
-        return;
-    }
-    if ((kd_k == kd_ND_ASSIGN)) {
-        kd_struct_LkOut kd_lk = kd_Ck_lookup(kd_self, kd_Ck_cname(kd_self, kd_n));
-        if ((!(kd_lk).kd_found)) {
-            kd_Ck_fail(kd_self, 100, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return;
-        }
-        if (((kd_lk).kd_m != kd_M_VAR)) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return;
-        }
-        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val >= 0)) {
-            kd_Ck_ck_compound(kd_self, (kd_lk).kd_ty, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            return;
-        }
-        int64_t kd_vt3 = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, (kd_lk).kd_ty);
-        if (((kd_vt3 != kd_SY_NONE) && (kd_vt3 != (kd_lk).kd_ty))) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a)))).kd_off);
-        }
-        return;
-    }
-    if ((kd_k == kd_ND_PASSIGN)) {
-        int32_t kd_pl = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
-        int64_t kd_pt = kd_Ck_ck_place(kd_self, kd_pl);
-        if (kd_Ck_failed(kd_self)) {
-            return;
-        }
-        if ((kd_pt == kd_SY_NONE)) {
-            kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b, kd_SY_NONE);
-            return;
-        }
-        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val >= 0)) {
-            kd_Ck_ck_compound(kd_self, kd_pt, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_pl)))).kd_off);
-            return;
-        }
-        int64_t kd_pv = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b, kd_pt);
-        if (((kd_pv != kd_SY_NONE) && (kd_pv != kd_pt))) {
-            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b)))).kd_off);
-        }
-        return;
-    }
-    if ((kd_k == kd_ND_RETURN)) {
-        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a >= 0)) {
-            if (((*(kd_self)).kd_ret_ty == kd_SY_VOID)) {
-                kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-                return;
-            }
-            int64_t kd_vt4 = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, (*(kd_self)).kd_ret_ty);
-            if (((kd_vt4 != kd_SY_NONE) && (kd_vt4 != (*(kd_self)).kd_ret_ty))) {
-                kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a)))).kd_off);
-            }
-        } else {
-            if (((*(kd_self)).kd_ret_ty != kd_SY_VOID)) {
-                kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-            }
-        }
-        return;
-    }
-    if ((kd_k == kd_ND_IF)) {
-        kd_Ck_ck_cond(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        if (kd_Ck_failed(kd_self)) {
-            return;
-        }
-        kd_Ck_ck_block(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
-        if (kd_Ck_failed(kd_self)) {
-            return;
-        }
-        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c >= 0)) {
-            kd_Ck_ck_stmt(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c);
-        }
-        return;
-    }
-    if ((kd_k == kd_ND_WHILE)) {
-        kd_Ck_ck_cond(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        if (kd_Ck_failed(kd_self)) {
-            return;
-        }
-        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b >= 0)) {
-            kd_Ck_ck_stmt(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
-            if (kd_Ck_failed(kd_self)) {
-                return;
-            }
-        }
-        {
-            int64_t *__kd_pl0 = (&((*(kd_self)).kd_loop_depth));
-            *__kd_pl0 = *__kd_pl0 + (1);
-        }
-        kd_Ck_ck_block(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c);
-        {
-            int64_t *__kd_pl1 = (&((*(kd_self)).kd_loop_depth));
-            *__kd_pl1 = *__kd_pl1 - (1);
-        }
-        return;
-    }
-    if (((kd_k == kd_ND_BREAK) || (kd_k == kd_ND_CONTINUE))) {
-        if (((*(kd_self)).kd_loop_depth == 0)) {
-            kd_Ck_fail(kd_self, 120, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
-        }
-        return;
-    }
-    if ((kd_k == kd_ND_DEFER)) {
-        kd_Ck_ck_stmt(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-        return;
-    }
-    if ((kd_k == kd_ND_BLOCK)) {
-        kd_Ck_ck_block(kd_self, kd_n);
-        return;
-    }
-    kd_Ck_ck_expr(kd_self, kd_n, kd_SY_NONE);
-}
-
-void kd_Ck_ck_func(kd_struct_Ck* kd_self, int32_t kd_fnode) {
-    uintptr_t kd_u = ((uintptr_t)(kd_fnode));
-    ((*(kd_self)).kd_ret_ty) = (kd_Ck_resolve_ty(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b));
-    ((*(kd_self)).kd_in_test) = (false);
-    ((*(kd_self)).kd_loop_depth) = (0);
-    kd_Ck_push_scope(kd_self);
-    int32_t kd_p = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
-    while ((kd_p >= 0)) {
-        uintptr_t kd_pu = ((uintptr_t)(kd_p));
-        int64_t kd_pt = kd_Ck_resolve_ty(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_pu)).kd_a);
-        kd_Ck_define(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_pu)).kd_xoff, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_pu)).kd_xlen, kd_pt, kd_M_PARAM);
-        kd_p = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_pu)).kd_next;
-    }
-    kd_Ck_ck_block(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c);
-    kd_Ck_pop_scope(kd_self);
-}
-
-void kd_Ck_ck_test(kd_struct_Ck* kd_self, int32_t kd_tnode) {
-    uintptr_t kd_u = ((uintptr_t)(kd_tnode));
-    ((*(kd_self)).kd_ret_ty) = (kd_SY_VOID);
-    ((*(kd_self)).kd_in_test) = (true);
-    ((*(kd_self)).kd_loop_depth) = (0);
-    kd_Ck_ck_block(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
-    ((*(kd_self)).kd_in_test) = (false);
 }
 
 kd_struct_Det kd_Det_init(kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root) {
@@ -11212,6 +9781,41 @@ bool kd_Em_is_ptr_to_struct(kd_struct_Em* kd_self, kd_allocator kd_a, int32_t kd
     return (kd_et_is_struct(kd_Em_pt_pointee_of(kd_self, kd_t)));
 }
 
+int64_t kd_Em_associated_receiver(kd_struct_Em* kd_self, kd_allocator kd_a, int32_t kd_n) {
+    if ((kd_n < 0)) {
+        return (kd_ET_NONE);
+    }
+    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_n)))).kd_kind;
+    if ((kd_k == kd_ND_IDENT)) {
+        kd_slice_uint8_t kd_name = kd_Em_xname(kd_self, kd_n);
+        if (kd_Em_vt_has(kd_self, kd_name)) {
+            return (kd_ET_NONE);
+        }
+        int64_t kd_sid = kd_Em_st_code_of(kd_self, kd_name);
+        if (kd_et_is_struct(kd_sid)) {
+            return (kd_sid);
+        }
+        int64_t kd_alias = kd_Em_al_code_of(kd_self, kd_name);
+        if (kd_et_is_struct(kd_alias)) {
+            return (kd_alias);
+        }
+        int64_t kd_ty = kd_Em_base_code(kd_self, kd_name);
+        if (kd_et_is_struct(kd_ty)) {
+            return (kd_ty);
+        }
+    }
+    if ((kd_k == kd_ND_CALL)) {
+        int64_t kd_tc = kd_Em_tc_row_of(kd_self, kd_Em_xname(kd_self, kd_n));
+        if ((kd_tc >= 0)) {
+            int64_t kd_app = kd_Em_app_expr_lookup(kd_self, kd_a, kd_tc, kd_n);
+            if (kd_et_is_struct(kd_app)) {
+                return (kd_app);
+            }
+        }
+    }
+    return (kd_ET_NONE);
+}
+
 int64_t kd_Em_type_of_expr(kd_struct_Em* kd_self, kd_allocator kd_a, int32_t kd_n) {
     if ((kd_n < 0)) {
         return (kd_ET_NONE);
@@ -11428,22 +10032,7 @@ int64_t kd_Em_type_of_expr(kd_struct_Em* kd_self, kd_allocator kd_a, int32_t kd_
     }
     if ((kd_k == kd_ND_MCALL)) {
         int32_t kd_rn = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
-        int64_t kd_rsid = kd_ET_NONE;
-        if (((kd_rn >= 0) && ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_rn)))).kd_kind == kd_ND_IDENT))) {
-            int64_t kd_rb = kd_Em_base_code(kd_self, kd_Em_xname(kd_self, kd_rn));
-            if (kd_et_is_struct(kd_rb)) {
-                kd_rsid = kd_rb;
-            }
-        }
-        if ((((kd_rsid == kd_ET_NONE) && (kd_rn >= 0)) && ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_rn)))).kd_kind == kd_ND_CALL))) {
-            int64_t kd_rtc2 = kd_Em_tc_row_of(kd_self, kd_Em_xname(kd_self, kd_rn));
-            if ((kd_rtc2 >= 0)) {
-                int64_t kd_rapp = kd_Em_app_expr_lookup(kd_self, kd_a, kd_rtc2, kd_rn);
-                if (kd_et_is_struct(kd_rapp)) {
-                    kd_rsid = kd_rapp;
-                }
-            }
-        }
+        int64_t kd_rsid = kd_Em_associated_receiver(kd_self, kd_a, kd_rn);
         if ((kd_rsid == kd_ET_NONE)) {
             int64_t kd_rt = kd_Em_type_of_expr(kd_self, kd_a, kd_rn);
             if (kd_et_is_struct(kd_rt)) {
@@ -11886,25 +10475,8 @@ kd_slice_uint8_t kd_Em_emit_expr(kd_struct_Em* kd_self, kd_allocator kd_a, int32
     }
     if ((kd_k == kd_ND_MCALL)) {
         int32_t kd_mrecv = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
-        int64_t kd_msid = kd_ET_NONE;
-        bool kd_is_assoc = false;
-        if (((kd_mrecv >= 0) && ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_mrecv)))).kd_kind == kd_ND_IDENT))) {
-            int64_t kd_mrb = kd_Em_base_code(kd_self, kd_Em_xname(kd_self, kd_mrecv));
-            if (kd_et_is_struct(kd_mrb)) {
-                kd_msid = kd_mrb;
-                kd_is_assoc = true;
-            }
-        }
-        if ((((!kd_is_assoc) && (kd_mrecv >= 0)) && ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_mrecv)))).kd_kind == kd_ND_CALL))) {
-            int64_t kd_mtc = kd_Em_tc_row_of(kd_self, kd_Em_xname(kd_self, kd_mrecv));
-            if ((kd_mtc >= 0)) {
-                int64_t kd_mapp = kd_Em_app_expr_lookup(kd_self, kd_a, kd_mtc, kd_mrecv);
-                if (kd_et_is_struct(kd_mapp)) {
-                    kd_msid = kd_mapp;
-                    kd_is_assoc = true;
-                }
-            }
-        }
+        int64_t kd_msid = kd_Em_associated_receiver(kd_self, kd_a, kd_mrecv);
+        bool kd_is_assoc = (kd_msid != kd_ET_NONE);
         if ((!kd_is_assoc)) {
             int64_t kd_mrt = kd_Em_type_of_expr(kd_self, kd_a, kd_mrecv);
             if (kd_et_is_struct(kd_mrt)) {
@@ -16572,6 +15144,2805 @@ bool kd_PendList_contains(kd_struct_PendList* kd_self, kd_slice_uint8_t kd_src, 
 void kd_PendList_deinit(kd_struct_PendList* kd_self, kd_allocator kd_a) {
     free(((*(kd_self)).kd_offs).ptr);
     free(((*(kd_self)).kd_lens).ptr);
+}
+
+kd_struct_Sg kd_Sg_init(kd_allocator kd_a, kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_input, uintptr_t kd_items) {
+    kd_struct_StrBuilder kd_text = kd_StrBuilder_init(kd_a);
+    kd_StrBuilder_append((&(kd_text)), kd_a, kd_src);
+    return (((kd_struct_Sg){ .kd_allocator = kd_a, .kd_src = kd_src, .kd_input = kd_input, .kd_text = kd_text, .kd_nodes = kd_slice_struct_Node_alloc((uintptr_t)(((kd_input).len + 1))), .kd_node_count = 0, .kd_templates = kd_slice_struct_SgTemplate_alloc((uintptr_t)(kd_items)), .kd_template_count = 0, .kd_aliases = kd_slice_struct_SgAlias_alloc((uintptr_t)(kd_items)), .kd_alias_count = 0, .kd_type_names = kd_slice_struct_SgName_alloc((uintptr_t)(kd_items)), .kd_type_count = 0, .kd_instances = kd_slice_struct_SgInstance_alloc((uintptr_t)(8)), .kd_instance_count = 0, .kd_active_instance = (-1), .kd_owner_name = ((kd_struct_SgName){ .kd_off = 0, .kd_len = 0 }), .kd_items = kd_Chain_init(), .kd_code = 0, .kd_pos = 0, .kd_skip = false }));
+}
+
+void kd_Sg_err(kd_struct_Sg* kd_self, int64_t kd_code, uintptr_t kd_pos) {
+    if ((((*(kd_self)).kd_code == 0) && (!(*(kd_self)).kd_skip))) {
+        ((*(kd_self)).kd_code) = (kd_code);
+        ((*(kd_self)).kd_pos) = (kd_pos);
+    }
+}
+
+void kd_Sg_unsupported(kd_struct_Sg* kd_self, uintptr_t kd_pos) {
+    if ((((*(kd_self)).kd_code == 0) && (!(*(kd_self)).kd_skip))) {
+        ((*(kd_self)).kd_skip) = (true);
+        ((*(kd_self)).kd_pos) = (kd_pos);
+    }
+}
+
+kd_slice_uint8_t kd_Sg_bytes(kd_struct_Sg* kd_self, kd_struct_SgName kd_n) {
+    return ((( ((kd_n).kd_off) < 0 || (((kd_n).kd_off + (kd_n).kd_len)) < ((kd_n).kd_off) || (((kd_n).kd_off + (kd_n).kd_len)) > ((((*(kd_self)).kd_text).kd_buf).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = (((*(kd_self)).kd_text).kd_buf).ptr + ((kd_n).kd_off), .len = (((kd_n).kd_off + (kd_n).kd_len)) - ((kd_n).kd_off) }));
+}
+
+bool kd_Sg_same(kd_struct_Sg* kd_self, kd_struct_SgName kd_l, kd_struct_SgName kd_r) {
+    return ((((kd_l).kd_len == (kd_r).kd_len) && (((kd_l).kd_off == (kd_r).kd_off) || kd_str_eq(kd_Sg_bytes(kd_self, kd_l), kd_Sg_bytes(kd_self, kd_r)))));
+}
+
+kd_struct_Node kd_Sg_original(kd_struct_Sg* kd_self, int32_t kd_n) {
+    return (kd_slice_struct_Node_get((*(kd_self)).kd_input, ((uintptr_t)(kd_n))));
+}
+
+int32_t kd_Sg_push(kd_struct_Sg* kd_self, kd_struct_Node kd_node) {
+    if (((*(kd_self)).kd_node_count == ((*(kd_self)).kd_nodes).len)) {
+        kd_slice_struct_Node kd_grown = kd_slice_struct_Node_alloc((uintptr_t)(((*(kd_self)).kd_node_count * 2)));
+        uintptr_t kd_i = 0;
+        while ((kd_i < (*(kd_self)).kd_node_count)) {
+            { int64_t __kd_idx0 = (kd_i); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= (kd_grown).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } (kd_grown).ptr[__kd_idx0] = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_i)); }
+            kd_i = kd_i + (1);
+        }
+        free(((*(kd_self)).kd_nodes).ptr);
+        ((*(kd_self)).kd_nodes) = (kd_grown);
+    }
+    uintptr_t kd_id = (*(kd_self)).kd_node_count;
+    { int64_t __kd_idx1 = (kd_id); if (__kd_idx1 < 0 || (uint64_t)__kd_idx1 >= ((*(kd_self)).kd_nodes).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_nodes).ptr[__kd_idx1] = (kd_node); }
+    {
+        uintptr_t *__kd_pl2 = (&((*(kd_self)).kd_node_count));
+        *__kd_pl2 = *__kd_pl2 + (1);
+    }
+    return (((int32_t)(kd_id)));
+}
+
+void kd_Sg_register_fn(kd_struct_Sg* kd_self, int32_t kd_id) {
+    kd_struct_Node kd_f = kd_Sg_original(kd_self, kd_id);
+    bool kd_ctor = kd_es_ty_is_type_kw((*(kd_self)).kd_src, (*(kd_self)).kd_input, (kd_f).kd_b);
+    uintptr_t kd_count = 0;
+    bool kd_value = false;
+    int32_t kd_p = (kd_f).kd_a;
+    while ((kd_p >= 0)) {
+        kd_struct_Node kd_param = kd_Sg_original(kd_self, kd_p);
+        if ((((kd_param).kd_flags & kd_F_COMPTIME) != 0)) {
+            kd_count = kd_count + (1);
+            if ((!kd_es_ty_is_type_kw((*(kd_self)).kd_src, (*(kd_self)).kd_input, (kd_param).kd_a))) {
+                if (kd_ctor) {
+                    kd_Sg_err(kd_self, 310, (kd_f).kd_off);
+                    return;
+                }
+                kd_struct_Node kd_pt = kd_Sg_original(kd_self, (kd_param).kd_a);
+                if ((((kd_pt).kd_flags != 0) || (!kd_et_is_int(kd_et_from_name(kd_Sg_bytes(kd_self, kd_sg_name(kd_pt))))))) {
+                    kd_Sg_err(kd_self, 250, (kd_param).kd_off);
+                    return;
+                }
+                kd_value = true;
+            }
+        } else if (kd_ctor) {
+            kd_Sg_err(kd_self, 310, (kd_f).kd_off);
+            return;
+        }
+        kd_p = (kd_param).kd_next;
+    }
+    int32_t kd_struct_body = (-1);
+    if (kd_ctor) {
+        if ((kd_count == 0)) {
+            kd_Sg_err(kd_self, 310, (kd_f).kd_off);
+            return;
+        }
+        kd_struct_Node kd_block = kd_Sg_original(kd_self, (kd_f).kd_c);
+        int32_t kd_r = (kd_block).kd_a;
+        if ((((kd_r < 0) || ((kd_Sg_original(kd_self, kd_r)).kd_kind != kd_ND_RETURN)) || ((kd_Sg_original(kd_self, kd_r)).kd_next >= 0))) {
+            kd_Sg_err(kd_self, 310, (kd_block).kd_off);
+            return;
+        }
+        kd_struct_body = (kd_Sg_original(kd_self, kd_r)).kd_a;
+        if (((kd_struct_body < 0) || ((kd_Sg_original(kd_self, kd_struct_body)).kd_kind != kd_ND_STRUCTTYPE))) {
+            kd_Sg_err(kd_self, 310, (kd_block).kd_off);
+            return;
+        }
+    }
+    if ((kd_count > 0)) {
+        if (((((kd_str_eq(kd_Sg_bytes(kd_self, kd_sg_name(kd_f)), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"print", .len = 5 })) || kd_str_eq(kd_Sg_bytes(kd_self, kd_sg_name(kd_f)), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"expect", .len = 6 }))) || kd_str_eq(kd_Sg_bytes(kd_self, kd_sg_name(kd_f)), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"alloc", .len = 5 }))) || kd_str_eq(kd_Sg_bytes(kd_self, kd_sg_name(kd_f)), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"free", .len = 4 }))) || kd_str_eq(kd_Sg_bytes(kd_self, kd_sg_name(kd_f)), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"c_allocator", .len = 11 })))) {
+            kd_Sg_err(kd_self, 101, (kd_f).kd_off);
+            return;
+        }
+        { int64_t __kd_idx0 = ((*(kd_self)).kd_template_count); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= ((*(kd_self)).kd_templates).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_templates).ptr[__kd_idx0] = (((kd_struct_SgTemplate){ .kd_node = kd_id, .kd_parameter_count = kd_count, .kd_struct_body = kd_struct_body, .kd_has_value_params = kd_value })); }
+        {
+            uintptr_t *__kd_pl1 = (&((*(kd_self)).kd_template_count));
+            *__kd_pl1 = *__kd_pl1 + (1);
+        }
+    }
+}
+
+int32_t kd_Sg_template(kd_struct_Sg* kd_self, kd_struct_SgName kd_name) {
+    uintptr_t kd_i = 0;
+    while ((kd_i < (*(kd_self)).kd_template_count)) {
+        if (kd_Sg_same(kd_self, kd_name, kd_sg_name(kd_Sg_original(kd_self, (kd_slice_struct_SgTemplate_get((*(kd_self)).kd_templates, kd_i)).kd_node)))) {
+            return (((int32_t)(kd_i)));
+        }
+        kd_i = kd_i + (1);
+    }
+    return ((-1));
+}
+
+int32_t kd_Sg_constructor(kd_struct_Sg* kd_self, kd_struct_SgName kd_name) {
+    int32_t kd_id = kd_Sg_template(kd_self, kd_name);
+    if (((kd_id >= 0) && ((kd_slice_struct_SgTemplate_get((*(kd_self)).kd_templates, ((uintptr_t)(kd_id)))).kd_struct_body >= 0))) {
+        return (kd_id);
+    }
+    return ((-1));
+}
+
+int32_t kd_Sg_alias_of(kd_struct_Sg* kd_self, kd_struct_SgName kd_name) {
+    uintptr_t kd_i = 0;
+    while ((kd_i < (*(kd_self)).kd_alias_count)) {
+        if (kd_Sg_same(kd_self, kd_name, kd_sg_name(kd_Sg_original(kd_self, (kd_slice_struct_SgAlias_get((*(kd_self)).kd_aliases, kd_i)).kd_node)))) {
+            return (((int32_t)(kd_i)));
+        }
+        kd_i = kd_i + (1);
+    }
+    return ((-1));
+}
+
+kd_struct_SgName kd_Sg_substituted(kd_struct_Sg* kd_self, kd_struct_SgName kd_name) {
+    if (((((*(kd_self)).kd_owner_name).kd_len > 0) && kd_str_eq(kd_Sg_bytes(kd_self, kd_name), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"Self", .len = 4 })))) {
+        return ((*(kd_self)).kd_owner_name);
+    }
+    if (((*(kd_self)).kd_active_instance >= 0)) {
+        kd_struct_SgInstance kd_inst = kd_slice_struct_SgInstance_get((*(kd_self)).kd_instances, ((uintptr_t)((*(kd_self)).kd_active_instance)));
+        int32_t kd_p = (kd_Sg_original(kd_self, (kd_slice_struct_SgTemplate_get((*(kd_self)).kd_templates, ((uintptr_t)((kd_inst).kd_template_id)))).kd_node)).kd_a;
+        uintptr_t kd_i = 0;
+        while ((kd_p >= 0)) {
+            kd_struct_Node kd_param = kd_Sg_original(kd_self, kd_p);
+            if ((((kd_param).kd_flags & kd_F_COMPTIME) != 0)) {
+                if (kd_Sg_same(kd_self, kd_name, kd_sg_name(kd_param))) {
+                    return (kd_slice_struct_SgName_get((kd_inst).kd_args, kd_i));
+                }
+                kd_i = kd_i + (1);
+            }
+            kd_p = (kd_param).kd_next;
+        }
+    }
+    return (kd_name);
+}
+
+kd_struct_SgName kd_Sg_concrete(kd_struct_Sg* kd_self, kd_struct_SgName kd_name) {
+    kd_struct_SgName kd_actual = kd_Sg_substituted(kd_self, kd_name);
+    int32_t kd_alias = kd_Sg_alias_of(kd_self, kd_actual);
+    if ((kd_alias >= 0)) {
+        return ((kd_slice_struct_SgAlias_get((*(kd_self)).kd_aliases, ((uintptr_t)(kd_alias)))).kd_ty);
+    }
+    return (kd_actual);
+}
+
+bool kd_Sg_known(kd_struct_Sg* kd_self, kd_struct_SgName kd_name) {
+    if ((((kd_name).kd_off >= ((*(kd_self)).kd_src).len) || (kd_et_from_name(kd_Sg_bytes(kd_self, kd_name)) != kd_ET_NONE))) {
+        return (true);
+    }
+    uintptr_t kd_i = 0;
+    while ((kd_i < (*(kd_self)).kd_type_count)) {
+        if (kd_Sg_same(kd_self, kd_name, kd_slice_struct_SgName_get((*(kd_self)).kd_type_names, kd_i))) {
+            return (true);
+        }
+        kd_i = kd_i + (1);
+    }
+    return (false);
+}
+
+kd_struct_SgName kd_Sg_intern(kd_struct_Sg* kd_self, int32_t kd_template_id, kd_slice_struct_SgName kd_args, uintptr_t kd_pos) {
+    uintptr_t kd_i = 0;
+    while ((kd_i < (*(kd_self)).kd_instance_count)) {
+        kd_struct_SgInstance kd_prev = kd_slice_struct_SgInstance_get((*(kd_self)).kd_instances, kd_i);
+        if (((kd_prev).kd_template_id == kd_template_id)) {
+            uintptr_t kd_j = 0;
+            while (((kd_j < (kd_args).len) && kd_Sg_same(kd_self, kd_slice_struct_SgName_get(kd_args, kd_j), kd_slice_struct_SgName_get((kd_prev).kd_args, kd_j)))) {
+                kd_j = kd_j + (1);
+            }
+            if ((kd_j == (kd_args).len)) {
+                free((kd_args).ptr);
+                return ((kd_prev).kd_name);
+            }
+        }
+        kd_i = kd_i + (1);
+    }
+    int32_t kd_ancestor = (*(kd_self)).kd_active_instance;
+    while ((kd_ancestor >= 0)) {
+        kd_struct_SgInstance kd_prior = kd_slice_struct_SgInstance_get((*(kd_self)).kd_instances, ((uintptr_t)(kd_ancestor)));
+        if (((kd_prior).kd_template_id == kd_template_id)) {
+            kd_Sg_unsupported(kd_self, kd_pos);
+            free((kd_args).ptr);
+            return ((kd_prior).kd_name);
+        }
+        kd_ancestor = (kd_prior).kd_parent;
+    }
+    if (((*(kd_self)).kd_instance_count == ((*(kd_self)).kd_instances).len)) {
+        kd_slice_struct_SgInstance kd_grown = kd_slice_struct_SgInstance_alloc((uintptr_t)(((*(kd_self)).kd_instance_count * 2)));
+        uintptr_t kd_k = 0;
+        while ((kd_k < (*(kd_self)).kd_instance_count)) {
+            { int64_t __kd_idx0 = (kd_k); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= (kd_grown).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } (kd_grown).ptr[__kd_idx0] = (kd_slice_struct_SgInstance_get((*(kd_self)).kd_instances, kd_k)); }
+            kd_k = kd_k + (1);
+        }
+        free(((*(kd_self)).kd_instances).ptr);
+        ((*(kd_self)).kd_instances) = (kd_grown);
+    }
+    uintptr_t kd_off = ((*(kd_self)).kd_text).kd_count;
+    kd_StrBuilder_append((&((*(kd_self)).kd_text)), (*(kd_self)).kd_allocator, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"$instance", .len = 9 }));
+    kd_StrBuilder_append_i64((&((*(kd_self)).kd_text)), (*(kd_self)).kd_allocator, ((int64_t)((*(kd_self)).kd_instance_count)));
+    kd_struct_SgName kd_name = ((kd_struct_SgName){ .kd_off = kd_off, .kd_len = (((*(kd_self)).kd_text).kd_count - kd_off) });
+    { int64_t __kd_idx1 = ((*(kd_self)).kd_instance_count); if (__kd_idx1 < 0 || (uint64_t)__kd_idx1 >= ((*(kd_self)).kd_instances).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_instances).ptr[__kd_idx1] = (((kd_struct_SgInstance){ .kd_template_id = kd_template_id, .kd_args = kd_args, .kd_name = kd_name, .kd_parent = (*(kd_self)).kd_active_instance, .kd_decl = (-1), .kd_linked = false })); }
+    {
+        uintptr_t *__kd_pl2 = (&((*(kd_self)).kd_instance_count));
+        *__kd_pl2 = *__kd_pl2 + (1);
+    }
+    return (kd_name);
+}
+
+kd_struct_SgName kd_Sg_apply(kd_struct_Sg* kd_self, int32_t kd_template_id, int32_t kd_head, uintptr_t kd_pos) {
+    kd_struct_SgTemplate kd_t = kd_slice_struct_SgTemplate_get((*(kd_self)).kd_templates, ((uintptr_t)(kd_template_id)));
+    kd_struct_SgName kd_none = ((kd_struct_SgName){ .kd_off = 0, .kd_len = 0 });
+    kd_slice_struct_SgName kd_args = kd_slice_struct_SgName_alloc((uintptr_t)((kd_t).kd_parameter_count));
+    int32_t kd_n = kd_head;
+    uintptr_t kd_i = 0;
+    while ((kd_i < (kd_t).kd_parameter_count)) {
+        if ((kd_n < 0)) {
+            if (((kd_t).kd_struct_body >= 0)) {
+                kd_Sg_err(kd_self, 311, kd_pos);
+            } else {
+                kd_Sg_err(kd_self, 252, kd_pos);
+            }
+            free((kd_args).ptr);
+            return (kd_none);
+        }
+        kd_struct_Node kd_arg = kd_Sg_original(kd_self, kd_n);
+        if ((kd_t).kd_has_value_params) {
+            kd_Sg_unsupported(kd_self, (kd_arg).kd_off);
+            free((kd_args).ptr);
+            return (kd_none);
+        }
+        bool kd_valid = (((kd_arg).kd_kind == kd_ND_IDENT) || ((kd_arg).kd_kind == kd_ND_TYPE));
+        kd_struct_SgName kd_resolved = kd_Sg_concrete(kd_self, kd_sg_name(kd_arg));
+        if ((((kd_arg).kd_kind == kd_ND_TYPE) && (((kd_arg).kd_flags & (~(kd_F_APP | kd_F_THIS))) != 0))) {
+            kd_Sg_unsupported(kd_self, (kd_arg).kd_off);
+            free((kd_args).ptr);
+            return (kd_none);
+        }
+        if ((((kd_arg).kd_kind == kd_ND_TYPE) && (((kd_arg).kd_flags & kd_F_THIS) != 0))) {
+            kd_resolved = (*(kd_self)).kd_owner_name;
+        }
+        if ((((kd_t).kd_struct_body >= 0) && (((kd_arg).kd_kind == kd_ND_CALL) || (((kd_arg).kd_flags & kd_F_APP) != 0)))) {
+            int32_t kd_sub = kd_Sg_constructor(kd_self, kd_sg_name(kd_arg));
+            if ((kd_sub < 0)) {
+                kd_Sg_err(kd_self, 312, (kd_arg).kd_off);
+                free((kd_args).ptr);
+                return (kd_none);
+            }
+            kd_resolved = kd_Sg_apply(kd_self, kd_sub, (kd_arg).kd_a, (kd_arg).kd_off);
+            kd_valid = true;
+        }
+        if (((!kd_valid) || (!kd_Sg_known(kd_self, kd_resolved)))) {
+            if (((kd_t).kd_struct_body >= 0)) {
+                kd_Sg_err(kd_self, 311, (kd_arg).kd_off);
+            } else {
+                kd_Sg_err(kd_self, 251, (kd_arg).kd_off);
+            }
+            free((kd_args).ptr);
+            return (kd_none);
+        }
+        { int64_t __kd_idx0 = (kd_i); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= (kd_args).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } (kd_args).ptr[__kd_idx0] = (kd_resolved); }
+        kd_n = (kd_arg).kd_next;
+        kd_i = kd_i + (1);
+    }
+    if ((((kd_t).kd_struct_body >= 0) && (kd_n >= 0))) {
+        kd_Sg_err(kd_self, 311, kd_pos);
+        free((kd_args).ptr);
+        return (kd_none);
+    }
+    return (kd_Sg_intern(kd_self, kd_template_id, kd_args, kd_pos));
+}
+
+int32_t kd_Sg_copies(kd_struct_Sg* kd_self, int32_t kd_head) {
+    kd_struct_Chain kd_out = kd_Chain_init();
+    int32_t kd_n = kd_head;
+    while ((((kd_n >= 0) && ((*(kd_self)).kd_code == 0)) && (!(*(kd_self)).kd_skip))) {
+        int32_t kd_id = kd_Sg_copy_one(kd_self, kd_n);
+        if ((kd_id >= 0)) {
+            kd_Chain_add((&(kd_out)), (*(kd_self)).kd_nodes, kd_id);
+        }
+        kd_n = (kd_Sg_original(kd_self, kd_n)).kd_next;
+    }
+    return ((kd_out).kd_head);
+}
+
+int32_t kd_Sg_ident(kd_struct_Sg* kd_self, kd_struct_Node kd_basis, kd_struct_SgName kd_name) {
+    kd_struct_Node kd_node = kd_basis;
+    ((kd_node).kd_kind) = (kd_ND_IDENT);
+    ((kd_node).kd_a) = ((-1));
+    ((kd_node).kd_b) = ((-1));
+    ((kd_node).kd_c) = ((-1));
+    ((kd_node).kd_next) = ((-1));
+    ((kd_node).kd_xoff) = ((kd_name).kd_off);
+    ((kd_node).kd_xlen) = ((kd_name).kd_len);
+    return (kd_Sg_push(kd_self, kd_node));
+}
+
+int32_t kd_Sg_copy_one(kd_struct_Sg* kd_self, int32_t kd_id) {
+    kd_struct_Node kd_node = kd_Sg_original(kd_self, kd_id);
+    ((kd_node).kd_next) = ((-1));
+    kd_struct_SgName kd_name = kd_sg_name(kd_node);
+    if (((kd_node).kd_kind == kd_ND_STRUCTTYPE)) {
+        kd_Sg_err(kd_self, 310, (kd_node).kd_off);
+        return ((-1));
+    }
+    if ((((kd_node).kd_kind == kd_ND_TYPE) || ((kd_node).kd_kind == kd_ND_SLIT))) {
+        kd_struct_SgName kd_actual = kd_Sg_concrete(kd_self, kd_name);
+        if ((((kd_node).kd_flags & kd_F_APP) != 0)) {
+            int32_t kd_ctor = kd_Sg_constructor(kd_self, kd_name);
+            if ((kd_ctor < 0)) {
+                kd_Sg_err(kd_self, 312, (kd_node).kd_off);
+                return ((-1));
+            }
+            kd_actual = kd_Sg_apply(kd_self, kd_ctor, (kd_node).kd_a, (kd_node).kd_off);
+            ((kd_node).kd_flags) = (((kd_node).kd_flags & (~kd_F_APP)));
+            ((kd_node).kd_a) = ((-1));
+        }
+        ((kd_node).kd_xoff) = ((kd_actual).kd_off);
+        ((kd_node).kd_xlen) = ((kd_actual).kd_len);
+    }
+    if (((kd_node).kd_kind == kd_ND_MCALL)) {
+        kd_struct_Node kd_recv = kd_Sg_original(kd_self, (kd_node).kd_a);
+        int32_t kd_receiver_ctor = (-1);
+        if (((kd_recv).kd_kind == kd_ND_CALL)) {
+            kd_receiver_ctor = kd_Sg_constructor(kd_self, kd_sg_name(kd_recv));
+        }
+        if (((kd_recv).kd_kind == kd_ND_IDENT)) {
+            kd_struct_SgName kd_static_name = kd_Sg_concrete(kd_self, kd_sg_name(kd_recv));
+            if ((!kd_Sg_same(kd_self, kd_static_name, kd_sg_name(kd_recv)))) {
+                ((kd_recv).kd_yoff) = ((kd_static_name).kd_off);
+                ((kd_recv).kd_ylen) = ((kd_static_name).kd_len);
+            }
+            ((kd_node).kd_a) = (kd_Sg_ident(kd_self, kd_recv, kd_sg_name(kd_recv)));
+        } else if ((kd_receiver_ctor >= 0)) {
+            kd_struct_SgName kd_rname = kd_Sg_apply(kd_self, kd_receiver_ctor, (kd_recv).kd_a, (kd_recv).kd_off);
+            ((kd_node).kd_a) = (kd_Sg_ident(kd_self, kd_recv, kd_rname));
+        } else {
+            ((kd_node).kd_a) = (kd_Sg_copy_one(kd_self, (kd_node).kd_a));
+        }
+        ((kd_node).kd_b) = (kd_Sg_copies(kd_self, (kd_node).kd_b));
+        return (kd_Sg_push(kd_self, kd_node));
+    }
+    if (((kd_node).kd_kind == kd_ND_CALL)) {
+        int32_t kd_template_id = kd_Sg_template(kd_self, kd_name);
+        if ((kd_template_id >= 0)) {
+            kd_struct_SgTemplate kd_t = kd_slice_struct_SgTemplate_get((*(kd_self)).kd_templates, ((uintptr_t)(kd_template_id)));
+            if (((kd_t).kd_struct_body >= 0)) {
+                kd_Sg_err(kd_self, 312, (kd_node).kd_off);
+                return ((-1));
+            }
+            kd_struct_SgName kd_fn_name = kd_Sg_apply(kd_self, kd_template_id, (kd_node).kd_a, (kd_node).kd_off);
+            if ((((*(kd_self)).kd_code != 0) || (*(kd_self)).kd_skip)) {
+                return ((-1));
+            }
+            ((kd_node).kd_xoff) = ((kd_fn_name).kd_off);
+            ((kd_node).kd_xlen) = ((kd_fn_name).kd_len);
+            uintptr_t kd_j = 0;
+            while ((kd_j < (kd_t).kd_parameter_count)) {
+                ((kd_node).kd_a) = ((kd_Sg_original(kd_self, (kd_node).kd_a)).kd_next);
+                kd_j = kd_j + (1);
+            }
+        }
+    }
+    int64_t kd_slot = (-1);
+    if ((((kd_node).kd_kind == kd_ND_BUILTIN) && (((kd_str_eq(kd_Sg_bytes(kd_self, kd_name), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"as", .len = 2 })) || kd_str_eq(kd_Sg_bytes(kd_self, kd_name), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"typeName", .len = 8 }))) || kd_str_eq(kd_Sg_bytes(kd_self, kd_name), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"sizeOf", .len = 6 }))) || kd_str_eq(kd_Sg_bytes(kd_self, kd_name), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"enumFromInt", .len = 11 }))))) {
+        kd_slot = 0;
+    }
+    if ((((kd_node).kd_kind == kd_ND_CALL) && kd_str_eq(kd_Sg_bytes(kd_self, kd_name), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"alloc", .len = 5 })))) {
+        kd_slot = 1;
+    }
+    if ((kd_slot >= 0)) {
+        kd_struct_Chain kd_out = kd_Chain_init();
+        int32_t kd_x = (kd_node).kd_a;
+        int64_t kd_ix = 0;
+        while ((((kd_x >= 0) && ((*(kd_self)).kd_code == 0)) && (!(*(kd_self)).kd_skip))) {
+            kd_struct_Node kd_raw = kd_Sg_original(kd_self, kd_x);
+            int32_t kd_got = (-1);
+            if (((kd_ix == kd_slot) && ((kd_raw).kd_kind == kd_ND_IDENT))) {
+                kd_struct_SgName kd_ty = kd_Sg_substituted(kd_self, kd_sg_name(kd_raw));
+                if (((kd_slot == 1) && (kd_Sg_alias_of(kd_self, kd_ty) >= 0))) {
+                    kd_Sg_err(kd_self, 241, (kd_raw).kd_off);
+                }
+                kd_got = kd_Sg_ident(kd_self, kd_raw, kd_Sg_concrete(kd_self, kd_ty));
+            } else {
+                kd_got = kd_Sg_copy_one(kd_self, kd_x);
+            }
+            if ((kd_got >= 0)) {
+                kd_Chain_add((&(kd_out)), (*(kd_self)).kd_nodes, kd_got);
+            }
+            kd_x = (kd_raw).kd_next;
+            kd_ix = kd_ix + (1);
+        }
+        ((kd_node).kd_a) = ((kd_out).kd_head);
+        return (kd_Sg_push(kd_self, kd_node));
+    }
+    if (((kd_node).kd_kind == kd_ND_STRUCT)) {
+        kd_struct_SgName kd_old = (*(kd_self)).kd_owner_name;
+        int32_t kd_field = (kd_node).kd_a;
+        while ((kd_field >= 0)) {
+            kd_struct_Node kd_ty = kd_Sg_original(kd_self, (kd_Sg_original(kd_self, kd_field)).kd_a);
+            if (((kd_Sg_alias_of(kd_self, kd_sg_name(kd_ty)) >= 0) || (kd_Sg_constructor(kd_self, kd_sg_name(kd_ty)) >= 0))) {
+                kd_Sg_err(kd_self, 161, (kd_ty).kd_off);
+                return ((-1));
+            }
+            kd_field = (kd_Sg_original(kd_self, kd_field)).kd_next;
+        }
+        ((kd_node).kd_a) = (kd_Sg_copies(kd_self, (kd_node).kd_a));
+        ((*(kd_self)).kd_owner_name) = (kd_name);
+        ((kd_node).kd_b) = (kd_Sg_copies(kd_self, (kd_node).kd_b));
+        ((*(kd_self)).kd_owner_name) = (kd_old);
+        return (kd_Sg_push(kd_self, kd_node));
+    }
+    ((kd_node).kd_a) = (kd_Sg_copies(kd_self, (kd_node).kd_a));
+    ((kd_node).kd_b) = (kd_Sg_copies(kd_self, (kd_node).kd_b));
+    ((kd_node).kd_c) = (kd_Sg_copies(kd_self, (kd_node).kd_c));
+    return (kd_Sg_push(kd_self, kd_node));
+}
+
+void kd_Sg_materialize(kd_struct_Sg* kd_self, uintptr_t kd_index) {
+    ((*(kd_self)).kd_active_instance) = (((int32_t)(kd_index)));
+    kd_struct_SgInstance kd_inst = kd_slice_struct_SgInstance_get((*(kd_self)).kd_instances, kd_index);
+    kd_struct_SgTemplate kd_t = kd_slice_struct_SgTemplate_get((*(kd_self)).kd_templates, ((uintptr_t)((kd_inst).kd_template_id)));
+    kd_struct_Node kd_node = kd_Sg_original(kd_self, (kd_t).kd_node);
+    ((kd_node).kd_next) = ((-1));
+    ((kd_node).kd_xoff) = (((kd_inst).kd_name).kd_off);
+    ((kd_node).kd_xlen) = (((kd_inst).kd_name).kd_len);
+    if (((kd_t).kd_struct_body >= 0)) {
+        kd_struct_Node kd_st = kd_Sg_original(kd_self, (kd_t).kd_struct_body);
+        ((kd_node).kd_kind) = (kd_ND_STRUCT);
+        ((kd_node).kd_c) = ((-1));
+        ((*(kd_self)).kd_owner_name) = ((kd_inst).kd_name);
+        ((kd_node).kd_a) = (kd_Sg_copies(kd_self, (kd_st).kd_a));
+        ((kd_node).kd_b) = (kd_Sg_copies(kd_self, (kd_st).kd_b));
+        ((*(kd_self)).kd_owner_name) = (((kd_struct_SgName){ .kd_off = 0, .kd_len = 0 }));
+    } else {
+        kd_struct_Chain kd_params = kd_Chain_init();
+        int32_t kd_p = (kd_node).kd_a;
+        while ((((kd_p >= 0) && ((*(kd_self)).kd_code == 0)) && (!(*(kd_self)).kd_skip))) {
+            kd_struct_Node kd_param = kd_Sg_original(kd_self, kd_p);
+            if ((((kd_param).kd_flags & kd_F_COMPTIME) == 0)) {
+                int32_t kd_cp = kd_Sg_copy_one(kd_self, kd_p);
+                kd_Chain_add((&(kd_params)), (*(kd_self)).kd_nodes, kd_cp);
+            }
+            kd_p = (kd_param).kd_next;
+        }
+        ((kd_node).kd_a) = ((kd_params).kd_head);
+        ((kd_node).kd_b) = (kd_Sg_copies(kd_self, (kd_node).kd_b));
+        ((kd_node).kd_c) = (kd_Sg_copies(kd_self, (kd_node).kd_c));
+    }
+    int32_t kd_decl = kd_Sg_push(kd_self, kd_node);
+    (kd_slice_struct_SgInstance_at((*(kd_self)).kd_instances, kd_index)->kd_decl) = (kd_decl);
+    ((*(kd_self)).kd_active_instance) = ((-1));
+}
+
+bool kd_Sg_ready(kd_struct_Sg* kd_self, uintptr_t kd_index) {
+    kd_struct_Node kd_item = kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_SgInstance_get((*(kd_self)).kd_instances, kd_index)).kd_decl)));
+    if (((kd_item).kd_kind != kd_ND_STRUCT)) {
+        return (true);
+    }
+    int32_t kd_f = (kd_item).kd_a;
+    while ((kd_f >= 0)) {
+        kd_struct_Node kd_field = kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_f)));
+        kd_struct_Node kd_ty = kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_field).kd_a)));
+        if (((kd_ty).kd_xoff >= ((*(kd_self)).kd_src).len)) {
+            uintptr_t kd_j = 0;
+            while ((kd_j < (*(kd_self)).kd_instance_count)) {
+                if (((((kd_slice_struct_SgInstance_get((*(kd_self)).kd_instances, kd_j)).kd_name).kd_off == (kd_ty).kd_xoff) && (!(kd_slice_struct_SgInstance_get((*(kd_self)).kd_instances, kd_j)).kd_linked))) {
+                    return (false);
+                }
+                kd_j = kd_j + (1);
+            }
+        }
+        kd_f = (kd_field).kd_next;
+    }
+    return (true);
+}
+
+void kd_Sg_expand(kd_struct_Sg* kd_self, int32_t kd_root) {
+    int32_t kd_n = kd_root;
+    while (((kd_n >= 0) && ((*(kd_self)).kd_code == 0))) {
+        kd_struct_Node kd_decl = kd_Sg_original(kd_self, kd_n);
+        if (((kd_decl).kd_kind == kd_ND_FN)) {
+            kd_Sg_register_fn(kd_self, kd_n);
+        }
+        if (((((kd_decl).kd_kind == kd_ND_STRUCT) || ((kd_decl).kd_kind == kd_ND_ENUM)) || ((kd_decl).kd_kind == kd_ND_UNION))) {
+            { int64_t __kd_idx0 = ((*(kd_self)).kd_type_count); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= ((*(kd_self)).kd_type_names).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_type_names).ptr[__kd_idx0] = (kd_sg_name(kd_decl)); }
+            {
+                uintptr_t *__kd_pl1 = (&((*(kd_self)).kd_type_count));
+                *__kd_pl1 = *__kd_pl1 + (1);
+            }
+        }
+        kd_n = (kd_decl).kd_next;
+    }
+    kd_n = kd_root;
+    while ((((kd_n >= 0) && ((*(kd_self)).kd_code == 0)) && (!(*(kd_self)).kd_skip))) {
+        kd_struct_Node kd_item = kd_Sg_original(kd_self, kd_n);
+        if ((((kd_item).kd_kind == kd_ND_CONST) && ((kd_Sg_original(kd_self, (kd_item).kd_b)).kd_kind == kd_ND_CALL))) {
+            kd_struct_Node kd_call = kd_Sg_original(kd_self, (kd_item).kd_b);
+            int32_t kd_ctor = kd_Sg_constructor(kd_self, kd_sg_name(kd_call));
+            if ((kd_ctor >= 0)) {
+                kd_struct_SgName kd_name = kd_Sg_apply(kd_self, kd_ctor, (kd_call).kd_a, (kd_call).kd_off);
+                { int64_t __kd_idx2 = ((*(kd_self)).kd_alias_count); if (__kd_idx2 < 0 || (uint64_t)__kd_idx2 >= ((*(kd_self)).kd_aliases).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_aliases).ptr[__kd_idx2] = (((kd_struct_SgAlias){ .kd_node = kd_n, .kd_ty = kd_name })); }
+                {
+                    uintptr_t *__kd_pl3 = (&((*(kd_self)).kd_alias_count));
+                    *__kd_pl3 = *__kd_pl3 + (1);
+                }
+            }
+        }
+        kd_n = (kd_item).kd_next;
+    }
+    kd_n = kd_root;
+    while ((((kd_n >= 0) && ((*(kd_self)).kd_code == 0)) && (!(*(kd_self)).kd_skip))) {
+        kd_struct_Node kd_original = kd_Sg_original(kd_self, kd_n);
+        bool kd_is_template = (((kd_original).kd_kind == kd_ND_FN) && (kd_Sg_template(kd_self, kd_sg_name(kd_original)) >= 0));
+        bool kd_is_alias = (((kd_original).kd_kind == kd_ND_CONST) && (kd_Sg_alias_of(kd_self, kd_sg_name(kd_original)) >= 0));
+        if (((!kd_is_template) && (!kd_is_alias))) {
+            int32_t kd_id = kd_Sg_copy_one(kd_self, kd_n);
+            if ((kd_id >= 0)) {
+                kd_Chain_add((&((*(kd_self)).kd_items)), (*(kd_self)).kd_nodes, kd_id);
+            }
+        }
+        kd_n = (kd_original).kd_next;
+    }
+    uintptr_t kd_i = 0;
+    while ((((kd_i < (*(kd_self)).kd_instance_count) && ((*(kd_self)).kd_code == 0)) && (!(*(kd_self)).kd_skip))) {
+        kd_Sg_materialize(kd_self, kd_i);
+        kd_i = kd_i + (1);
+    }
+    uintptr_t kd_left = (*(kd_self)).kd_instance_count;
+    while ((((kd_left > 0) && ((*(kd_self)).kd_code == 0)) && (!(*(kd_self)).kd_skip))) {
+        uintptr_t kd_prev = kd_left;
+        kd_i = 0;
+        while ((kd_i < (*(kd_self)).kd_instance_count)) {
+            if (((!(kd_slice_struct_SgInstance_get((*(kd_self)).kd_instances, kd_i)).kd_linked) && kd_Sg_ready(kd_self, kd_i))) {
+                kd_Chain_add((&((*(kd_self)).kd_items)), (*(kd_self)).kd_nodes, (kd_slice_struct_SgInstance_get((*(kd_self)).kd_instances, kd_i)).kd_decl);
+                (kd_slice_struct_SgInstance_at((*(kd_self)).kd_instances, kd_i)->kd_linked) = (true);
+                kd_left = kd_left - (1);
+            }
+            kd_i = kd_i + (1);
+        }
+        if ((kd_prev == kd_left)) {
+            kd_Sg_unsupported(kd_self, (kd_Sg_original(kd_self, (kd_slice_struct_SgTemplate_get((*(kd_self)).kd_templates, ((uintptr_t)((kd_slice_struct_SgInstance_get((*(kd_self)).kd_instances, 0)).kd_template_id)))).kd_node)).kd_off);
+        }
+    }
+}
+
+kd_struct_SyWrappedTypes kd_SyWrappedTypes_init(kd_allocator kd_a, uintptr_t kd_nodes) {
+    return (((kd_struct_SyWrappedTypes){ .kd_inner = kd_slice_int64_t_alloc((uintptr_t)((kd_nodes + 16))), .kd_count = 0 }));
+}
+
+int64_t kd_SyWrappedTypes_wrap(kd_struct_SyWrappedTypes* kd_self, int64_t kd_band, int64_t kd_inner) {
+    uintptr_t kd_i = 0;
+    while ((kd_i < (*(kd_self)).kd_count)) {
+        if ((kd_slice_int64_t_get((*(kd_self)).kd_inner, kd_i) == kd_inner)) {
+            return ((kd_band + ((int64_t)(kd_i))));
+        }
+        kd_i = kd_i + (1);
+    }
+    { int64_t __kd_idx0 = (kd_i); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= ((*(kd_self)).kd_inner).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_inner).ptr[__kd_idx0] = (kd_inner); }
+    {
+        uintptr_t *__kd_pl1 = (&((*(kd_self)).kd_count));
+        *__kd_pl1 = *__kd_pl1 + (1);
+    }
+    return ((kd_band + ((int64_t)(kd_i))));
+}
+
+int64_t kd_SyWrappedTypes_payload(kd_struct_SyWrappedTypes* kd_self, int64_t kd_t) {
+    if (kd_sy_is_optional(kd_t)) {
+        return (kd_slice_int64_t_get((*(kd_self)).kd_inner, ((uintptr_t)((kd_t - kd_SY_OPTIONAL_BASE)))));
+    }
+    return (kd_slice_int64_t_get((*(kd_self)).kd_inner, ((uintptr_t)((kd_t - kd_SY_ERROR_BASE)))));
+}
+
+kd_struct_SsDet kd_SsDet_init(kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes, int32_t kd_root) {
+    return (((kd_struct_SsDet){ .kd_src = kd_src, .kd_nodes = kd_nodes, .kd_found = false, .kd_word = ((kd_slice_uint8_t){ .ptr = (uint8_t *)"", .len = 0 }), .kd_pos = 0, .kd_root = kd_root, .kd_in_method = false }));
+}
+
+bool kd_SsDet_d_is_struct_name(kd_struct_SsDet* kd_self, kd_slice_uint8_t kd_name) {
+    int32_t kd_cur = (*(kd_self)).kd_root;
+    while ((kd_cur >= 0)) {
+        uintptr_t kd_u = ((uintptr_t)(kd_cur));
+        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_STRUCT)) {
+            if (kd_str_eq(kd_SsDet_dname(kd_self, kd_cur), kd_name)) {
+                return (true);
+            }
+        }
+        kd_cur = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_next;
+    }
+    return (false);
+}
+
+void kd_SsDet_hit(kd_struct_SsDet* kd_self, kd_slice_uint8_t kd_word, uintptr_t kd_pos) {
+    if ((*(kd_self)).kd_found) {
+        return;
+    }
+    ((*(kd_self)).kd_found) = (true);
+    ((*(kd_self)).kd_word) = (kd_word);
+    ((*(kd_self)).kd_pos) = (kd_pos);
+}
+
+kd_slice_uint8_t kd_SsDet_dname(kd_struct_SsDet* kd_self, int32_t kd_n) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    return ((( ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff) < 0 || (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen)) < ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff) || (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen)) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff), .len = (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen)) - ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff) }));
+}
+
+void kd_SsDet_d_type(kd_struct_SsDet* kd_self, int32_t kd_n) {
+    if (((*(kd_self)).kd_found || (kd_n < 0))) {
+        return;
+    }
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    int64_t kd_composite = ((kd_F_ARRPARAM | kd_F_ERRSET) | kd_F_APP);
+    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_composite) != 0)) {
+        kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"type-form", .len = 9 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return;
+    }
+    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_THIS) != 0)) {
+        if ((*(kd_self)).kd_in_method) {
+            return;
+        }
+        kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"type-name", .len = 9 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return;
+    }
+    kd_slice_uint8_t kd_name = kd_SsDet_dname(kd_self, kd_n);
+    if (((*(kd_self)).kd_in_method && kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"Self", .len = 4 })))) {
+        return;
+    }
+    if (((kd_sy_from_name(kd_name) == kd_SY_NONE) && (!kd_SsDet_d_is_struct_name(kd_self, kd_name)))) {
+        kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"type-name", .len = 9 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+    }
+}
+
+void kd_SsDet_d_targ(kd_struct_SsDet* kd_self, int32_t kd_n) {
+    if (((*(kd_self)).kd_found || (kd_n < 0))) {
+        return;
+    }
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind != kd_ND_IDENT)) {
+        kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"type-name", .len = 9 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return;
+    }
+    kd_slice_uint8_t kd_name = kd_SsDet_dname(kd_self, kd_n);
+    if (((*(kd_self)).kd_in_method && kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"Self", .len = 4 })))) {
+        return;
+    }
+    if (((kd_sy_from_name(kd_name) == kd_SY_NONE) && (!kd_SsDet_d_is_struct_name(kd_self, kd_name)))) {
+        kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"type-name", .len = 9 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+    }
+}
+
+void kd_SsDet_d_args(kd_struct_SsDet* kd_self, int32_t kd_head) {
+    int32_t kd_arg = kd_head;
+    while ((kd_arg >= 0)) {
+        kd_SsDet_d_expr(kd_self, kd_arg);
+        if ((*(kd_self)).kd_found) {
+            return;
+        }
+        kd_arg = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_arg)))).kd_next;
+    }
+}
+
+int64_t kd_SsDet_d_count(kd_struct_SsDet* kd_self, int32_t kd_head) {
+    int64_t kd_cnt = 0;
+    int32_t kd_arg = kd_head;
+    while ((kd_arg >= 0)) {
+        kd_cnt = kd_cnt + (1);
+        kd_arg = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_arg)))).kd_next;
+    }
+    return (kd_cnt);
+}
+
+void kd_SsDet_d_call(kd_struct_SsDet* kd_self, int32_t kd_n) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    int32_t kd_a0 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+    if ((!kd_str_eq(kd_SsDet_dname(kd_self, kd_n), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"alloc", .len = 5 })))) {
+        kd_SsDet_d_args(kd_self, kd_a0);
+        return;
+    }
+    if ((kd_SsDet_d_count(kd_self, kd_a0) != 3)) {
+        kd_SsDet_d_expr(kd_self, kd_a0);
+        if (((*(kd_self)).kd_found || (kd_a0 < 0))) {
+            return;
+        }
+        int32_t kd_a1r = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a0)))).kd_next;
+        if ((kd_a1r < 0)) {
+            return;
+        }
+        kd_SsDet_d_args(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a1r)))).kd_next);
+        return;
+    }
+    int32_t kd_a1 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a0)))).kd_next;
+    int32_t kd_a2 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a1)))).kd_next;
+    kd_SsDet_d_expr(kd_self, kd_a0);
+    if ((*(kd_self)).kd_found) {
+        return;
+    }
+    kd_SsDet_d_expr(kd_self, kd_a2);
+    if ((*(kd_self)).kd_found) {
+        return;
+    }
+    kd_SsDet_d_targ(kd_self, kd_a1);
+}
+
+void kd_SsDet_d_expr(kd_struct_SsDet* kd_self, int32_t kd_n) {
+    if (((*(kd_self)).kd_found || (kd_n < 0))) {
+        return;
+    }
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind;
+    if (((kd_k == kd_ND_NULL) || (kd_k == kd_ND_ERRLIT))) {
+        return;
+    }
+    if (((kd_k == kd_ND_TRY) || (kd_k == kd_ND_UNWRAP))) {
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        return;
+    }
+    if (((kd_k == kd_ND_ORELSE) || (kd_k == kd_ND_CATCH))) {
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+        return;
+    }
+    if (((((((kd_k == kd_ND_INT) || (kd_k == kd_ND_FLOAT)) || (kd_k == kd_ND_BOOL)) || (kd_k == kd_ND_IDENT)) || (kd_k == kd_ND_STR)) || (kd_k == kd_ND_UNREACHABLE))) {
+        return;
+    }
+    if (((kd_k == kd_ND_ADDROF) || (kd_k == kd_ND_DEREF))) {
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        return;
+    }
+    if ((kd_k == kd_ND_MCALL)) {
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        kd_SsDet_d_args(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+        return;
+    }
+    if ((((kd_k == kd_ND_UNARY) || (kd_k == kd_ND_COMPTIME)) || (kd_k == kd_ND_FIELD))) {
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        return;
+    }
+    if (((kd_k == kd_ND_BIN) || (kd_k == kd_ND_INDEX))) {
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+        return;
+    }
+    if ((kd_k == kd_ND_SLICEX)) {
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        if ((*(kd_self)).kd_found) {
+            return;
+        }
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+        if ((*(kd_self)).kd_found) {
+            return;
+        }
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c);
+        return;
+    }
+    if ((kd_k == kd_ND_ALIT)) {
+        kd_SsDet_d_type(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        if ((*(kd_self)).kd_found) {
+            return;
+        }
+        kd_SsDet_d_args(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+        return;
+    }
+    if ((kd_k == kd_ND_SLIT)) {
+        int32_t kd_fi = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+        while ((kd_fi >= 0)) {
+            kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_fi)))).kd_a);
+            if ((*(kd_self)).kd_found) {
+                return;
+            }
+            kd_fi = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_fi)))).kd_next;
+        }
+        return;
+    }
+    if ((kd_k == kd_ND_BUILTIN)) {
+        kd_slice_uint8_t kd_name = kd_SsDet_dname(kd_self, kd_n);
+        if ((!kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"as", .len = 2 })))) {
+            if ((kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"sizeOf", .len = 6 })) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"typeName", .len = 8 })))) {
+                if ((kd_SsDet_d_count(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a) == 1)) {
+                    kd_SsDet_d_targ(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+                }
+            } else if (kd_ss_runtime_builtin(kd_name)) {
+                kd_SsDet_d_args(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+            } else {
+                kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"expr", .len = 4 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            }
+            return;
+        }
+        int32_t kd_head = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+        if ((kd_SsDet_d_count(kd_self, kd_head) != 2)) {
+            return;
+        }
+        kd_SsDet_d_targ(kd_self, kd_head);
+        if ((*(kd_self)).kd_found) {
+            return;
+        }
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_head)))).kd_next);
+        return;
+    }
+    if ((kd_k == kd_ND_CALL)) {
+        kd_SsDet_d_call(kd_self, kd_n);
+        return;
+    }
+    kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"expr", .len = 4 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+}
+
+void kd_SsDet_d_place(kd_struct_SsDet* kd_self, int32_t kd_n) {
+    if (((*(kd_self)).kd_found || (kd_n < 0))) {
+        return;
+    }
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_IDENT)) {
+        return;
+    }
+    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_DEREF)) {
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        return;
+    }
+    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_FIELD)) {
+        kd_SsDet_d_place(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        return;
+    }
+    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_INDEX)) {
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+        if ((*(kd_self)).kd_found) {
+            return;
+        }
+        kd_SsDet_d_place(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        return;
+    }
+    kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"place", .len = 5 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+}
+
+void kd_SsDet_d_block(kd_struct_SsDet* kd_self, int32_t kd_n) {
+    if (((*(kd_self)).kd_found || (kd_n < 0))) {
+        return;
+    }
+    int32_t kd_s = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_n)))).kd_a;
+    while ((kd_s >= 0)) {
+        kd_SsDet_d_stmt(kd_self, kd_s);
+        if ((*(kd_self)).kd_found) {
+            return;
+        }
+        kd_s = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_s)))).kd_next;
+    }
+}
+
+void kd_SsDet_d_stmt(kd_struct_SsDet* kd_self, int32_t kd_n) {
+    if (((*(kd_self)).kd_found || (kd_n < 0))) {
+        return;
+    }
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind;
+    if ((kd_k == kd_ND_LET)) {
+        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a >= 0)) {
+            kd_SsDet_d_type(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        }
+        if ((*(kd_self)).kd_found) {
+            return;
+        }
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+        return;
+    }
+    if ((kd_k == kd_ND_ASSIGN)) {
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        return;
+    }
+    if ((kd_k == kd_ND_RETURN)) {
+        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a >= 0)) {
+            kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        }
+        return;
+    }
+    if ((kd_k == kd_ND_IF)) {
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        if ((*(kd_self)).kd_found) {
+            return;
+        }
+        kd_SsDet_d_block(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+        if ((*(kd_self)).kd_found) {
+            return;
+        }
+        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c >= 0)) {
+            kd_SsDet_d_stmt(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c);
+        }
+        return;
+    }
+    if ((kd_k == kd_ND_WHILE)) {
+        if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_LABEL) != 0)) {
+            kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"label", .len = 5 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return;
+        }
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        if ((*(kd_self)).kd_found) {
+            return;
+        }
+        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b >= 0)) {
+            kd_SsDet_d_stmt(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+            if ((*(kd_self)).kd_found) {
+                return;
+            }
+        }
+        kd_SsDet_d_block(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c);
+        return;
+    }
+    if (((kd_k == kd_ND_BREAK) || (kd_k == kd_ND_CONTINUE))) {
+        if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_LABEL) != 0)) {
+            kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"label", .len = 5 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        }
+        return;
+    }
+    if (((kd_k == kd_ND_DEFER) || (kd_k == kd_ND_ERRDEFER))) {
+        kd_SsDet_d_stmt(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        return;
+    }
+    if ((kd_k == kd_ND_BLOCK)) {
+        kd_SsDet_d_block(kd_self, kd_n);
+        return;
+    }
+    if ((kd_k == kd_ND_PASSIGN)) {
+        uint8_t kd_pk = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a)))).kd_kind;
+        if ((((kd_pk != kd_ND_INDEX) && (kd_pk != kd_ND_FIELD)) && (kd_pk != kd_ND_DEREF))) {
+            kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"stmt", .len = 4 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return;
+        }
+        kd_SsDet_d_place(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        if ((*(kd_self)).kd_found) {
+            return;
+        }
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+        return;
+    }
+    if ((kd_k == kd_ND_FOR)) {
+        if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_LABEL) != 0)) {
+            kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"label", .len = 5 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return;
+        }
+        kd_SsDet_d_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        kd_SsDet_d_block(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+        return;
+    }
+    if ((kd_k == kd_ND_SWITCH)) {
+        kd_SsDet_hit(kd_self, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"stmt", .len = 4 }), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return;
+    }
+    kd_SsDet_d_expr(kd_self, kd_n);
+}
+
+kd_struct_Ck kd_Ck_init(kd_allocator kd_a, kd_slice_uint8_t kd_src, kd_slice_struct_Node kd_nodes) {
+    return (((kd_struct_Ck){ .kd_src = kd_src, .kd_nodes = kd_nodes, .kd_wraps = kd_SyWrappedTypes_init(kd_a, (kd_nodes).len), .kd_dcode = 0, .kd_dpos = 0, .kd_fn_noff = kd_slice_uintptr_t_alloc((uintptr_t)((kd_nodes).len)), .kd_fn_nlen = kd_slice_uintptr_t_alloc((uintptr_t)((kd_nodes).len)), .kd_fn_node = kd_slice_int32_t_alloc((uintptr_t)((kd_nodes).len)), .kd_fn_count = 0, .kd_co_noff = kd_slice_uintptr_t_alloc((uintptr_t)((kd_nodes).len)), .kd_co_nlen = kd_slice_uintptr_t_alloc((uintptr_t)((kd_nodes).len)), .kd_co_kind = kd_slice_int64_t_alloc((uintptr_t)((kd_nodes).len)), .kd_co_val = kd_slice_int64_t_alloc((uintptr_t)((kd_nodes).len)), .kd_co_ty = kd_slice_int64_t_alloc((uintptr_t)((kd_nodes).len)), .kd_co_count = 0, .kd_sb_noff = kd_slice_uintptr_t_alloc((uintptr_t)((kd_nodes).len)), .kd_sb_nlen = kd_slice_uintptr_t_alloc((uintptr_t)((kd_nodes).len)), .kd_sb_ty = kd_slice_int64_t_alloc((uintptr_t)((kd_nodes).len)), .kd_sb_mut = kd_slice_int64_t_alloc((uintptr_t)((kd_nodes).len)), .kd_sb_count = 0, .kd_sc_start = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 1))), .kd_sc_count = 0, .kd_ar_elem = kd_slice_int64_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_ar_alen = kd_slice_int64_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_ar_count = 0, .kd_sl_elem = kd_slice_int64_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_sl_count = 0, .kd_pp_pointee = kd_slice_int64_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_pp_count = 0, .kd_st_noff = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_st_nlen = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_st_fstart = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_st_fcount = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_st_count = 0, .kd_fd_noff = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_fd_nlen = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_fd_ty = kd_slice_int64_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_fd_count = 0, .kd_mt_owner = kd_slice_int64_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_mt_noff = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_mt_nlen = kd_slice_uintptr_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_mt_node = kd_slice_int32_t_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_mt_ismethod = kd_slice_bool_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_mt_isptr = kd_slice_bool_alloc((uintptr_t)(((kd_nodes).len + 8))), .kd_mt_count = 0, .kd_self_ty = kd_SY_NONE, .kd_in_test = false, .kd_loop_depth = 0, .kd_ret_ty = kd_SY_VOID }));
+}
+
+void kd_Ck_deinit(kd_struct_Ck kd_self, kd_allocator kd_a) {
+    free((((kd_self).kd_wraps).kd_inner).ptr);
+    free(((kd_self).kd_fn_noff).ptr);
+    free(((kd_self).kd_fn_nlen).ptr);
+    free(((kd_self).kd_fn_node).ptr);
+    free(((kd_self).kd_co_noff).ptr);
+    free(((kd_self).kd_co_nlen).ptr);
+    free(((kd_self).kd_co_kind).ptr);
+    free(((kd_self).kd_co_val).ptr);
+    free(((kd_self).kd_co_ty).ptr);
+    free(((kd_self).kd_sb_noff).ptr);
+    free(((kd_self).kd_sb_nlen).ptr);
+    free(((kd_self).kd_sb_ty).ptr);
+    free(((kd_self).kd_sb_mut).ptr);
+    free(((kd_self).kd_sc_start).ptr);
+    free(((kd_self).kd_ar_elem).ptr);
+    free(((kd_self).kd_ar_alen).ptr);
+    free(((kd_self).kd_sl_elem).ptr);
+    free(((kd_self).kd_pp_pointee).ptr);
+    free(((kd_self).kd_st_noff).ptr);
+    free(((kd_self).kd_st_nlen).ptr);
+    free(((kd_self).kd_st_fstart).ptr);
+    free(((kd_self).kd_st_fcount).ptr);
+    free(((kd_self).kd_fd_noff).ptr);
+    free(((kd_self).kd_fd_nlen).ptr);
+    free(((kd_self).kd_fd_ty).ptr);
+    free(((kd_self).kd_mt_owner).ptr);
+    free(((kd_self).kd_mt_noff).ptr);
+    free(((kd_self).kd_mt_nlen).ptr);
+    free(((kd_self).kd_mt_node).ptr);
+    free(((kd_self).kd_mt_ismethod).ptr);
+    free(((kd_self).kd_mt_isptr).ptr);
+}
+
+bool kd_Ck_failed(kd_struct_Ck* kd_self) {
+    return (((*(kd_self)).kd_dcode != 0));
+}
+
+void kd_Ck_fail(kd_struct_Ck* kd_self, int64_t kd_code, uintptr_t kd_pos) {
+    if (((*(kd_self)).kd_dcode != 0)) {
+        return;
+    }
+    ((*(kd_self)).kd_dcode) = (kd_code);
+    ((*(kd_self)).kd_dpos) = (kd_pos);
+}
+
+kd_slice_uint8_t kd_Ck_cname(kd_struct_Ck* kd_self, int32_t kd_n) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    return ((( ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff) < 0 || (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen)) < ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff) || (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen)) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff), .len = (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff + (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen)) - ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff) }));
+}
+
+int64_t kd_Ck_arr_intern(kd_struct_Ck* kd_self, int64_t kd_elem, int64_t kd_alen) {
+    uintptr_t kd_i = 0;
+    while ((kd_i < (*(kd_self)).kd_ar_count)) {
+        if (((kd_slice_int64_t_get((*(kd_self)).kd_ar_elem, kd_i) == kd_elem) && (kd_slice_int64_t_get((*(kd_self)).kd_ar_alen, kd_i) == kd_alen))) {
+            return ((kd_SY_ARR_BASE + ((int64_t)(kd_i))));
+        }
+        kd_i = kd_i + (1);
+    }
+    { int64_t __kd_idx0 = ((*(kd_self)).kd_ar_count); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= ((*(kd_self)).kd_ar_elem).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_ar_elem).ptr[__kd_idx0] = (kd_elem); }
+    { int64_t __kd_idx1 = ((*(kd_self)).kd_ar_count); if (__kd_idx1 < 0 || (uint64_t)__kd_idx1 >= ((*(kd_self)).kd_ar_alen).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_ar_alen).ptr[__kd_idx1] = (kd_alen); }
+    {
+        uintptr_t *__kd_pl2 = (&((*(kd_self)).kd_ar_count));
+        *__kd_pl2 = *__kd_pl2 + (1);
+    }
+    return (((kd_SY_ARR_BASE + ((int64_t)((*(kd_self)).kd_ar_count))) - 1));
+}
+
+int64_t kd_Ck_arr_elem_of(kd_struct_Ck* kd_self, int64_t kd_t) {
+    return (kd_slice_int64_t_get((*(kd_self)).kd_ar_elem, ((uintptr_t)((kd_t - kd_SY_ARR_BASE)))));
+}
+
+int64_t kd_Ck_arr_len_of(kd_struct_Ck* kd_self, int64_t kd_t) {
+    return (kd_slice_int64_t_get((*(kd_self)).kd_ar_alen, ((uintptr_t)((kd_t - kd_SY_ARR_BASE)))));
+}
+
+int64_t kd_Ck_slice_of(kd_struct_Ck* kd_self, int64_t kd_elem) {
+    uintptr_t kd_i = 0;
+    while ((kd_i < (*(kd_self)).kd_sl_count)) {
+        if ((kd_slice_int64_t_get((*(kd_self)).kd_sl_elem, kd_i) == kd_elem)) {
+            return ((kd_SY_SLICE_BASE + ((int64_t)(kd_i))));
+        }
+        kd_i = kd_i + (1);
+    }
+    { int64_t __kd_idx0 = ((*(kd_self)).kd_sl_count); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= ((*(kd_self)).kd_sl_elem).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_sl_elem).ptr[__kd_idx0] = (kd_elem); }
+    {
+        uintptr_t *__kd_pl1 = (&((*(kd_self)).kd_sl_count));
+        *__kd_pl1 = *__kd_pl1 + (1);
+    }
+    return (((kd_SY_SLICE_BASE + ((int64_t)((*(kd_self)).kd_sl_count))) - 1));
+}
+
+int64_t kd_Ck_slice_elem_of(kd_struct_Ck* kd_self, int64_t kd_t) {
+    return (kd_slice_int64_t_get((*(kd_self)).kd_sl_elem, ((uintptr_t)((kd_t - kd_SY_SLICE_BASE)))));
+}
+
+int64_t kd_Ck_ptr_of(kd_struct_Ck* kd_self, int64_t kd_pointee) {
+    uintptr_t kd_i = 0;
+    while ((kd_i < (*(kd_self)).kd_pp_count)) {
+        if ((kd_slice_int64_t_get((*(kd_self)).kd_pp_pointee, kd_i) == kd_pointee)) {
+            return ((kd_SY_PTR_BASE + ((int64_t)(kd_i))));
+        }
+        kd_i = kd_i + (1);
+    }
+    { int64_t __kd_idx0 = ((*(kd_self)).kd_pp_count); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= ((*(kd_self)).kd_pp_pointee).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_pp_pointee).ptr[__kd_idx0] = (kd_pointee); }
+    {
+        uintptr_t *__kd_pl1 = (&((*(kd_self)).kd_pp_count));
+        *__kd_pl1 = *__kd_pl1 + (1);
+    }
+    return (((kd_SY_PTR_BASE + ((int64_t)((*(kd_self)).kd_pp_count))) - 1));
+}
+
+int64_t kd_Ck_ptr_pointee_of(kd_struct_Ck* kd_self, int64_t kd_t) {
+    return (kd_slice_int64_t_get((*(kd_self)).kd_pp_pointee, ((uintptr_t)((kd_t - kd_SY_PTR_BASE)))));
+}
+
+bool kd_Ck_is_str(kd_struct_Ck* kd_self, int64_t kd_t) {
+    return ((kd_sy_is_slice(kd_t) && (kd_Ck_slice_elem_of(kd_self, kd_t) == kd_SY_U8)));
+}
+
+int64_t kd_Ck_struct_id_of_name(kd_struct_Ck* kd_self, kd_slice_uint8_t kd_name) {
+    uintptr_t kd_i = 0;
+    while ((kd_i < (*(kd_self)).kd_st_count)) {
+        if (kd_str_eq((( (kd_slice_uintptr_t_get((*(kd_self)).kd_st_noff, kd_i)) < 0 || ((kd_slice_uintptr_t_get((*(kd_self)).kd_st_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_st_nlen, kd_i))) < (kd_slice_uintptr_t_get((*(kd_self)).kd_st_noff, kd_i)) || ((kd_slice_uintptr_t_get((*(kd_self)).kd_st_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_st_nlen, kd_i))) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + (kd_slice_uintptr_t_get((*(kd_self)).kd_st_noff, kd_i)), .len = ((kd_slice_uintptr_t_get((*(kd_self)).kd_st_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_st_nlen, kd_i))) - (kd_slice_uintptr_t_get((*(kd_self)).kd_st_noff, kd_i)) }), kd_name)) {
+            return (((int64_t)(kd_i)));
+        }
+        kd_i = kd_i + (1);
+    }
+    return ((0 - 1));
+}
+
+int64_t kd_Ck_field_ty_of(kd_struct_Ck* kd_self, int64_t kd_sid, kd_slice_uint8_t kd_fname) {
+    uintptr_t kd_s = ((uintptr_t)(kd_sid));
+    uintptr_t kd_i = kd_slice_uintptr_t_get((*(kd_self)).kd_st_fstart, kd_s);
+    uintptr_t kd_end = (kd_i + kd_slice_uintptr_t_get((*(kd_self)).kd_st_fcount, kd_s));
+    while ((kd_i < kd_end)) {
+        if (kd_str_eq((( (kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_i)) < 0 || ((kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_fd_nlen, kd_i))) < (kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_i)) || ((kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_fd_nlen, kd_i))) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + (kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_i)), .len = ((kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_fd_nlen, kd_i))) - (kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_i)) }), kd_fname)) {
+            return (kd_slice_int64_t_get((*(kd_self)).kd_fd_ty, kd_i));
+        }
+        kd_i = kd_i + (1);
+    }
+    return (kd_SY_NONE);
+}
+
+int64_t kd_Ck_method_of(kd_struct_Ck* kd_self, int64_t kd_sid, kd_slice_uint8_t kd_name) {
+    uintptr_t kd_i = (*(kd_self)).kd_mt_count;
+    while ((kd_i > 0)) {
+        uintptr_t kd_j = (kd_i - 1);
+        if ((kd_slice_int64_t_get((*(kd_self)).kd_mt_owner, kd_j) == kd_sid)) {
+            if (kd_str_eq((( (kd_slice_uintptr_t_get((*(kd_self)).kd_mt_noff, kd_j)) < 0 || ((kd_slice_uintptr_t_get((*(kd_self)).kd_mt_noff, kd_j) + kd_slice_uintptr_t_get((*(kd_self)).kd_mt_nlen, kd_j))) < (kd_slice_uintptr_t_get((*(kd_self)).kd_mt_noff, kd_j)) || ((kd_slice_uintptr_t_get((*(kd_self)).kd_mt_noff, kd_j) + kd_slice_uintptr_t_get((*(kd_self)).kd_mt_nlen, kd_j))) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + (kd_slice_uintptr_t_get((*(kd_self)).kd_mt_noff, kd_j)), .len = ((kd_slice_uintptr_t_get((*(kd_self)).kd_mt_noff, kd_j) + kd_slice_uintptr_t_get((*(kd_self)).kd_mt_nlen, kd_j))) - (kd_slice_uintptr_t_get((*(kd_self)).kd_mt_noff, kd_j)) }), kd_name)) {
+                return (((int64_t)(kd_j)));
+            }
+        }
+        kd_i = kd_i - (1);
+    }
+    return ((0 - 1));
+}
+
+int64_t kd_Ck_resolve_field_ty(kd_struct_Ck* kd_self, int32_t kd_tnode, int64_t kd_owner_id) {
+    uintptr_t kd_u = ((uintptr_t)(kd_tnode));
+    kd_slice_uint8_t kd_name = kd_Ck_cname(kd_self, kd_tnode);
+    int64_t kd_inner = kd_sy_from_name(kd_name);
+    if ((kd_inner == kd_SY_NONE)) {
+        int64_t kd_sid = kd_Ck_struct_id_of_name(kd_self, kd_name);
+        if ((kd_sid < 0)) {
+            kd_Ck_fail(kd_self, 161, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_SY_NONE);
+        }
+        if ((kd_sid >= kd_owner_id)) {
+            kd_Ck_fail(kd_self, 160, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_SY_NONE);
+        }
+        kd_inner = kd_sy_struct_of(kd_sid);
+    }
+    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_PTR) != 0)) {
+        return (kd_Ck_ptr_of(kd_self, kd_inner));
+    }
+    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_SLICE) != 0)) {
+        return (kd_Ck_slice_of(kd_self, kd_inner));
+    }
+    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_ARRLIT) != 0)) {
+        return (kd_Ck_arr_intern(kd_self, kd_inner, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val));
+    }
+    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_OPT) != 0)) {
+        return (kd_SyWrappedTypes_wrap((&((*(kd_self)).kd_wraps)), kd_SY_OPTIONAL_BASE, kd_inner));
+    }
+    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_ERR) != 0)) {
+        return (kd_SyWrappedTypes_wrap((&((*(kd_self)).kd_wraps)), kd_SY_ERROR_BASE, kd_inner));
+    }
+    return (kd_inner);
+}
+
+int64_t kd_Ck_resolve_base(kd_struct_Ck* kd_self, kd_slice_uint8_t kd_name) {
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"Self", .len = 4 }))) {
+        return ((*(kd_self)).kd_self_ty);
+    }
+    int64_t kd_t = kd_sy_from_name(kd_name);
+    if ((kd_t != kd_SY_NONE)) {
+        return (kd_t);
+    }
+    int64_t kd_sid = kd_Ck_struct_id_of_name(kd_self, kd_name);
+    if ((kd_sid >= 0)) {
+        return (kd_sy_struct_of(kd_sid));
+    }
+    return (kd_SY_NONE);
+}
+
+int64_t kd_Ck_resolve_ty(kd_struct_Ck* kd_self, int32_t kd_tnode) {
+    uintptr_t kd_u = ((uintptr_t)(kd_tnode));
+    int64_t kd_base = kd_SY_NONE;
+    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_THIS) != 0)) {
+        kd_base = (*(kd_self)).kd_self_ty;
+    } else {
+        kd_base = kd_Ck_resolve_base(kd_self, kd_Ck_cname(kd_self, kd_tnode));
+    }
+    if ((kd_base == kd_SY_NONE)) {
+        kd_base = kd_SY_I64;
+    }
+    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_PTR) != 0)) {
+        return (kd_Ck_ptr_of(kd_self, kd_base));
+    }
+    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_SLICE) != 0)) {
+        return (kd_Ck_slice_of(kd_self, kd_base));
+    }
+    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_ARRLIT) != 0)) {
+        return (kd_Ck_arr_intern(kd_self, kd_base, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val));
+    }
+    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_OPT) != 0)) {
+        return (kd_SyWrappedTypes_wrap((&((*(kd_self)).kd_wraps)), kd_SY_OPTIONAL_BASE, kd_base));
+    }
+    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_ERR) != 0)) {
+        return (kd_SyWrappedTypes_wrap((&((*(kd_self)).kd_wraps)), kd_SY_ERROR_BASE, kd_base));
+    }
+    return (kd_base);
+}
+
+void kd_Ck_push_scope(kd_struct_Ck* kd_self) {
+    { int64_t __kd_idx0 = ((*(kd_self)).kd_sc_count); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= ((*(kd_self)).kd_sc_start).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_sc_start).ptr[__kd_idx0] = ((*(kd_self)).kd_sb_count); }
+    {
+        uintptr_t *__kd_pl1 = (&((*(kd_self)).kd_sc_count));
+        *__kd_pl1 = *__kd_pl1 + (1);
+    }
+}
+
+void kd_Ck_pop_scope(kd_struct_Ck* kd_self) {
+    {
+        uintptr_t *__kd_pl0 = (&((*(kd_self)).kd_sc_count));
+        *__kd_pl0 = *__kd_pl0 - (1);
+    }
+    ((*(kd_self)).kd_sb_count) = (kd_slice_uintptr_t_get((*(kd_self)).kd_sc_start, (*(kd_self)).kd_sc_count));
+}
+
+void kd_Ck_define(kd_struct_Ck* kd_self, uintptr_t kd_noff, uintptr_t kd_nlen, int64_t kd_ty, int64_t kd_m) {
+    { int64_t __kd_idx0 = ((*(kd_self)).kd_sb_count); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= ((*(kd_self)).kd_sb_noff).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_sb_noff).ptr[__kd_idx0] = (kd_noff); }
+    { int64_t __kd_idx1 = ((*(kd_self)).kd_sb_count); if (__kd_idx1 < 0 || (uint64_t)__kd_idx1 >= ((*(kd_self)).kd_sb_nlen).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_sb_nlen).ptr[__kd_idx1] = (kd_nlen); }
+    { int64_t __kd_idx2 = ((*(kd_self)).kd_sb_count); if (__kd_idx2 < 0 || (uint64_t)__kd_idx2 >= ((*(kd_self)).kd_sb_ty).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_sb_ty).ptr[__kd_idx2] = (kd_ty); }
+    { int64_t __kd_idx3 = ((*(kd_self)).kd_sb_count); if (__kd_idx3 < 0 || (uint64_t)__kd_idx3 >= ((*(kd_self)).kd_sb_mut).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_sb_mut).ptr[__kd_idx3] = (kd_m); }
+    {
+        uintptr_t *__kd_pl4 = (&((*(kd_self)).kd_sb_count));
+        *__kd_pl4 = *__kd_pl4 + (1);
+    }
+}
+
+kd_struct_LkOut kd_Ck_lookup(kd_struct_Ck* kd_self, kd_slice_uint8_t kd_name) {
+    uintptr_t kd_i = (*(kd_self)).kd_sb_count;
+    while ((kd_i > 0)) {
+        uintptr_t kd_j = (kd_i - 1);
+        if (kd_str_eq((( (kd_slice_uintptr_t_get((*(kd_self)).kd_sb_noff, kd_j)) < 0 || ((kd_slice_uintptr_t_get((*(kd_self)).kd_sb_noff, kd_j) + kd_slice_uintptr_t_get((*(kd_self)).kd_sb_nlen, kd_j))) < (kd_slice_uintptr_t_get((*(kd_self)).kd_sb_noff, kd_j)) || ((kd_slice_uintptr_t_get((*(kd_self)).kd_sb_noff, kd_j) + kd_slice_uintptr_t_get((*(kd_self)).kd_sb_nlen, kd_j))) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + (kd_slice_uintptr_t_get((*(kd_self)).kd_sb_noff, kd_j)), .len = ((kd_slice_uintptr_t_get((*(kd_self)).kd_sb_noff, kd_j) + kd_slice_uintptr_t_get((*(kd_self)).kd_sb_nlen, kd_j))) - (kd_slice_uintptr_t_get((*(kd_self)).kd_sb_noff, kd_j)) }), kd_name)) {
+            return (((kd_struct_LkOut){ .kd_found = true, .kd_ty = kd_slice_int64_t_get((*(kd_self)).kd_sb_ty, kd_j), .kd_m = kd_slice_int64_t_get((*(kd_self)).kd_sb_mut, kd_j) }));
+        }
+        kd_i = kd_i - (1);
+    }
+    uintptr_t kd_k = 0;
+    while ((kd_k < (*(kd_self)).kd_co_count)) {
+        if (kd_str_eq((( (kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_k)) < 0 || ((kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_k) + kd_slice_uintptr_t_get((*(kd_self)).kd_co_nlen, kd_k))) < (kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_k)) || ((kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_k) + kd_slice_uintptr_t_get((*(kd_self)).kd_co_nlen, kd_k))) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + (kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_k)), .len = ((kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_k) + kd_slice_uintptr_t_get((*(kd_self)).kd_co_nlen, kd_k))) - (kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_k)) }), kd_name)) {
+            return (((kd_struct_LkOut){ .kd_found = true, .kd_ty = kd_slice_int64_t_get((*(kd_self)).kd_co_ty, kd_k), .kd_m = kd_M_CONST }));
+        }
+        kd_k = kd_k + (1);
+    }
+    return (((kd_struct_LkOut){ .kd_found = false, .kd_ty = kd_SY_NONE, .kd_m = kd_M_CONST }));
+}
+
+int32_t kd_Ck_fn_of(kd_struct_Ck* kd_self, kd_slice_uint8_t kd_name) {
+    uintptr_t kd_i = 0;
+    while ((kd_i < (*(kd_self)).kd_fn_count)) {
+        if (kd_str_eq((( (kd_slice_uintptr_t_get((*(kd_self)).kd_fn_noff, kd_i)) < 0 || ((kd_slice_uintptr_t_get((*(kd_self)).kd_fn_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_fn_nlen, kd_i))) < (kd_slice_uintptr_t_get((*(kd_self)).kd_fn_noff, kd_i)) || ((kd_slice_uintptr_t_get((*(kd_self)).kd_fn_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_fn_nlen, kd_i))) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + (kd_slice_uintptr_t_get((*(kd_self)).kd_fn_noff, kd_i)), .len = ((kd_slice_uintptr_t_get((*(kd_self)).kd_fn_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_fn_nlen, kd_i))) - (kd_slice_uintptr_t_get((*(kd_self)).kd_fn_noff, kd_i)) }), kd_name)) {
+            return (kd_slice_int32_t_get((*(kd_self)).kd_fn_node, kd_i));
+        }
+        kd_i = kd_i + (1);
+    }
+    return ((0 - 1));
+}
+
+kd_struct_EvOut kd_Ck_ev(kd_struct_Ck* kd_self, int32_t kd_n) {
+    kd_struct_EvOut kd_none = ((kd_struct_EvOut){ .kd_kind = 0, .kd_val = 0 });
+    if ((kd_Ck_failed(kd_self) || (kd_n < 0))) {
+        return (kd_none);
+    }
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind;
+    if ((kd_k == kd_ND_INT)) {
+        return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val }));
+    }
+    if ((kd_k == kd_ND_BOOL)) {
+        return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val }));
+    }
+    if ((kd_k == kd_ND_IDENT)) {
+        kd_slice_uint8_t kd_name = kd_Ck_cname(kd_self, kd_n);
+        uintptr_t kd_i = 0;
+        while ((kd_i < (*(kd_self)).kd_co_count)) {
+            if (kd_str_eq((( (kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_i)) < 0 || ((kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_co_nlen, kd_i))) < (kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_i)) || ((kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_co_nlen, kd_i))) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + (kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_i)), .len = ((kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_i) + kd_slice_uintptr_t_get((*(kd_self)).kd_co_nlen, kd_i))) - (kd_slice_uintptr_t_get((*(kd_self)).kd_co_noff, kd_i)) }), kd_name)) {
+                if ((kd_slice_int64_t_get((*(kd_self)).kd_co_kind, kd_i) != 0)) {
+                    return (((kd_struct_EvOut){ .kd_kind = kd_slice_int64_t_get((*(kd_self)).kd_co_kind, kd_i), .kd_val = kd_slice_int64_t_get((*(kd_self)).kd_co_val, kd_i) }));
+                }
+            }
+            kd_i = kd_i + (1);
+        }
+        kd_Ck_fail(kd_self, 131, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_none);
+    }
+    if ((kd_k == kd_ND_COMPTIME)) {
+        return (kd_Ck_ev(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a));
+    }
+    if ((kd_k == kd_ND_UNARY)) {
+        kd_struct_EvOut kd_v = kd_Ck_ev(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        if (((kd_v).kd_kind == 0)) {
+            return (kd_none);
+        }
+        int64_t kd_op = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val;
+        if ((kd_op == kd_UOP_NEG)) {
+            if (((kd_v).kd_kind == 1)) {
+                return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = (0 - (kd_v).kd_val) }));
+            }
+            kd_Ck_fail(kd_self, 132, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_none);
+        }
+        if ((kd_op == kd_UOP_NOT)) {
+            if (((kd_v).kd_kind == 2)) {
+                if (((kd_v).kd_val == 0)) {
+                    return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = 1 }));
+                }
+                return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = 0 }));
+            }
+            kd_Ck_fail(kd_self, 132, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_none);
+        }
+        if (((kd_v).kd_kind == 1)) {
+            return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = (~(kd_v).kd_val) }));
+        }
+        kd_Ck_fail(kd_self, 132, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_none);
+    }
+    if ((kd_k == kd_ND_BIN)) {
+        kd_struct_EvOut kd_l = kd_Ck_ev(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        if (((kd_l).kd_kind == 0)) {
+            return (kd_none);
+        }
+        kd_struct_EvOut kd_r = kd_Ck_ev(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+        if (((kd_r).kd_kind == 0)) {
+            return (kd_none);
+        }
+        return (kd_Ck_ev_bin(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val, kd_l, kd_r, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off));
+    }
+    kd_Ck_fail(kd_self, 130, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+    return (kd_none);
+}
+
+kd_struct_EvOut kd_Ck_ev_bin(kd_struct_Ck* kd_self, int64_t kd_op, kd_struct_EvOut kd_l, kd_struct_EvOut kd_r, uintptr_t kd_pos) {
+    kd_struct_EvOut kd_none = ((kd_struct_EvOut){ .kd_kind = 0, .kd_val = 0 });
+    if ((((((kd_op == kd_OPC_ADD) || (kd_op == kd_OPC_SUB)) || (kd_op == kd_OPC_MUL)) || (kd_op == kd_OPC_DIV)) || (kd_op == kd_OPC_REM))) {
+        if ((((kd_l).kd_kind != 1) || ((kd_r).kd_kind != 1))) {
+            kd_Ck_fail(kd_self, 132, kd_pos);
+            return (kd_none);
+        }
+        if ((kd_op == kd_OPC_ADD)) {
+            return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val + (kd_r).kd_val) }));
+        }
+        if ((kd_op == kd_OPC_SUB)) {
+            return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val - (kd_r).kd_val) }));
+        }
+        if ((kd_op == kd_OPC_MUL)) {
+            return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val * (kd_r).kd_val) }));
+        }
+        if (((kd_r).kd_val == 0)) {
+            kd_Ck_fail(kd_self, 132, kd_pos);
+            return (kd_none);
+        }
+        if ((kd_op == kd_OPC_DIV)) {
+            return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val / (kd_r).kd_val) }));
+        }
+        return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val % (kd_r).kd_val) }));
+    }
+    if (((kd_op == kd_OPC_EQ) || (kd_op == kd_OPC_NE))) {
+        if (((kd_l).kd_kind != (kd_r).kd_kind)) {
+            kd_Ck_fail(kd_self, 132, kd_pos);
+            return (kd_none);
+        }
+        bool kd_eq = ((kd_l).kd_val == (kd_r).kd_val);
+        if ((kd_op == kd_OPC_NE)) {
+            kd_eq = (!kd_eq);
+        }
+        if (kd_eq) {
+            return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = 1 }));
+        }
+        return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = 0 }));
+    }
+    if (((((kd_op == kd_OPC_LT) || (kd_op == kd_OPC_LE)) || (kd_op == kd_OPC_GT)) || (kd_op == kd_OPC_GE))) {
+        if (((kd_l).kd_kind != (kd_r).kd_kind)) {
+            kd_Ck_fail(kd_self, 132, kd_pos);
+            return (kd_none);
+        }
+        bool kd_res = false;
+        if ((kd_op == kd_OPC_LT)) {
+            kd_res = ((kd_l).kd_val < (kd_r).kd_val);
+        }
+        if ((kd_op == kd_OPC_LE)) {
+            kd_res = ((kd_l).kd_val <= (kd_r).kd_val);
+        }
+        if ((kd_op == kd_OPC_GT)) {
+            kd_res = ((kd_l).kd_val > (kd_r).kd_val);
+        }
+        if ((kd_op == kd_OPC_GE)) {
+            kd_res = ((kd_l).kd_val >= (kd_r).kd_val);
+        }
+        if (kd_res) {
+            return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = 1 }));
+        }
+        return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = 0 }));
+    }
+    if (((kd_op == kd_OPC_AND) || (kd_op == kd_OPC_OR))) {
+        if ((((kd_l).kd_kind != 2) || ((kd_r).kd_kind != 2))) {
+            kd_Ck_fail(kd_self, 132, kd_pos);
+            return (kd_none);
+        }
+        bool kd_out = false;
+        if ((kd_op == kd_OPC_AND)) {
+            kd_out = (((kd_l).kd_val != 0) && ((kd_r).kd_val != 0));
+        }
+        if ((kd_op == kd_OPC_OR)) {
+            kd_out = (((kd_l).kd_val != 0) || ((kd_r).kd_val != 0));
+        }
+        if (kd_out) {
+            return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = 1 }));
+        }
+        return (((kd_struct_EvOut){ .kd_kind = 2, .kd_val = 0 }));
+    }
+    if ((((kd_l).kd_kind != 1) || ((kd_r).kd_kind != 1))) {
+        kd_Ck_fail(kd_self, 132, kd_pos);
+        return (kd_none);
+    }
+    if ((kd_op == kd_OPC_BAND)) {
+        return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val & (kd_r).kd_val) }));
+    }
+    if ((kd_op == kd_OPC_BOR)) {
+        return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val | (kd_r).kd_val) }));
+    }
+    if ((kd_op == kd_OPC_BXOR)) {
+        return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val ^ (kd_r).kd_val) }));
+    }
+    int64_t kd_amt = ((kd_r).kd_val & 63);
+    if ((kd_op == kd_OPC_SHL)) {
+        return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val << kd_amt) }));
+    }
+    return (((kd_struct_EvOut){ .kd_kind = 1, .kd_val = ((kd_l).kd_val >> kd_amt) }));
+}
+
+bool kd_Ck_is_flex(kd_struct_Ck* kd_self, int32_t kd_n) {
+    if ((kd_n < 0)) {
+        return (false);
+    }
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_INT)) {
+        return (true);
+    }
+    if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_UNARY) && ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val == kd_UOP_NEG))) {
+        return (kd_Ck_is_flex(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a));
+    }
+    return (false);
+}
+
+int64_t kd_Ck_ck_coerce(kd_struct_Ck* kd_self, int32_t kd_expr, int64_t kd_expected) {
+    if (((kd_expr < 0) || kd_Ck_failed(kd_self))) {
+        return (kd_SY_NONE);
+    }
+    if (((!kd_sy_is_optional(kd_expected)) && (!kd_sy_is_error_union(kd_expected)))) {
+        return (kd_Ck_ck_expr(kd_self, kd_expr, kd_expected));
+    }
+    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_expr)))).kd_kind;
+    if ((((kd_k == kd_ND_NULL) && kd_sy_is_optional(kd_expected)) || ((kd_k == kd_ND_ERRLIT) && kd_sy_is_error_union(kd_expected)))) {
+        return (kd_Ck_ck_expr(kd_self, kd_expr, kd_expected));
+    }
+    int64_t kd_inner = kd_SyWrappedTypes_payload((&((*(kd_self)).kd_wraps)), kd_expected);
+    int64_t kd_actual = kd_Ck_ck_expr(kd_self, kd_expr, kd_inner);
+    if ((kd_actual == kd_inner)) {
+        return (kd_expected);
+    }
+    return (kd_actual);
+}
+
+int64_t kd_Ck_ck_value(kd_struct_Ck* kd_self, int32_t kd_expr, int64_t kd_expected) {
+    uintptr_t kd_u = ((uintptr_t)(kd_expr));
+    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind != kd_ND_TRY)) {
+        return (kd_Ck_ck_coerce(kd_self, kd_expr, kd_expected));
+    }
+    if ((!kd_sy_is_error_union((*(kd_self)).kd_ret_ty))) {
+        kd_Ck_fail(kd_self, 190, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    int64_t kd_operand = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_SY_NONE);
+    if ((!kd_sy_is_error_union(kd_operand))) {
+        kd_Ck_fail(kd_self, 190, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    int64_t kd_payload = kd_SyWrappedTypes_payload((&((*(kd_self)).kd_wraps)), kd_operand);
+    if ((kd_sy_is_optional(kd_expected) || kd_sy_is_error_union(kd_expected))) {
+        if ((kd_SyWrappedTypes_payload((&((*(kd_self)).kd_wraps)), kd_expected) == kd_payload)) {
+            return (kd_expected);
+        }
+    }
+    return (kd_payload);
+}
+
+int64_t kd_Ck_ck_unwrap(kd_struct_Ck* kd_self, int32_t kd_n, int64_t kd_expected) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind;
+    int64_t kd_want = kd_expected;
+    if ((kd_expected != kd_SY_NONE)) {
+        if ((kd_k == kd_ND_CATCH)) {
+            if ((!kd_sy_is_error_union(kd_expected))) {
+                kd_want = kd_SyWrappedTypes_wrap((&((*(kd_self)).kd_wraps)), kd_SY_ERROR_BASE, kd_expected);
+            }
+        } else {
+            if ((!kd_sy_is_optional(kd_expected))) {
+                kd_want = kd_SyWrappedTypes_wrap((&((*(kd_self)).kd_wraps)), kd_SY_OPTIONAL_BASE, kd_expected);
+            }
+        }
+    }
+    int64_t kd_operand = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_want);
+    if (kd_Ck_failed(kd_self)) {
+        return (kd_SY_NONE);
+    }
+    if (((kd_k == kd_ND_CATCH) && (!kd_sy_is_error_union(kd_operand)))) {
+        kd_Ck_fail(kd_self, 192, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    if (((kd_k != kd_ND_CATCH) && (!kd_sy_is_optional(kd_operand)))) {
+        if ((kd_k == kd_ND_ORELSE)) {
+            kd_Ck_fail(kd_self, 181, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        } else {
+            kd_Ck_fail(kd_self, 182, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        }
+        return (kd_SY_NONE);
+    }
+    int64_t kd_payload = kd_SyWrappedTypes_payload((&((*(kd_self)).kd_wraps)), kd_operand);
+    if ((kd_k == kd_ND_UNWRAP)) {
+        return (kd_payload);
+    }
+    bool kd_capture = ((kd_k == kd_ND_CATCH) && (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_CAP) != 0));
+    if (kd_capture) {
+        kd_Ck_push_scope(kd_self);
+        kd_Ck_define(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen, kd_SY_I32, kd_M_PARAM);
+    }
+    int32_t kd_rhs = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b;
+    int64_t kd_other = kd_Ck_ck_expr(kd_self, kd_rhs, kd_payload);
+    if (kd_capture) {
+        kd_Ck_pop_scope(kd_self);
+    }
+    if (((kd_other != kd_SY_NONE) && (kd_other != kd_payload))) {
+        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_rhs)))).kd_off);
+    }
+    return (kd_payload);
+}
+
+int64_t kd_Ck_ck_expr(kd_struct_Ck* kd_self, int32_t kd_n, int64_t kd_expected) {
+    if ((kd_Ck_failed(kd_self) || (kd_n < 0))) {
+        return (kd_SY_NONE);
+    }
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind;
+    if ((kd_k == kd_ND_INT)) {
+        if (((kd_expected != kd_SY_NONE) && kd_sy_is_int(kd_expected))) {
+            return (kd_expected);
+        }
+        return (kd_SY_I64);
+    }
+    if ((kd_k == kd_ND_BOOL)) {
+        return (kd_SY_BOOL);
+    }
+    if ((kd_k == kd_ND_MCALL)) {
+        return (kd_Ck_ck_method_call(kd_self, kd_n));
+    }
+    if ((kd_k == kd_ND_DEREF)) {
+        int64_t kd_t = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_SY_NONE);
+        if ((kd_t == kd_SY_NONE)) {
+            return (kd_SY_NONE);
+        }
+        if (kd_sy_is_ptr(kd_t)) {
+            return (kd_Ck_ptr_pointee_of(kd_self, kd_t));
+        }
+        kd_Ck_fail(kd_self, 230, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    if ((kd_k == kd_ND_ADDROF)) {
+        int32_t kd_place = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+        if (kd_Ck_addr_const_root(kd_self, kd_place)) {
+            kd_Ck_fail(kd_self, 233, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_place)))).kd_off);
+            return (kd_SY_NONE);
+        }
+        int64_t kd_t = kd_Ck_ck_addressable(kd_self, kd_place);
+        if ((kd_t == kd_SY_NONE)) {
+            return (kd_SY_NONE);
+        }
+        return (kd_Ck_ptr_of(kd_self, kd_t));
+    }
+    if ((kd_k == kd_ND_FLOAT)) {
+        return (kd_SY_F64);
+    }
+    if ((kd_k == kd_ND_UNREACHABLE)) {
+        if ((kd_expected == kd_SY_NONE)) {
+            return (kd_SY_VOID);
+        }
+        return (kd_expected);
+    }
+    if ((kd_k == kd_ND_STR)) {
+        return (kd_Ck_slice_of(kd_self, kd_SY_U8));
+    }
+    if ((kd_k == kd_ND_NULL)) {
+        if (kd_sy_is_optional(kd_expected)) {
+            return (kd_expected);
+        }
+        kd_Ck_fail(kd_self, 180, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    if ((kd_k == kd_ND_ERRLIT)) {
+        if (kd_sy_is_error_union(kd_expected)) {
+            return (kd_expected);
+        }
+        kd_Ck_fail(kd_self, 193, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    if ((kd_k == kd_ND_TRY)) {
+        kd_Ck_fail(kd_self, 191, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    if ((((kd_k == kd_ND_ORELSE) || (kd_k == kd_ND_UNWRAP)) || (kd_k == kd_ND_CATCH))) {
+        return (kd_Ck_ck_unwrap(kd_self, kd_n, kd_expected));
+    }
+    if ((kd_k == kd_ND_IDENT)) {
+        kd_struct_LkOut kd_lk = kd_Ck_lookup(kd_self, kd_Ck_cname(kd_self, kd_n));
+        if ((kd_lk).kd_found) {
+            return ((kd_lk).kd_ty);
+        }
+        kd_Ck_fail(kd_self, 100, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    if ((kd_k == kd_ND_UNARY)) {
+        return (kd_Ck_ck_unary(kd_self, kd_n, kd_expected));
+    }
+    if ((kd_k == kd_ND_BIN)) {
+        return (kd_Ck_ck_binary(kd_self, kd_n, kd_expected));
+    }
+    if ((kd_k == kd_ND_CALL)) {
+        return (kd_Ck_ck_call(kd_self, kd_n));
+    }
+    if ((kd_k == kd_ND_ALIT)) {
+        return (kd_Ck_ck_alit(kd_self, kd_n));
+    }
+    if ((kd_k == kd_ND_SLIT)) {
+        return (kd_Ck_ck_slit(kd_self, kd_n));
+    }
+    if ((kd_k == kd_ND_INDEX)) {
+        return (kd_Ck_ck_index(kd_self, kd_n));
+    }
+    if ((kd_k == kd_ND_SLICEX)) {
+        return (kd_Ck_ck_slicex(kd_self, kd_n));
+    }
+    if ((kd_k == kd_ND_FIELD)) {
+        return (kd_Ck_ck_field(kd_self, kd_n));
+    }
+    if ((kd_k == kd_ND_BUILTIN)) {
+        return (kd_Ck_ck_builtin(kd_self, kd_n, kd_expected));
+    }
+    if ((kd_k == kd_ND_COMPTIME)) {
+        kd_struct_EvOut kd_v = kd_Ck_ev(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        if (((kd_v).kd_kind == 0)) {
+            return (kd_SY_NONE);
+        }
+        if (((kd_v).kd_kind == 1)) {
+            if (((kd_expected != kd_SY_NONE) && kd_sy_is_int(kd_expected))) {
+                return (kd_expected);
+            }
+            return (kd_SY_I64);
+        }
+        return (kd_SY_BOOL);
+    }
+    return (kd_SY_NONE);
+}
+
+int64_t kd_Ck_chain_len(kd_struct_Ck* kd_self, int32_t kd_head) {
+    int64_t kd_cnt = 0;
+    int32_t kd_e = kd_head;
+    while ((kd_e >= 0)) {
+        kd_cnt = kd_cnt + (1);
+        kd_e = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_e)))).kd_next;
+    }
+    return (kd_cnt);
+}
+
+void kd_Ck_ck_int_at(kd_struct_Ck* kd_self, int32_t kd_n) {
+    int64_t kd_t = kd_Ck_ck_expr(kd_self, kd_n, kd_SY_NONE);
+    if (((kd_t != kd_SY_NONE) && (!kd_sy_is_int(kd_t)))) {
+        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_n)))).kd_off);
+    }
+}
+
+bool kd_Ck_ck_is_place(kd_struct_Ck* kd_self, int32_t kd_n) {
+    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_n)))).kd_kind;
+    return (((((kd_k == kd_ND_IDENT) || (kd_k == kd_ND_FIELD)) || (kd_k == kd_ND_INDEX)) || (kd_k == kd_ND_DEREF)));
+}
+
+int64_t kd_Ck_place_type_query(kd_struct_Ck* kd_self, int32_t kd_n) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind;
+    if ((kd_k == kd_ND_IDENT)) {
+        kd_struct_LkOut kd_lk = kd_Ck_lookup(kd_self, kd_Ck_cname(kd_self, kd_n));
+        return ((kd_lk).kd_ty);
+    }
+    if ((((kd_k != kd_ND_FIELD) && (kd_k != kd_ND_INDEX)) && (kd_k != kd_ND_DEREF))) {
+        return (kd_SY_NONE);
+    }
+    int64_t kd_base = kd_Ck_place_type_query(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+    if ((kd_k == kd_ND_DEREF)) {
+        if (kd_sy_is_ptr(kd_base)) {
+            return (kd_Ck_ptr_pointee_of(kd_self, kd_base));
+        }
+        return (kd_SY_NONE);
+    }
+    if (kd_sy_is_ptr(kd_base)) {
+        kd_base = kd_Ck_ptr_pointee_of(kd_self, kd_base);
+    }
+    if (((kd_k == kd_ND_FIELD) && kd_sy_is_struct(kd_base))) {
+        return (kd_Ck_field_ty_of(kd_self, kd_sy_struct_id(kd_base), kd_Ck_cname(kd_self, kd_n)));
+    }
+    if ((kd_k == kd_ND_INDEX)) {
+        if (kd_sy_is_arr(kd_base)) {
+            return (kd_Ck_arr_elem_of(kd_self, kd_base));
+        }
+        if (kd_sy_is_slice(kd_base)) {
+            return (kd_Ck_slice_elem_of(kd_self, kd_base));
+        }
+    }
+    return (kd_SY_NONE);
+}
+
+bool kd_Ck_addr_const_root(kd_struct_Ck* kd_self, int32_t kd_n) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind;
+    if ((kd_k == kd_ND_IDENT)) {
+        kd_struct_LkOut kd_lk = kd_Ck_lookup(kd_self, kd_Ck_cname(kd_self, kd_n));
+        return (((kd_lk).kd_found && ((kd_lk).kd_m == kd_M_CONST)));
+    }
+    if (((kd_k == kd_ND_FIELD) || (kd_k == kd_ND_INDEX))) {
+        int32_t kd_base = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+        int64_t kd_t = kd_Ck_place_type_query(kd_self, kd_base);
+        if (((kd_k == kd_ND_FIELD) && kd_sy_is_ptr(kd_t))) {
+            return (false);
+        }
+        if (((kd_k == kd_ND_INDEX) && kd_sy_is_slice(kd_t))) {
+            return (false);
+        }
+        return (kd_Ck_addr_const_root(kd_self, kd_base));
+    }
+    return (false);
+}
+
+int64_t kd_Ck_ck_addressable(kd_struct_Ck* kd_self, int32_t kd_n) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind;
+    if (((kd_k == kd_ND_IDENT) || (kd_k == kd_ND_DEREF))) {
+        return (kd_Ck_ck_expr(kd_self, kd_n, kd_SY_NONE));
+    }
+    if ((kd_k == kd_ND_FIELD)) {
+        int64_t kd_bt = kd_Ck_ck_addressable(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        if ((kd_bt == kd_SY_NONE)) {
+            return (kd_SY_NONE);
+        }
+        return (kd_Ck_field_type_of(kd_self, kd_bt, kd_Ck_cname(kd_self, kd_n), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off));
+    }
+    if ((kd_k == kd_ND_INDEX)) {
+        kd_Ck_ck_int_at(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+        int64_t kd_bt = kd_Ck_ck_addressable(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        if ((kd_bt == kd_SY_NONE)) {
+            return (kd_SY_NONE);
+        }
+        if (kd_sy_is_arr(kd_bt)) {
+            return (kd_Ck_arr_elem_of(kd_self, kd_bt));
+        }
+        if (kd_sy_is_slice(kd_bt)) {
+            return (kd_Ck_slice_elem_of(kd_self, kd_bt));
+        }
+        kd_Ck_fail(kd_self, 220, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    kd_Ck_fail(kd_self, 231, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+    return (kd_SY_NONE);
+}
+
+int64_t kd_Ck_ck_alit(kd_struct_Ck* kd_self, int32_t kd_n) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    int64_t kd_at = kd_Ck_resolve_ty(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+    int32_t kd_e = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b;
+    if ((!kd_sy_is_arr(kd_at))) {
+        while ((kd_e >= 0)) {
+            kd_Ck_ck_expr(kd_self, kd_e, kd_SY_NONE);
+            if (kd_Ck_failed(kd_self)) {
+                return (kd_SY_NONE);
+            }
+            kd_e = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_e)))).kd_next;
+        }
+        return (kd_SY_NONE);
+    }
+    if ((kd_Ck_chain_len(kd_self, kd_e) != kd_Ck_arr_len_of(kd_self, kd_at))) {
+        kd_Ck_fail(kd_self, 221, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    int64_t kd_et = kd_Ck_arr_elem_of(kd_self, kd_at);
+    while ((kd_e >= 0)) {
+        int64_t kd_vt = kd_Ck_ck_coerce(kd_self, kd_e, kd_et);
+        if (((kd_vt != kd_SY_NONE) && (kd_vt != kd_et))) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_e)))).kd_off);
+        }
+        if (kd_Ck_failed(kd_self)) {
+            return (kd_SY_NONE);
+        }
+        kd_e = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_e)))).kd_next;
+    }
+    return (kd_at);
+}
+
+int64_t kd_Ck_ck_index(kd_struct_Ck* kd_self, int32_t kd_n) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    int64_t kd_bt = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_SY_NONE);
+    kd_Ck_ck_int_at(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+    if (kd_sy_is_arr(kd_bt)) {
+        return (kd_Ck_arr_elem_of(kd_self, kd_bt));
+    }
+    if (kd_sy_is_slice(kd_bt)) {
+        return (kd_Ck_slice_elem_of(kd_self, kd_bt));
+    }
+    if ((kd_bt == kd_SY_NONE)) {
+        return (kd_SY_NONE);
+    }
+    kd_Ck_fail(kd_self, 220, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+    return (kd_SY_NONE);
+}
+
+int64_t kd_Ck_ck_slicex(kd_struct_Ck* kd_self, int32_t kd_n) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    int64_t kd_bt = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_SY_NONE);
+    kd_Ck_ck_int_at(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+    kd_Ck_ck_int_at(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c);
+    if (kd_sy_is_arr(kd_bt)) {
+        if ((!kd_Ck_ck_is_place(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a))) {
+            kd_Ck_fail(kd_self, 232, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        }
+        return (kd_Ck_slice_of(kd_self, kd_Ck_arr_elem_of(kd_self, kd_bt)));
+    }
+    if (kd_sy_is_slice(kd_bt)) {
+        return (kd_bt);
+    }
+    if ((kd_bt == kd_SY_NONE)) {
+        return (kd_SY_NONE);
+    }
+    kd_Ck_fail(kd_self, 232, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+    return (kd_SY_NONE);
+}
+
+int64_t kd_Ck_ck_field(kd_struct_Ck* kd_self, int32_t kd_n) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    int64_t kd_bt = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_SY_NONE);
+    if ((kd_bt == kd_SY_NONE)) {
+        return (kd_SY_NONE);
+    }
+    if ((kd_str_eq(kd_Ck_cname(kd_self, kd_n), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"len", .len = 3 })) && (kd_sy_is_arr(kd_bt) || kd_sy_is_slice(kd_bt)))) {
+        return (kd_SY_USIZE);
+    }
+    return (kd_Ck_field_type_of(kd_self, kd_bt, kd_Ck_cname(kd_self, kd_n), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off));
+}
+
+int64_t kd_Ck_field_type_of(kd_struct_Ck* kd_self, int64_t kd_base, kd_slice_uint8_t kd_fname, uintptr_t kd_pos) {
+    int64_t kd_st = kd_base;
+    if (kd_sy_is_ptr(kd_base)) {
+        kd_st = kd_Ck_ptr_pointee_of(kd_self, kd_base);
+    }
+    if (kd_sy_is_struct(kd_st)) {
+        int64_t kd_ft = kd_Ck_field_ty_of(kd_self, kd_sy_struct_id(kd_st), kd_fname);
+        if ((kd_ft != kd_SY_NONE)) {
+            return (kd_ft);
+        }
+        kd_Ck_fail(kd_self, 166, kd_pos);
+        return (kd_SY_NONE);
+    }
+    kd_Ck_fail(kd_self, 165, kd_pos);
+    return (kd_SY_NONE);
+}
+
+int64_t kd_Ck_ck_slit(kd_struct_Ck* kd_self, int32_t kd_n) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    int64_t kd_st = kd_Ck_resolve_base(kd_self, kd_Ck_cname(kd_self, kd_n));
+    if ((!kd_sy_is_struct(kd_st))) {
+        kd_Ck_fail(kd_self, 163, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    int64_t kd_sid = kd_sy_struct_id(kd_st);
+    int32_t kd_fi = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+    while ((kd_fi >= 0)) {
+        uintptr_t kd_fu = ((uintptr_t)(kd_fi));
+        kd_slice_uint8_t kd_fname = kd_Ck_cname(kd_self, kd_fi);
+        int64_t kd_ft = kd_Ck_field_ty_of(kd_self, kd_sid, kd_fname);
+        if ((kd_ft == kd_SY_NONE)) {
+            kd_Ck_fail(kd_self, 164, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_off);
+            return (kd_sy_struct_of(kd_sid));
+        }
+        int32_t kd_prev = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+        while (((kd_prev >= 0) && (kd_prev != kd_fi))) {
+            if (kd_str_eq(kd_Ck_cname(kd_self, kd_prev), kd_fname)) {
+                kd_Ck_fail(kd_self, 164, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_off);
+                return (kd_sy_struct_of(kd_sid));
+            }
+            kd_prev = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_prev)))).kd_next;
+        }
+        int64_t kd_vt = kd_Ck_ck_coerce(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_a, kd_ft);
+        if (((kd_vt != kd_SY_NONE) && (kd_vt != kd_ft))) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_a)))).kd_off);
+        }
+        if (kd_Ck_failed(kd_self)) {
+            return (kd_sy_struct_of(kd_sid));
+        }
+        kd_fi = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_next;
+    }
+    uintptr_t kd_s = ((uintptr_t)(kd_sid));
+    uintptr_t kd_f = kd_slice_uintptr_t_get((*(kd_self)).kd_st_fstart, kd_s);
+    uintptr_t kd_end = (kd_f + kd_slice_uintptr_t_get((*(kd_self)).kd_st_fcount, kd_s));
+    while ((kd_f < kd_end)) {
+        kd_slice_uint8_t kd_dname = (( (kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_f)) < 0 || ((kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_f) + kd_slice_uintptr_t_get((*(kd_self)).kd_fd_nlen, kd_f))) < (kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_f)) || ((kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_f) + kd_slice_uintptr_t_get((*(kd_self)).kd_fd_nlen, kd_f))) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + (kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_f)), .len = ((kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_f) + kd_slice_uintptr_t_get((*(kd_self)).kd_fd_nlen, kd_f))) - (kd_slice_uintptr_t_get((*(kd_self)).kd_fd_noff, kd_f)) });
+        bool kd_seen = false;
+        int32_t kd_q = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+        while ((kd_q >= 0)) {
+            if (kd_str_eq(kd_Ck_cname(kd_self, kd_q), kd_dname)) {
+                kd_seen = true;
+            }
+            kd_q = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_q)))).kd_next;
+        }
+        if ((!kd_seen)) {
+            kd_Ck_fail(kd_self, 164, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_sy_struct_of(kd_sid));
+        }
+        kd_f = kd_f + (1);
+    }
+    return (kd_sy_struct_of(kd_sid));
+}
+
+int64_t kd_Ck_ck_as(kd_struct_Ck* kd_self, int32_t kd_n) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    int32_t kd_a0 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+    if ((kd_Ck_chain_len(kd_self, kd_a0) != 2)) {
+        kd_Ck_fail(kd_self, 320, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    int32_t kd_a1 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a0)))).kd_next;
+    int64_t kd_target = kd_sy_from_name(kd_Ck_cname(kd_self, kd_a0));
+    if ((!kd_sy_is_numeric(kd_target))) {
+        kd_Ck_fail(kd_self, 321, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a0)))).kd_off);
+    }
+    int64_t kd_vt = kd_Ck_ck_expr(kd_self, kd_a1, kd_SY_NONE);
+    if (((kd_vt != kd_SY_NONE) && (!kd_sy_is_numeric(kd_vt)))) {
+        kd_Ck_fail(kd_self, 321, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a1)))).kd_off);
+    }
+    return (kd_target);
+}
+
+void kd_Ck_ck_argument(kd_struct_Ck* kd_self, int32_t kd_arg, int64_t kd_want, int64_t kd_code) {
+    int64_t kd_got = kd_Ck_ck_expr(kd_self, kd_arg, kd_want);
+    if (((kd_got != kd_SY_NONE) && (kd_got != kd_want))) {
+        kd_Ck_fail(kd_self, kd_code, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_arg)))).kd_off);
+    }
+}
+
+int64_t kd_Ck_ck_builtin(kd_struct_Ck* kd_self, int32_t kd_n, int64_t kd_expected) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    kd_slice_uint8_t kd_name = kd_Ck_cname(kd_self, kd_n);
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"as", .len = 2 }))) {
+        return (kd_Ck_ck_as(kd_self, kd_n));
+    }
+    int64_t kd_argc = 2;
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"argc", .len = 4 }))) {
+        kd_argc = 0;
+    }
+    if ((((kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"sizeOf", .len = 6 })) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"typeName", .len = 8 }))) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"panic", .len = 5 }))) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"readLine", .len = 8 })))) {
+        kd_argc = 1;
+    }
+    if ((kd_Ck_arg_count(kd_self, kd_n) != kd_argc)) {
+        kd_Ck_fail(kd_self, 320, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"argc", .len = 4 }))) {
+        return (kd_SY_I64);
+    }
+    int32_t kd_arg = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+    int64_t kd_bytes = kd_Ck_slice_of(kd_self, kd_SY_U8);
+    if ((kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"sizeOf", .len = 6 })) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"typeName", .len = 8 })))) {
+        if ((kd_Ck_resolve_base(kd_self, kd_Ck_cname(kd_self, kd_arg)) == kd_SY_NONE)) {
+            kd_Ck_fail(kd_self, 321, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_arg)))).kd_off);
+        }
+        if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"sizeOf", .len = 6 }))) {
+            return (kd_SY_USIZE);
+        }
+        return (kd_bytes);
+    }
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"panic", .len = 5 }))) {
+        kd_Ck_ck_argument(kd_self, kd_arg, kd_bytes, 110);
+        if ((kd_expected == kd_SY_NONE)) {
+            return (kd_SY_VOID);
+        }
+        return (kd_expected);
+    }
+    int32_t kd_next = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_arg)))).kd_next;
+    if ((kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"writeFile", .len = 9 })) || kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"appendFile", .len = 10 })))) {
+        kd_Ck_ck_argument(kd_self, kd_arg, kd_bytes, 110);
+        kd_Ck_ck_argument(kd_self, kd_next, kd_bytes, 110);
+        return (kd_SY_BOOL);
+    }
+    kd_Ck_ck_argument(kd_self, kd_arg, kd_SY_ALLOC, 321);
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"readFile", .len = 8 }))) {
+        kd_Ck_ck_argument(kd_self, kd_next, kd_bytes, 110);
+    }
+    if (kd_str_eq(kd_name, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"arg", .len = 3 }))) {
+        int64_t kd_index = kd_Ck_ck_expr(kd_self, kd_next, kd_SY_NONE);
+        if (((kd_index != kd_SY_NONE) && (!kd_sy_is_int(kd_index)))) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_next)))).kd_off);
+        }
+    }
+    return (kd_bytes);
+}
+
+int64_t kd_Ck_ck_unary(kd_struct_Ck* kd_self, int32_t kd_n, int64_t kd_expected) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    int64_t kd_op = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val;
+    if ((kd_op == kd_UOP_NEG)) {
+        int64_t kd_t = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_expected);
+        if ((kd_t == kd_SY_NONE)) {
+            return (kd_SY_NONE);
+        }
+        if ((kd_sy_is_int(kd_t) && kd_sy_is_signed(kd_t))) {
+            return (kd_t);
+        }
+        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    if ((kd_op == kd_UOP_NOT)) {
+        int64_t kd_t2 = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_SY_BOOL);
+        if ((kd_t2 == kd_SY_NONE)) {
+            return (kd_SY_NONE);
+        }
+        if ((kd_t2 == kd_SY_BOOL)) {
+            return (kd_SY_BOOL);
+        }
+        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    int64_t kd_exp3 = kd_SY_NONE;
+    if (((kd_expected != kd_SY_NONE) && kd_sy_is_int(kd_expected))) {
+        kd_exp3 = kd_expected;
+    }
+    int64_t kd_t3 = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_exp3);
+    if ((kd_t3 == kd_SY_NONE)) {
+        return (kd_SY_NONE);
+    }
+    if (kd_sy_is_int(kd_t3)) {
+        return (kd_t3);
+    }
+    kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+    return (kd_SY_NONE);
+}
+
+kd_struct_TyPair kd_Ck_ck_operands(kd_struct_Ck* kd_self, int32_t kd_l, int32_t kd_r, int64_t kd_expected) {
+    if ((kd_expected != kd_SY_NONE)) {
+        int64_t kd_lt0 = kd_Ck_ck_expr(kd_self, kd_l, kd_expected);
+        int64_t kd_rt0 = kd_Ck_ck_expr(kd_self, kd_r, kd_expected);
+        return (((kd_struct_TyPair){ .kd_lt = kd_lt0, .kd_rt = kd_rt0 }));
+    }
+    if ((!kd_Ck_is_flex(kd_self, kd_l))) {
+        int64_t kd_lt1 = kd_Ck_ck_expr(kd_self, kd_l, kd_SY_NONE);
+        int64_t kd_anchor1 = kd_SY_NONE;
+        if (((kd_lt1 != kd_SY_NONE) && kd_sy_is_int(kd_lt1))) {
+            kd_anchor1 = kd_lt1;
+        }
+        int64_t kd_rt1 = kd_Ck_ck_expr(kd_self, kd_r, kd_anchor1);
+        return (((kd_struct_TyPair){ .kd_lt = kd_lt1, .kd_rt = kd_rt1 }));
+    }
+    if ((!kd_Ck_is_flex(kd_self, kd_r))) {
+        int64_t kd_rt2 = kd_Ck_ck_expr(kd_self, kd_r, kd_SY_NONE);
+        int64_t kd_anchor2 = kd_SY_NONE;
+        if (((kd_rt2 != kd_SY_NONE) && kd_sy_is_int(kd_rt2))) {
+            kd_anchor2 = kd_rt2;
+        }
+        int64_t kd_lt2 = kd_Ck_ck_expr(kd_self, kd_l, kd_anchor2);
+        return (((kd_struct_TyPair){ .kd_lt = kd_lt2, .kd_rt = kd_rt2 }));
+    }
+    int64_t kd_lt3 = kd_Ck_ck_expr(kd_self, kd_l, kd_SY_I64);
+    int64_t kd_rt3 = kd_Ck_ck_expr(kd_self, kd_r, kd_SY_I64);
+    return (((kd_struct_TyPair){ .kd_lt = kd_lt3, .kd_rt = kd_rt3 }));
+}
+
+int64_t kd_Ck_ck_binary(kd_struct_Ck* kd_self, int32_t kd_n, int64_t kd_expected) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    int64_t kd_op = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val;
+    int32_t kd_l = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+    int32_t kd_r = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b;
+    uintptr_t kd_lu = ((uintptr_t)(kd_l));
+    uintptr_t kd_ru = ((uintptr_t)(kd_r));
+    if ((((((kd_op == kd_OPC_ADD) || (kd_op == kd_OPC_SUB)) || (kd_op == kd_OPC_MUL)) || (kd_op == kd_OPC_DIV)) || (kd_op == kd_OPC_REM))) {
+        int64_t kd_exp = kd_SY_NONE;
+        if (((kd_expected != kd_SY_NONE) && kd_sy_is_int(kd_expected))) {
+            kd_exp = kd_expected;
+        }
+        kd_struct_TyPair kd_p = kd_Ck_ck_operands(kd_self, kd_l, kd_r, kd_exp);
+        if ((((kd_p).kd_lt == kd_SY_NONE) || ((kd_p).kd_rt == kd_SY_NONE))) {
+            return (kd_SY_NONE);
+        }
+        if (((!kd_sy_is_int((kd_p).kd_lt)) && (!((kd_op != kd_OPC_REM) && ((kd_p).kd_lt == kd_SY_F64))))) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_lu)).kd_off);
+            return (kd_SY_NONE);
+        }
+        if (((!kd_sy_is_int((kd_p).kd_rt)) && (!((kd_op != kd_OPC_REM) && ((kd_p).kd_rt == kd_SY_F64))))) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_off);
+            return (kd_SY_NONE);
+        }
+        if (((kd_p).kd_lt != (kd_p).kd_rt)) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_SY_NONE);
+        }
+        return ((kd_p).kd_lt);
+    }
+    if (((((((kd_op == kd_OPC_EQ) || (kd_op == kd_OPC_NE)) || (kd_op == kd_OPC_LT)) || (kd_op == kd_OPC_LE)) || (kd_op == kd_OPC_GT)) || (kd_op == kd_OPC_GE))) {
+        kd_struct_TyPair kd_p2 = kd_Ck_ck_operands(kd_self, kd_l, kd_r, kd_SY_NONE);
+        if ((((kd_p2).kd_lt == kd_SY_NONE) || ((kd_p2).kd_rt == kd_SY_NONE))) {
+            return (kd_SY_NONE);
+        }
+        if ((kd_sy_is_struct((kd_p2).kd_lt) || kd_sy_is_struct((kd_p2).kd_rt))) {
+            if (((kd_op == kd_OPC_EQ) || (kd_op == kd_OPC_NE))) {
+                kd_Ck_fail(kd_self, 168, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            } else {
+                kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            }
+            return (kd_SY_NONE);
+        }
+        if ((((kd_p2).kd_lt == kd_SY_ALLOC) || ((kd_p2).kd_rt == kd_SY_ALLOC))) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_SY_NONE);
+        }
+        if ((kd_sy_is_aggregate((kd_p2).kd_lt) || kd_sy_is_aggregate((kd_p2).kd_rt))) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_SY_NONE);
+        }
+        if (((kd_p2).kd_lt != (kd_p2).kd_rt)) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_SY_NONE);
+        }
+        return (kd_SY_BOOL);
+    }
+    if (((kd_op == kd_OPC_AND) || (kd_op == kd_OPC_OR))) {
+        int64_t kd_lt = kd_Ck_ck_expr(kd_self, kd_l, kd_SY_BOOL);
+        int64_t kd_rt = kd_Ck_ck_expr(kd_self, kd_r, kd_SY_BOOL);
+        if (((kd_lt == kd_SY_NONE) || (kd_rt == kd_SY_NONE))) {
+            return (kd_SY_NONE);
+        }
+        bool kd_ok = true;
+        if ((kd_lt != kd_SY_BOOL)) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_lu)).kd_off);
+            kd_ok = false;
+        }
+        if ((kd_rt != kd_SY_BOOL)) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_off);
+            kd_ok = false;
+        }
+        if (kd_ok) {
+            return (kd_SY_BOOL);
+        }
+        return (kd_SY_NONE);
+    }
+    int64_t kd_exp4 = kd_SY_NONE;
+    if (((kd_expected != kd_SY_NONE) && kd_sy_is_int(kd_expected))) {
+        kd_exp4 = kd_expected;
+    }
+    kd_struct_TyPair kd_p3 = kd_Ck_ck_operands(kd_self, kd_l, kd_r, kd_exp4);
+    if ((((kd_p3).kd_lt == kd_SY_NONE) || ((kd_p3).kd_rt == kd_SY_NONE))) {
+        return (kd_SY_NONE);
+    }
+    if ((!kd_sy_is_int((kd_p3).kd_lt))) {
+        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_lu)).kd_off);
+        return (kd_SY_NONE);
+    }
+    if ((!kd_sy_is_int((kd_p3).kd_rt))) {
+        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_off);
+        return (kd_SY_NONE);
+    }
+    if (((kd_p3).kd_lt != (kd_p3).kd_rt)) {
+        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    return ((kd_p3).kd_lt);
+}
+
+int64_t kd_Ck_method_type(kd_struct_Ck* kd_self, int64_t kd_owner, int32_t kd_type_node) {
+    int64_t kd_old = (*(kd_self)).kd_self_ty;
+    ((*(kd_self)).kd_self_ty) = (kd_sy_struct_of(kd_owner));
+    int64_t kd_result = kd_Ck_resolve_ty(kd_self, kd_type_node);
+    ((*(kd_self)).kd_self_ty) = (kd_old);
+    return (kd_result);
+}
+
+int64_t kd_Ck_ck_method_call(kd_struct_Ck* kd_self, int32_t kd_n) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    int32_t kd_recv = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+    uintptr_t kd_ru = ((uintptr_t)(kd_recv));
+    int64_t kd_st = kd_SY_NONE;
+    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_kind == kd_ND_IDENT)) {
+        kd_slice_uint8_t kd_name = kd_Ck_cname(kd_self, kd_recv);
+        kd_struct_LkOut kd_local = kd_Ck_lookup(kd_self, kd_name);
+        if ((!(kd_local).kd_found)) {
+            if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_ylen != 0)) {
+                kd_name = (( ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_yoff) < 0 || (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_yoff + (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_ylen)) < ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_yoff) || (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_yoff + (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_ylen)) > (((*(kd_self)).kd_src).len) ) ? (fputs("panic: slice bounds out of range\n", stderr), exit(101), (kd_slice_uint8_t){0}) : (kd_slice_uint8_t){ .ptr = ((*(kd_self)).kd_src).ptr + ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_yoff), .len = (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_yoff + (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_ylen)) - ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_yoff) });
+            }
+            kd_st = kd_Ck_resolve_base(kd_self, kd_name);
+        }
+    }
+    bool kd_static_call = kd_sy_is_struct(kd_st);
+    bool kd_ptr_recv = false;
+    if ((!kd_static_call)) {
+        kd_st = kd_Ck_ck_expr(kd_self, kd_recv, kd_SY_NONE);
+        if ((kd_st == kd_SY_NONE)) {
+            return (kd_SY_NONE);
+        }
+        kd_ptr_recv = kd_sy_is_ptr(kd_st);
+        if (kd_ptr_recv) {
+            kd_st = kd_Ck_ptr_pointee_of(kd_self, kd_st);
+        }
+    }
+    if ((!kd_sy_is_struct(kd_st))) {
+        kd_Ck_fail(kd_self, 170, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    int64_t kd_owner = kd_sy_struct_id(kd_st);
+    int64_t kd_idx = kd_Ck_method_of(kd_self, kd_owner, kd_Ck_cname(kd_self, kd_n));
+    if ((kd_idx < 0)) {
+        kd_Ck_fail(kd_self, 170, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    uintptr_t kd_row = ((uintptr_t)(kd_idx));
+    uintptr_t kd_fu = ((uintptr_t)(kd_slice_int32_t_get((*(kd_self)).kd_mt_node, kd_row)));
+    int32_t kd_param = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_a;
+    int32_t kd_arg = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b;
+    if ((!kd_static_call)) {
+        if ((!kd_slice_bool_get((*(kd_self)).kd_mt_ismethod, kd_row))) {
+            kd_Ck_fail(kd_self, 172, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_SY_NONE);
+        }
+        if ((kd_slice_bool_get((*(kd_self)).kd_mt_isptr, kd_row) && (!kd_ptr_recv))) {
+            if ((!kd_Ck_ck_is_place(kd_self, kd_recv))) {
+                kd_Ck_fail(kd_self, 231, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_off);
+            }
+            if (kd_Ck_addr_const_root(kd_self, kd_recv)) {
+                kd_Ck_fail(kd_self, 233, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_ru)).kd_off);
+            }
+        }
+        kd_param = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_param)))).kd_next;
+    }
+    int64_t kd_np = kd_Ck_chain_len(kd_self, kd_param);
+    int64_t kd_na = kd_Ck_chain_len(kd_self, kd_arg);
+    if ((kd_np != kd_na)) {
+        if (((kd_static_call && kd_slice_bool_get((*(kd_self)).kd_mt_ismethod, kd_row)) && (kd_np == (kd_na + 1)))) {
+            kd_Ck_fail(kd_self, 172, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        } else {
+            kd_Ck_fail(kd_self, 171, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        }
+        return (kd_SY_NONE);
+    }
+    while (((kd_arg >= 0) && (!kd_Ck_failed(kd_self)))) {
+        uintptr_t kd_pu = ((uintptr_t)(kd_param));
+        int64_t kd_expected = kd_st;
+        if ((kd_slice_bool_get((*(kd_self)).kd_mt_ismethod, kd_row) && (kd_param == (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_a))) {
+            if (kd_slice_bool_get((*(kd_self)).kd_mt_isptr, kd_row)) {
+                kd_expected = kd_Ck_ptr_of(kd_self, kd_st);
+            }
+        } else {
+            kd_expected = kd_Ck_method_type(kd_self, kd_owner, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_pu)).kd_a);
+        }
+        int64_t kd_actual = kd_Ck_ck_coerce(kd_self, kd_arg, kd_expected);
+        if (((kd_actual != kd_SY_NONE) && (kd_actual != kd_expected))) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_arg)))).kd_off);
+        }
+        kd_param = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_pu)).kd_next;
+        kd_arg = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_arg)))).kd_next;
+    }
+    return (kd_Ck_method_type(kd_self, kd_owner, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_b));
+}
+
+int64_t kd_Ck_ck_call(kd_struct_Ck* kd_self, int32_t kd_n) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    kd_slice_uint8_t kd_callee = kd_Ck_cname(kd_self, kd_n);
+    if (kd_str_eq(kd_callee, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"print", .len = 5 }))) {
+        int64_t kd_cnt = kd_Ck_arg_count(kd_self, kd_n);
+        if ((kd_cnt != 1)) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_SY_VOID);
+        }
+        int64_t kd_t = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_SY_NONE);
+        if ((kd_t != kd_SY_NONE)) {
+            if (((!kd_sy_is_numeric(kd_t)) && (!kd_Ck_is_str(kd_self, kd_t)))) {
+                kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a)))).kd_off);
+            }
+        }
+        return (kd_SY_VOID);
+    }
+    if (kd_str_eq(kd_callee, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"expect", .len = 6 }))) {
+        if ((!(*(kd_self)).kd_in_test)) {
+            kd_Ck_fail(kd_self, 140, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_SY_VOID);
+        }
+        int64_t kd_cnt2 = kd_Ck_arg_count(kd_self, kd_n);
+        if ((kd_cnt2 != 1)) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_SY_VOID);
+        }
+        int64_t kd_t2 = kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, kd_SY_BOOL);
+        if ((kd_t2 != kd_SY_NONE)) {
+            if ((kd_t2 != kd_SY_BOOL)) {
+                kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a)))).kd_off);
+            }
+        }
+        return (kd_SY_VOID);
+    }
+    if (kd_str_eq(kd_callee, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"c_allocator", .len = 11 }))) {
+        if ((kd_Ck_arg_count(kd_self, kd_n) != 0)) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        }
+        return (kd_SY_ALLOC);
+    }
+    if (kd_str_eq(kd_callee, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"alloc", .len = 5 }))) {
+        int32_t kd_a0 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+        if ((kd_Ck_arg_count(kd_self, kd_n) != 3)) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_SY_NONE);
+        }
+        int32_t kd_a1 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a0)))).kd_next;
+        int32_t kd_a2 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a1)))).kd_next;
+        kd_Ck_ck_alloc_arg(kd_self, kd_a0);
+        int64_t kd_nt = kd_Ck_ck_expr(kd_self, kd_a2, kd_SY_USIZE);
+        if (((kd_nt != kd_SY_NONE) && (!kd_sy_is_int(kd_nt)))) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_a2)))).kd_off);
+        }
+        return (kd_Ck_slice_of(kd_self, kd_Ck_resolve_base(kd_self, kd_Ck_cname(kd_self, kd_a1))));
+    }
+    if (kd_str_eq(kd_callee, ((kd_slice_uint8_t){ .ptr = (uint8_t *)"free", .len = 4 }))) {
+        int32_t kd_f0 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+        if ((kd_Ck_arg_count(kd_self, kd_n) != 2)) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_SY_VOID);
+        }
+        int32_t kd_f1 = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_f0)))).kd_next;
+        kd_Ck_ck_alloc_arg(kd_self, kd_f0);
+        int64_t kd_st = kd_Ck_ck_expr(kd_self, kd_f1, kd_SY_NONE);
+        if (((kd_st != kd_SY_NONE) && (!kd_sy_is_slice(kd_st)))) {
+            kd_Ck_fail(kd_self, 242, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_f1)))).kd_off);
+        }
+        return (kd_SY_VOID);
+    }
+    int32_t kd_fnode = kd_Ck_fn_of(kd_self, kd_callee);
+    if ((kd_fnode < 0)) {
+        kd_Ck_fail(kd_self, 100, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_SY_NONE);
+    }
+    uintptr_t kd_fu = ((uintptr_t)(kd_fnode));
+    int64_t kd_pcount = 0;
+    int32_t kd_p = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_a;
+    while ((kd_p >= 0)) {
+        kd_pcount = kd_pcount + (1);
+        kd_p = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_p)))).kd_next;
+    }
+    int64_t kd_acount = kd_Ck_arg_count(kd_self, kd_n);
+    int64_t kd_rett = kd_Ck_resolve_ty(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_b);
+    if ((kd_acount != kd_pcount)) {
+        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_rett);
+    }
+    int32_t kd_arg = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+    int32_t kd_pp = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_fu)).kd_a;
+    while (((kd_arg >= 0) && (kd_pp >= 0))) {
+        int64_t kd_pt = kd_Ck_resolve_ty(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_pp)))).kd_a);
+        int64_t kd_at = kd_Ck_ck_coerce(kd_self, kd_arg, kd_pt);
+        if (((kd_at != kd_SY_NONE) && (kd_at != kd_pt))) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_arg)))).kd_off);
+        }
+        if (kd_Ck_failed(kd_self)) {
+            return (kd_rett);
+        }
+        kd_arg = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_arg)))).kd_next;
+        kd_pp = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_pp)))).kd_next;
+    }
+    return (kd_rett);
+}
+
+int64_t kd_Ck_arg_count(kd_struct_Ck* kd_self, int32_t kd_n) {
+    return (kd_Ck_chain_len(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_n)))).kd_a));
+}
+
+void kd_Ck_ck_alloc_arg(kd_struct_Ck* kd_self, int32_t kd_n) {
+    int64_t kd_t = kd_Ck_ck_expr(kd_self, kd_n, kd_SY_ALLOC);
+    if (((kd_t != kd_SY_NONE) && (kd_t != kd_SY_ALLOC))) {
+        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_n)))).kd_off);
+    }
+}
+
+void kd_Ck_ck_cond(kd_struct_Ck* kd_self, int32_t kd_n) {
+    int64_t kd_t = kd_Ck_ck_expr(kd_self, kd_n, kd_SY_BOOL);
+    if (((kd_t != kd_SY_NONE) && (kd_t != kd_SY_BOOL))) {
+        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_n)))).kd_off);
+    }
+}
+
+void kd_Ck_ck_block(kd_struct_Ck* kd_self, int32_t kd_n) {
+    if ((kd_Ck_failed(kd_self) || (kd_n < 0))) {
+        return;
+    }
+    kd_Ck_push_scope(kd_self);
+    int32_t kd_s = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_n)))).kd_a;
+    while ((kd_s >= 0)) {
+        kd_Ck_ck_stmt(kd_self, kd_s);
+        if (kd_Ck_failed(kd_self)) {
+            break;
+        }
+        kd_s = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_s)))).kd_next;
+    }
+    kd_Ck_pop_scope(kd_self);
+}
+
+void kd_Ck_ck_compound(kd_struct_Ck* kd_self, int64_t kd_place_ty, int32_t kd_rhs, uintptr_t kd_stmt_off) {
+    int64_t kd_exp = kd_SY_NONE;
+    if (kd_sy_is_int(kd_place_ty)) {
+        kd_exp = kd_place_ty;
+    }
+    int64_t kd_rt = kd_Ck_ck_expr(kd_self, kd_rhs, kd_exp);
+    if (kd_Ck_failed(kd_self)) {
+        return;
+    }
+    if ((!kd_sy_is_int(kd_place_ty))) {
+        kd_Ck_fail(kd_self, 110, kd_stmt_off);
+        return;
+    }
+    if ((kd_rt == kd_SY_NONE)) {
+        return;
+    }
+    if ((!kd_sy_is_int(kd_rt))) {
+        kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_rhs)))).kd_off);
+        return;
+    }
+    if ((kd_rt != kd_place_ty)) {
+        kd_Ck_fail(kd_self, 110, kd_stmt_off);
+    }
+}
+
+kd_struct_RbOut kd_Ck_ck_index_base(kd_struct_Ck* kd_self, int32_t kd_n) {
+    kd_struct_RbOut kd_none = ((kd_struct_RbOut){ .kd_ok = false, .kd_ty = kd_SY_NONE, .kd_mutable = false });
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_IDENT)) {
+        kd_struct_LkOut kd_lk = kd_Ck_lookup(kd_self, kd_Ck_cname(kd_self, kd_n));
+        if ((!(kd_lk).kd_found)) {
+            kd_Ck_fail(kd_self, 100, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_none);
+        }
+        return (((kd_struct_RbOut){ .kd_ok = true, .kd_ty = (kd_lk).kd_ty, .kd_mutable = ((kd_lk).kd_m == kd_M_VAR) }));
+    }
+    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind == kd_ND_FIELD)) {
+        kd_struct_RbOut kd_fb = kd_Ck_ck_index_base(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        if ((!(kd_fb).kd_ok)) {
+            return (kd_none);
+        }
+        int64_t kd_ft = kd_Ck_field_type_of(kd_self, (kd_fb).kd_ty, kd_Ck_cname(kd_self, kd_n), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        if ((kd_ft == kd_SY_NONE)) {
+            return (kd_none);
+        }
+        return (((kd_struct_RbOut){ .kd_ok = true, .kd_ty = kd_ft, .kd_mutable = ((kd_fb).kd_mutable || kd_sy_is_ptr((kd_fb).kd_ty)) }));
+    }
+    if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind != kd_ND_INDEX)) {
+        kd_Ck_fail(kd_self, 223, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        return (kd_none);
+    }
+    kd_Ck_ck_int_at(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+    kd_struct_RbOut kd_inner = kd_Ck_ck_index_base(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+    if ((!(kd_inner).kd_ok)) {
+        return (kd_none);
+    }
+    if (kd_sy_is_arr((kd_inner).kd_ty)) {
+        return (((kd_struct_RbOut){ .kd_ok = true, .kd_ty = kd_Ck_arr_elem_of(kd_self, (kd_inner).kd_ty), .kd_mutable = (kd_inner).kd_mutable }));
+    }
+    if (kd_sy_is_slice((kd_inner).kd_ty)) {
+        return (((kd_struct_RbOut){ .kd_ok = true, .kd_ty = kd_Ck_slice_elem_of(kd_self, (kd_inner).kd_ty), .kd_mutable = (kd_inner).kd_mutable }));
+    }
+    kd_Ck_fail(kd_self, 223, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+    return (kd_none);
+}
+
+int64_t kd_Ck_ck_place(kd_struct_Ck* kd_self, int32_t kd_n) {
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind;
+    if ((kd_k == kd_ND_DEREF)) {
+        return (kd_Ck_ck_expr(kd_self, kd_n, kd_SY_NONE));
+    }
+    if ((kd_k == kd_ND_IDENT)) {
+        kd_struct_LkOut kd_lk = kd_Ck_lookup(kd_self, kd_Ck_cname(kd_self, kd_n));
+        if ((!(kd_lk).kd_found)) {
+            kd_Ck_fail(kd_self, 100, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return (kd_SY_NONE);
+        }
+        if (((kd_lk).kd_m != kd_M_VAR)) {
+            kd_Ck_fail(kd_self, 167, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        }
+        return ((kd_lk).kd_ty);
+    }
+    if ((kd_k == kd_ND_FIELD)) {
+        int64_t kd_bt = kd_Ck_place_type_query(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        if ((!kd_sy_is_ptr(kd_bt))) {
+            kd_bt = kd_Ck_ck_place(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        }
+        if ((kd_bt == kd_SY_NONE)) {
+            return (kd_SY_NONE);
+        }
+        return (kd_Ck_field_type_of(kd_self, kd_bt, kd_Ck_cname(kd_self, kd_n), (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off));
+    }
+    kd_Ck_ck_int_at(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+    kd_struct_RbOut kd_b = kd_Ck_ck_index_base(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+    if ((!(kd_b).kd_ok)) {
+        return (kd_SY_NONE);
+    }
+    if (kd_sy_is_arr((kd_b).kd_ty)) {
+        if ((!(kd_b).kd_mutable)) {
+            kd_Ck_fail(kd_self, 223, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        }
+        return (kd_Ck_arr_elem_of(kd_self, (kd_b).kd_ty));
+    }
+    if (kd_sy_is_slice((kd_b).kd_ty)) {
+        return (kd_Ck_slice_elem_of(kd_self, (kd_b).kd_ty));
+    }
+    kd_Ck_fail(kd_self, 223, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+    return (kd_SY_NONE);
+}
+
+void kd_Ck_ck_stmt(kd_struct_Ck* kd_self, int32_t kd_n) {
+    if ((kd_Ck_failed(kd_self) || (kd_n < 0))) {
+        return;
+    }
+    uintptr_t kd_u = ((uintptr_t)(kd_n));
+    uint8_t kd_k = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_kind;
+    if ((kd_k == kd_ND_LET)) {
+        int64_t kd_bind_ty = kd_SY_I64;
+        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a >= 0)) {
+            int64_t kd_dt = kd_Ck_resolve_ty(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+            int64_t kd_vt = kd_Ck_ck_value(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b, kd_dt);
+            if (((kd_vt != kd_SY_NONE) && (kd_dt != kd_vt))) {
+                kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b)))).kd_off);
+            }
+            kd_bind_ty = kd_dt;
+        } else {
+            int32_t kd_value = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b;
+            uintptr_t kd_vu = ((uintptr_t)(kd_value));
+            uint8_t kd_vk = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_vu)).kd_kind;
+            if ((((kd_vk == kd_ND_NULL) || (kd_vk == kd_ND_ERRLIT)) || (kd_vk == kd_ND_ENUMLIT))) {
+                kd_Ck_fail(kd_self, 260, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_vu)).kd_off);
+                return;
+            }
+            int64_t kd_vt2 = kd_Ck_ck_value(kd_self, kd_value, kd_SY_NONE);
+            if ((kd_vt2 != kd_SY_NONE)) {
+                kd_bind_ty = kd_vt2;
+            }
+        }
+        if (kd_Ck_failed(kd_self)) {
+            return;
+        }
+        int64_t kd_m = kd_M_VAR;
+        if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_CONST) != 0)) {
+            kd_m = kd_M_CONST;
+        }
+        kd_Ck_define(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen, kd_bind_ty, kd_m);
+        return;
+    }
+    if ((kd_k == kd_ND_ASSIGN)) {
+        kd_struct_LkOut kd_lk = kd_Ck_lookup(kd_self, kd_Ck_cname(kd_self, kd_n));
+        if ((!(kd_lk).kd_found)) {
+            kd_Ck_fail(kd_self, 100, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return;
+        }
+        if (((kd_lk).kd_m != kd_M_VAR)) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return;
+        }
+        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val >= 0)) {
+            kd_Ck_ck_compound(kd_self, (kd_lk).kd_ty, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            return;
+        }
+        int64_t kd_vt3 = kd_Ck_ck_coerce(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, (kd_lk).kd_ty);
+        if (((kd_vt3 != kd_SY_NONE) && (kd_vt3 != (kd_lk).kd_ty))) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a)))).kd_off);
+        }
+        return;
+    }
+    if ((kd_k == kd_ND_PASSIGN)) {
+        int32_t kd_pl = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+        int64_t kd_pt = kd_Ck_ck_place(kd_self, kd_pl);
+        if (kd_Ck_failed(kd_self)) {
+            return;
+        }
+        if ((kd_pt == kd_SY_NONE)) {
+            kd_Ck_ck_expr(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b, kd_SY_NONE);
+            return;
+        }
+        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_val >= 0)) {
+            kd_Ck_ck_compound(kd_self, kd_pt, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_pl)))).kd_off);
+            return;
+        }
+        int64_t kd_pv = kd_Ck_ck_coerce(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b, kd_pt);
+        if (((kd_pv != kd_SY_NONE) && (kd_pv != kd_pt))) {
+            kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b)))).kd_off);
+        }
+        return;
+    }
+    if ((kd_k == kd_ND_RETURN)) {
+        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a >= 0)) {
+            if (((*(kd_self)).kd_ret_ty == kd_SY_VOID)) {
+                kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+                return;
+            }
+            int64_t kd_vt4 = kd_Ck_ck_value(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a, (*(kd_self)).kd_ret_ty);
+            if (((kd_vt4 != kd_SY_NONE) && (kd_vt4 != (*(kd_self)).kd_ret_ty))) {
+                kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a)))).kd_off);
+            }
+        } else {
+            if ((((*(kd_self)).kd_ret_ty != kd_SY_VOID) && (!(kd_sy_is_error_union((*(kd_self)).kd_ret_ty) && (kd_SyWrappedTypes_payload((&((*(kd_self)).kd_wraps)), (*(kd_self)).kd_ret_ty) == kd_SY_VOID))))) {
+                kd_Ck_fail(kd_self, 110, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+            }
+        }
+        return;
+    }
+    if ((kd_k == kd_ND_IF)) {
+        if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_CAP) != 0)) {
+            int32_t kd_cond = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+            int64_t kd_op_ty = kd_Ck_ck_expr(kd_self, kd_cond, kd_SY_NONE);
+            if (kd_Ck_failed(kd_self)) {
+                return;
+            }
+            if ((!kd_sy_is_optional(kd_op_ty))) {
+                kd_Ck_fail(kd_self, 280, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_cond)))).kd_off);
+                return;
+            }
+            kd_Ck_push_scope(kd_self);
+            kd_Ck_define(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen, kd_SyWrappedTypes_payload((&((*(kd_self)).kd_wraps)), kd_op_ty), kd_M_PARAM);
+            kd_Ck_ck_block(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+            kd_Ck_pop_scope(kd_self);
+        } else {
+            kd_Ck_ck_cond(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+            if (kd_Ck_failed(kd_self)) {
+                return;
+            }
+            kd_Ck_ck_block(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+        }
+        if (kd_Ck_failed(kd_self)) {
+            return;
+        }
+        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c >= 0)) {
+            kd_Ck_ck_stmt(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c);
+        }
+        return;
+    }
+    if ((kd_k == kd_ND_WHILE)) {
+        kd_Ck_ck_cond(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        if (kd_Ck_failed(kd_self)) {
+            return;
+        }
+        if (((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b >= 0)) {
+            kd_Ck_ck_stmt(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+            if (kd_Ck_failed(kd_self)) {
+                return;
+            }
+        }
+        {
+            int64_t *__kd_pl0 = (&((*(kd_self)).kd_loop_depth));
+            *__kd_pl0 = *__kd_pl0 + (1);
+        }
+        kd_Ck_ck_block(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c);
+        {
+            int64_t *__kd_pl1 = (&((*(kd_self)).kd_loop_depth));
+            *__kd_pl1 = *__kd_pl1 - (1);
+        }
+        return;
+    }
+    if (((kd_k == kd_ND_BREAK) || (kd_k == kd_ND_CONTINUE))) {
+        if (((*(kd_self)).kd_loop_depth == 0)) {
+            kd_Ck_fail(kd_self, 120, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_off);
+        }
+        return;
+    }
+    if (((kd_k == kd_ND_DEFER) || (kd_k == kd_ND_ERRDEFER))) {
+        kd_Ck_ck_stmt(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+        return;
+    }
+    if ((kd_k == kd_ND_BLOCK)) {
+        kd_Ck_ck_block(kd_self, kd_n);
+        return;
+    }
+    if ((kd_k == kd_ND_FOR)) {
+        int32_t kd_it = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+        int64_t kd_ty = kd_Ck_ck_expr(kd_self, kd_it, kd_SY_NONE);
+        if (kd_Ck_failed(kd_self)) {
+            return;
+        }
+        int64_t kd_elem = kd_SY_NONE;
+        if (kd_sy_is_slice(kd_ty)) {
+            kd_elem = kd_Ck_slice_elem_of(kd_self, kd_ty);
+        }
+        if (kd_sy_is_arr(kd_ty)) {
+            kd_elem = kd_Ck_arr_elem_of(kd_self, kd_ty);
+        }
+        if ((kd_elem == kd_SY_NONE)) {
+            kd_Ck_fail(kd_self, 300, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_it)))).kd_off);
+            return;
+        }
+        kd_Ck_push_scope(kd_self);
+        kd_Ck_define(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen, kd_elem, kd_M_PARAM);
+        if ((((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_flags & kd_F_IDX) != 0)) {
+            kd_Ck_define(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_yoff, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_ylen, kd_SY_USIZE, kd_M_PARAM);
+        }
+        {
+            int64_t *__kd_pl2 = (&((*(kd_self)).kd_loop_depth));
+            *__kd_pl2 = *__kd_pl2 + (1);
+        }
+        kd_Ck_ck_block(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b);
+        {
+            int64_t *__kd_pl3 = (&((*(kd_self)).kd_loop_depth));
+            *__kd_pl3 = *__kd_pl3 - (1);
+        }
+        kd_Ck_pop_scope(kd_self);
+        return;
+    }
+    kd_Ck_ck_value(kd_self, kd_n, kd_SY_NONE);
+}
+
+bool kd_Ck_pointer_receiver(kd_struct_Ck* kd_self, int32_t kd_param, int64_t kd_owner) {
+    int32_t kd_t = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_param)))).kd_a;
+    int64_t kd_fl = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_t)))).kd_flags;
+    if ((((kd_fl & kd_F_PTR) == 0) || ((kd_fl & ((((kd_F_OPT | kd_F_ERR) | kd_F_SLICE) | kd_F_ARRLIT) | kd_F_ARRPARAM)) != 0))) {
+        return (false);
+    }
+    if ((((kd_fl & kd_F_THIS) != 0) || kd_str_eq(kd_Ck_cname(kd_self, kd_t), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"Self", .len = 4 })))) {
+        return (true);
+    }
+    return ((kd_Ck_struct_id_of_name(kd_self, kd_Ck_cname(kd_self, kd_t)) == kd_owner));
+}
+
+void kd_Ck_register_methods(kd_struct_Ck* kd_self, int32_t kd_owner_node) {
+    int64_t kd_owner = kd_Ck_struct_id_of_name(kd_self, kd_Ck_cname(kd_self, kd_owner_node));
+    int32_t kd_method = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, ((uintptr_t)(kd_owner_node)))).kd_b;
+    while ((kd_method >= 0)) {
+        uintptr_t kd_u = ((uintptr_t)(kd_method));
+        uintptr_t kd_row = (*(kd_self)).kd_mt_count;
+        int32_t kd_first = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+        bool kd_has_self = ((kd_first >= 0) && kd_str_eq(kd_Ck_cname(kd_self, kd_first), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"self", .len = 4 })));
+        { int64_t __kd_idx0 = (kd_row); if (__kd_idx0 < 0 || (uint64_t)__kd_idx0 >= ((*(kd_self)).kd_mt_owner).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_mt_owner).ptr[__kd_idx0] = (kd_owner); }
+        { int64_t __kd_idx1 = (kd_row); if (__kd_idx1 < 0 || (uint64_t)__kd_idx1 >= ((*(kd_self)).kd_mt_noff).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_mt_noff).ptr[__kd_idx1] = ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xoff); }
+        { int64_t __kd_idx2 = (kd_row); if (__kd_idx2 < 0 || (uint64_t)__kd_idx2 >= ((*(kd_self)).kd_mt_nlen).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_mt_nlen).ptr[__kd_idx2] = ((kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_xlen); }
+        { int64_t __kd_idx3 = (kd_row); if (__kd_idx3 < 0 || (uint64_t)__kd_idx3 >= ((*(kd_self)).kd_mt_node).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_mt_node).ptr[__kd_idx3] = (kd_method); }
+        { int64_t __kd_idx4 = (kd_row); if (__kd_idx4 < 0 || (uint64_t)__kd_idx4 >= ((*(kd_self)).kd_mt_ismethod).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_mt_ismethod).ptr[__kd_idx4] = (kd_has_self); }
+        { int64_t __kd_idx5 = (kd_row); if (__kd_idx5 < 0 || (uint64_t)__kd_idx5 >= ((*(kd_self)).kd_mt_isptr).len) { fputs("panic: slice index out of bounds\n", stderr); exit(101); } ((*(kd_self)).kd_mt_isptr).ptr[__kd_idx5] = ((kd_has_self && kd_Ck_pointer_receiver(kd_self, kd_first, kd_owner))); }
+        {
+            uintptr_t *__kd_pl6 = (&((*(kd_self)).kd_mt_count));
+            *__kd_pl6 = *__kd_pl6 + (1);
+        }
+        kd_method = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_next;
+    }
+}
+
+void kd_Ck_ck_func(kd_struct_Ck* kd_self, int32_t kd_fnode) {
+    uintptr_t kd_u = ((uintptr_t)(kd_fnode));
+    ((*(kd_self)).kd_ret_ty) = (kd_Ck_resolve_ty(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_b));
+    ((*(kd_self)).kd_in_test) = (false);
+    ((*(kd_self)).kd_loop_depth) = (0);
+    kd_Ck_push_scope(kd_self);
+    int32_t kd_p = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a;
+    while ((kd_p >= 0)) {
+        uintptr_t kd_pu = ((uintptr_t)(kd_p));
+        int64_t kd_pt = kd_SY_NONE;
+        if (((((*(kd_self)).kd_self_ty != kd_SY_NONE) && (kd_p == (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a)) && kd_str_eq(kd_Ck_cname(kd_self, kd_p), ((kd_slice_uint8_t){ .ptr = (uint8_t *)"self", .len = 4 })))) {
+            kd_pt = (*(kd_self)).kd_self_ty;
+            if (kd_Ck_pointer_receiver(kd_self, kd_p, kd_sy_struct_id(kd_pt))) {
+                kd_pt = kd_Ck_ptr_of(kd_self, (*(kd_self)).kd_self_ty);
+            }
+        } else {
+            kd_pt = kd_Ck_resolve_ty(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_pu)).kd_a);
+        }
+        kd_Ck_define(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_pu)).kd_xoff, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_pu)).kd_xlen, kd_pt, kd_M_PARAM);
+        kd_p = (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_pu)).kd_next;
+    }
+    kd_Ck_ck_block(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_c);
+    kd_Ck_pop_scope(kd_self);
+}
+
+void kd_Ck_ck_test(kd_struct_Ck* kd_self, int32_t kd_tnode) {
+    uintptr_t kd_u = ((uintptr_t)(kd_tnode));
+    ((*(kd_self)).kd_ret_ty) = (kd_SY_VOID);
+    ((*(kd_self)).kd_in_test) = (true);
+    ((*(kd_self)).kd_loop_depth) = (0);
+    kd_Ck_ck_block(kd_self, (kd_slice_struct_Node_get((*(kd_self)).kd_nodes, kd_u)).kd_a);
+    ((*(kd_self)).kd_in_test) = (false);
 }
 
 void kd_copy_into__int64_t(kd_slice_int64_t kd_dst, kd_slice_int64_t kd_src) {

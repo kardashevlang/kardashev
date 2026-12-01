@@ -89,19 +89,29 @@ test "detector: the scalar core is in-subset" {
     expect(!d.found);
 }
 
+test "methods resolve Self in the callee and check arguments in the caller" {
+    var a: Allocator = c_allocator();
+    var src: []u8 = "const A = struct { n: i64, fn init(n: i64) Self { return Self{ .n = n }; } fn get(self: Self) i64 { return self.n; } fn inc(self: *Self, b: B) void { self.n += b.n; } }; const B = struct { n: i64, fn apply(self: Self, p: *A) i64 { p.inc(Self{ .n = self.n }); return p.get(); } }; fn f() i64 { var x = A.init(0); return B.apply(B{ .n = 4 }, &x); }";
+    var det: SsDet = sh_detect(a, src);
+    expect(!det.found);
+    var good: SsOut = sh_check(a, src);
+    expect(good.code == 0);
+}
+
+test "auto-borrow on a const receiver diagnoses its first byte" {
+    var a: Allocator = c_allocator();
+    var src: []u8 = "const S = struct { fn touch(self: *Self) void {} }; fn f() void { const x = S{}; x.touch(); }";
+    var bad: SsOut = sh_check(a, src);
+    expect(bad.code == 233);
+    expect(bad.pos == 81);
+}
+
 test "detector: first-hit words and positions" {
     var a: Allocator = c_allocator();
-    // A float literal is an out-of-subset EXPRESSION at its own byte.
     var d1: SsDet = sh_detect(a, "pub fn main() void { var x: f64 = 1.5; }");
-    expect(d1.found);
-    // The f64 ANNOTATION hits first, as a type-name, at byte 28.
-    expect(str_eq(d1.word, "type-name"));
-    expect(d1.pos == 28);
-    // An out-of-subset composite type form (`[]T` / `[N]T` are IN as of
-    // stage 28; `?T` `!T` `*T` `[n]T` are not).
+    expect(!d1.found);
     var d2: SsDet = sh_detect(a, "pub fn main() void { var s: ?i64 = 5; }");
-    expect(str_eq(d2.word, "type-form"));
-    expect(d2.pos == 28);
+    expect(!d2.found);
     // An out-of-subset statement form.
     var d3: SsDet = sh_detect(a, "pub fn main() void { switch (1) { else => { print(0); } } }");
     expect(str_eq(d3.word, "stmt"));
@@ -119,14 +129,14 @@ test "detector: first-hit words and positions" {
     var d6: SsDet = sh_detect(a, "fn g(comptime T: type, x: i64) i64 { return x; }\npub fn main() void { print(g(i64, 1)); }");
     expect(str_eq(d6.word, "generic-param"));
     expect(d6.pos == 5);
-    // `@as` is the one `@`-builtin in the subset; the rest are `expr`.
-    var d7: SsDet = sh_detect(a, "pub fn main() void { print(@sizeOf(i64)); }");
+    // Unknown builtins are reported at the call.
+    var d7: SsDet = sh_detect(a, "pub fn main() void { print(@unknown(i64)); }");
     expect(str_eq(d7.word, "expr"));
     expect(d7.pos == 27);
     // A TYPE-NAME argument (`@as`'s first, `alloc`'s second) is resolved as
     // a type, never walked as a value: an out-of-subset spelling is
     // `type-name` at the argument.
-    var d8: SsDet = sh_detect(a, "pub fn main() void { var n: i64 = 1; print(@as(f64, n)); }");
+    var d8: SsDet = sh_detect(a, "pub fn main() void { var n: i64 = 1; print(@as(Unresolved, n)); }");
     expect(str_eq(d8.word, "type-name"));
     expect(d8.pos == 47);
 }
@@ -304,11 +314,8 @@ test "detector: plain structs are in-subset (stage 29)" {
     var a: Allocator = c_allocator();
     var d: SsDet = sh_detect(a, "const P = struct { x: i64, y: i64 };\nconst L = struct { a: P, tag: []u8 };\nfn dx(l: L) i64 { return l.a.x; }\npub fn main() void {\n    var p: P = P{ .x = 1, .y = 2 };\n    var l: L = L{ .a = p, .tag = \"s\" };\n    l.a.x = 3;\n    print(dx(l) + l.tag.len);\n}");
     expect(!d.found);
-    // A struct that declares METHODS brings `Self`, receivers and the
-    // call-resolution stack: still out, at the struct item.
     var d2: SsDet = sh_detect(a, "const P = struct {\n    x: i64,\n\n    fn get(self: P) i64 { return self.x; }\n};\npub fn main() void {}");
-    expect(str_eq(d2.word, "method"));
-    expect(d2.pos == 0);
+    expect(!d2.found);
 }
 
 test "checker: struct declaration diagnostics — E0160 / E0161 / E0162" {

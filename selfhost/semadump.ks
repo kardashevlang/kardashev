@@ -1,4 +1,4 @@
-// semadump.ks — driver for the self-hosted stage-29 sema mirror (v0.188).
+// semadump.ks — driver for the single-file semantic differential tests.
 //
 //   kard run selfhost/semadump.ks -- <file.ks> [stdpath]
 //
@@ -11,10 +11,10 @@
 //                        291–294 structural; pos in concatenated
 //                        coordinates);
 //
-//   SKIP <word> <pos>    the module parses but is outside the stage-29
+//   SKIP <word> <pos>    the module parses but is outside the tested
 //                        SEMA subset (`ss_detect`'s fixed walk — see
 //                        selfhost/sema.ks; `import` covers every
-//                        multi-file/std module: stage 29 is single-file);
+//                        multi-file/std module in this driver);
 //
 //   OK                   the module is in the subset and the checker
 //                        finds no diagnostic;
@@ -70,7 +70,7 @@ pub fn main() i32 {
     var path: []u8 = @arg(a, 1);
     // The bundled std's source path (the cdump convention, v0.182): a std
     // import RESOLVES with it — and then the `import` skip fires
-    // (multi-file modules are out of the sema subset), keeping the
+    // (this differential driver checks single-file inputs), keeping the
     // resolver behaviour identical across the dump drivers.
     var stdp: []u8 = @arg(a, 2);
 
@@ -83,10 +83,9 @@ pub fn main() i32 {
         sd_skip(a, "import", m.pos);
         return 0;
     }
-    // Stage 27 is SINGLE-FILE: any resolved import (the flattener erases
-    // the items, recording the first one's position) puts the module out
-    // of the sema subset before the detector walk — mirroring the Rust
-    // twin's import pre-pass.
+    // This isolated checker test skips resolved imports (the flattener erases
+    // their items, recording the first position). The native CLI exercises
+    // the full module with generic specialization and type checking.
     if (m.first_import >= 0) {
         sd_skip(a, "import", @as(usize, m.first_import));
         return 0;

@@ -110,7 +110,7 @@ $ git clone https://github.com/kardashevlang/kardashev
 $ cd kardashev
 $ cargo build --release
 $ ./target/release/kard version
-kardashev 0.194.0
+kardashev 0.195.0
 ```
 
 Put `target/release/kard` on your `PATH`. There are no other dependencies —
@@ -254,11 +254,12 @@ uses the last generation to compile and run a program. The installed
 `target/selfhost` directory can be moved as a unit. Its `kard` command
 supports `build`, `run`, `test` and `emit-c`.
 
-The self-hosted checker handles scalars, strings, arrays, slices and plain
-structs, including across imports. A program outside its semantic coverage
+Each generation type-checks the compiler and its imports. The checker covers
+struct methods, pointers, optionals, error unions and the generic types
+and functions used by the compiler and standard library. A program outside its semantic coverage
 gets a diagnostic by default. For a previously type-checked program,
 `--assume-checked` allows the broader C emitter to handle the module.
-The compiler's own source uses this mode. The Rust toolchain provides full
+The Rust toolchain provides full
 semantic checking and the other tools. See the [bootstrap guide](docs/selfhosting.md).
 
 ## Testing & quality

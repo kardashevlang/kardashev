@@ -1775,8 +1775,9 @@ a byte offset in the resolver's concatenated source.
 `selfhost/bootstrap.sh` starts from a checked-in C seed by default. It
 compiles the current Kardashev frontend, compares the C it emits for its
 own sources across successive native generations, and builds and runs a
-checked program before installing the last generation. The bootstrap uses
-`--assume-checked` on the compiler's sources. A release test also requires
+checked program before installing the last generation. Since v0.195 each
+generation type-checks the compiler and its imports, including concrete
+generic instantiations, before emitting C. A release test also requires
 the seed to equal the output of the Rust compiler after full semantic
 checking of those sources. The installed bundle contains the frontend,
 the POSIX launcher and the standard library source.

@@ -18,6 +18,18 @@ in `Cargo.toml` and `crates/kardc/src/lib.rs` (`VERSION`, reported by
 pre-tag roadmap history (Phases 0–56), each of which shipped fully green (6 unit
 suites + the smoke aggregate, JIT **and** AOT).
 
+## [0.195.0] — Type-checked self-hosting
+
+The native compiler now type-checks its own sources and the imported standard
+library at every bootstrap generation. The checker verifies struct methods,
+pointer receivers, optionals, anonymous error unions, floating-point arithmetic
+and type-parameter specializations. A modified frontend can be rebuilt with
+the installed compiler, and a type error in that frontend stops emission.
+The seed remains reproducible against the Rust reference compiler.
+
+Both C backends resolve a local method receiver before a type alias of the
+same name, including when inferring the return type of chained calls.
+
 ## [0.194.0] — A self-hosting native compiler
 
 `./selfhost/bootstrap.sh` builds the compiler from a portable C seed using

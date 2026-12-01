@@ -82,11 +82,20 @@ pub fn main() i32 {
         return kc_error(a, input, m.pos, 291, "could not read the standard library");
     }
 
-    // Imports have been flattened, so declarations in the supported
-    // subset can be checked across files just like declarations in one.
-    var sd: SsDet = ss_detect(m.src, m.nodes, m.root);
+    // Check instantiated bodies and their callers in one module. The
+    // emitter still needs the original generic declarations and call sites.
+    var g: SgOut = sg_expand(a, m.src, m.nodes, m.root);
+    if (g.code != 0) {
+        return kc_error(a, input, g.pos, g.code, "invalid generic instantiation");
+    }
+    var sd: SsDet = SsDet.init(g.src, g.nodes, g.root);
+    if (g.skip) {
+        sd.hit("generic-param", g.pos);
+    } else {
+        sd = ss_detect(g.src, g.nodes, g.root);
+    }
     if (!sd.found) {
-        var v: SsOut = ss_verdict(a, m.src, m.nodes, m.root);
+        var v: SsOut = ss_verdict(a, g.src, g.nodes, g.root);
         if (v.code != 0) {
             return kc_error(a, input, v.pos, v.code, "semantic check failed");
         }

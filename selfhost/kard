@@ -26,7 +26,7 @@ fail() {
 action=${1:-help}
 case $action in
     help|-h|--help) usage; exit 0 ;;
-    version|-V|--version) printf '%s\n' 'kardashev 0.194.0 (self-hosted)'; exit 0 ;;
+    version|-V|--version) printf '%s\n' 'kardashev 0.195.0 (self-hosted)'; exit 0 ;;
     build|run|test|emit-c) shift ;;
     *) fail "unknown command: $action" ;;
 esac

@@ -68,6 +68,10 @@ expect_status 0 "$launcher" emit-c 'two files.ks'
 [ -s program.c ] || fail "no C emitted"
 cmp program.c stdout
 
+# The installed generation must reproduce the portable snapshot from source.
+expect_status 0 "$launcher" emit-c "$root/selfhost/compiler.ks" -o checked-compiler.c
+cmp "$root/selfhost/seed/kardc.c" checked-compiler.c
+
 cat >only-tests.ks <<'EOF'
 test "arithmetic" { expect(0xff == 255); }
 EOF
@@ -82,11 +86,7 @@ pub fn main() i32 {
     return 27;
 }
 EOF
-expect_status 3 "$launcher" build args.ks -o 'native output'
-expect_error 'semantic checker does not support'
-expect_status 0 './native output'
-cmp expected stdout
-expect_status 27 "$launcher" run --assume-checked args.ks -- 'a b; $(touch injected)'
+expect_status 27 "$launcher" run args.ks -- 'a b; $(touch injected)'
 printf '%s\n' 4 'a b; $(touch injected)' >expected
 cmp expected stdout
 [ ! -e injected ] || fail "program argument was interpreted as shell input"
@@ -103,6 +103,43 @@ printf '%s\n' 'pub fn main() void { @unknown(); }' >unsupported.ks
 expect_status 3 "$launcher" emit-c --assume-checked unsupported.ks -o program.c
 expect_error 'C emitter does not support'
 cmp previous.c program.c
+expect_status 3 "$launcher" emit-c "$root/examples/enums.ks" -o program.c
+expect_error 'semantic checker does not support'
+cmp previous.c program.c
+expect_status 0 "$launcher" emit-c --assume-checked "$root/examples/enums.ks" -o enum.c
+
+# Type substitution must check both the instantiated body and its caller.
+cat >generic.ks <<'EOF'
+fn identity(comptime T: type, value: T) T { return value; }
+pub fn main() i32 { return identity(i32, 7); }
+EOF
+expect_status 7 "$launcher" run generic.ks
+sed 's/return value/return true/' generic.ks >bad-generic.ks
+expect_status 1 "$launcher" emit-c bad-generic.ks -o program.c
+expect_error E0110
+cmp previous.c program.c
+sed 's/i32, 7/i32, true/' generic.ks >bad-generic.ks
+expect_status 1 "$launcher" emit-c bad-generic.ks
+expect_error E0110
+
+cat >box.ks <<'EOF'
+fn Box(comptime T: type) type {
+    return struct {
+        item: T,
+        fn set(self: *Self, next: T) void { self.item = next; }
+    };
+}
+const IntBox = Box(i32);
+pub fn main() i32 {
+    var box: IntBox = IntBox{ .item = 3 };
+    box.set(9);
+    return box.item;
+}
+EOF
+expect_status 9 "$launcher" run box.ks
+sed 's/self.item = next/self.item = true/' box.ks >bad-box.ks
+expect_status 1 "$launcher" emit-c bad-box.ks
+expect_error E0110
 
 # Rebuild an edited frontend with the installed compiler. A binary copied
 # from the seed would still print the old usage text.
@@ -110,7 +147,19 @@ mkdir 'compiler sources'
 cp "$root"/selfhost/*.ks 'compiler sources/'
 sed 's/usage: kardc program|test/usage: rebuilt-frontend program|test/' \
     "$root/selfhost/compiler.ks" >'compiler sources/compiler.ks'
-expect_status 0 "$launcher" build --assume-checked 'compiler sources/compiler.ks' -o next-frontend
+expect_status 0 "$launcher" build 'compiler sources/compiler.ks' -o next-frontend
 expect_status 2 ./next-frontend
 grep -F 'usage: rebuilt-frontend program|test' stdout >/dev/null || fail "edited frontend was not rebuilt"
+# A valid rebuild proves generation; an invalid method call inside the
+# same compiler must fail semantic checking before any output is replaced.
+sed 's/line.append(a, root);/line.append(a, true);/' \
+    "$root/selfhost/compiler.ks" >'compiler sources/compiler.ks'
+expect_status 1 "$launcher" emit-c 'compiler sources/compiler.ks' -o program.c
+expect_error E0110
+cmp previous.c program.c
+
+expect_status 0 "$launcher" test "$root/examples/counter.ks"
+sed 's/c.bumped(5)/c.bumped(true)/' "$root/examples/counter.ks" >bad-counter.ks
+expect_status 1 "$launcher" emit-c bad-counter.ks
+expect_error "byte $(LC_ALL=C awk 'BEGIN { off=0 } /bumped\(true\)/ { print off+index($0,"true")-1; exit } {off+=length($0)+1}' bad-counter.ks): E0110"
 [ ! -e "$KARD_FORBIDDEN_LOG" ] || fail "launcher invoked a bootstrap tool"

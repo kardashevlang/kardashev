@@ -540,7 +540,7 @@ pub fn mr_resolve(a: Allocator, root_path: []u8, std_path: []u8) MrOut {
         .code = mr.code,
         .pos = mr.pos,
         .src = mr.src[0 .. mr.src_len],
-        .nodes = mr.nodes,
+        .nodes = mr.nodes[0 .. mr.nd_len],
         .root = head,
         .first_import = mr.first_import,
     };

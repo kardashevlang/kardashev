@@ -4345,45 +4345,29 @@ impl<'a> Emitter<'a> {
         self.structs.id_of(&mangled)
     }
 
-    /// Lower a method / associated-function call to a free-function call.
-    ///
-    /// The call shape is decided exactly as sema decides it: if the receiver is
-    /// an identifier naming a struct *type* — or a direct generic-type
-    /// application `ArrayList(i32)` (v0.152, SPEC §42.3) — this is an
-    /// associated call (`Counter.zero()` / `Counter.get(c)`) and only `args`
-    /// are passed; the struct is that name. Otherwise it is a method call on a
-    /// value, the receiver is emitted as the leading `self` argument, and the
-    /// struct is resolved from the receiver expression's type. Either way the
-    /// callee is `kd_<Struct>_<method>`.
-    fn emit_method_call(&mut self, receiver: &Expr, method: &str, args: &[Expr]) -> String {
-        let assoc = match receiver {
-            // A direct struct name, or a type-alias name (`IntList.init(a)` where
-            // `const IntList = ArrayList(i32);`, v0.130) → the struct's id, so
-            // the call lowers to `kd_<struct>_<method>` matching the emitted
-            // instance method.
-            Expr::Ident { name, .. } => self
+    /// Resolve an associated call on a type name or a direct type application.
+    /// As in sema, a lexical value binding takes precedence over a type name.
+    fn associated_receiver(&self, receiver: &Expr) -> Option<u32> {
+        match receiver {
+            Expr::Ident { name, .. } if self.lookup_var_type(name).is_none() => self
                 .structs
                 .id_of(name)
                 .or_else(|| match self.structs.alias_of(name) {
                     Some(Type::Struct(id)) => Some(id),
                     _ => None,
                 })
-                // `Self.assoc(...)` inside a generic-struct method: `Self` is in
-                // the active substitution → the instantiated struct (v0.138).
                 .or_else(|| match self.subst.get(name) {
                     Some(Type::Struct(id)) => Some(*id),
                     _ => None,
                 }),
-            // A direct application receiver — `ArrayList(i32).init(a)` (v0.152,
-            // SPEC §42.3) — resolves to the instance struct sema interned, so
-            // the call lowers to `kd_ArrayList__int32_t_init(…)` exactly like
-            // the alias form. A `Call` that is NOT an application (a value /
-            // generic-function call) yields `None` and falls through to the
-            // value path below.
             Expr::Call { callee, args, .. } => self.expr_type_application(callee, args),
             _ => None,
-        };
-        if let Some(sid) = assoc {
+        }
+    }
+
+    /// Lower a method or associated function to its mangled free-function call.
+    fn emit_method_call(&mut self, receiver: &Expr, method: &str, args: &[Expr]) -> String {
+        if let Some(sid) = self.associated_receiver(receiver) {
             // Associated call: args bind to *all* params (including an explicit
             // `self` in the `Counter.get(c)` form), so the receiver itself is
             // not passed. Coerce each arg against its parameter type.
@@ -4547,21 +4531,9 @@ impl<'a> Emitter<'a> {
             Expr::MethodCall {
                 receiver, method, ..
             } => {
-                // The struct on which `method` is invoked: an associated call's
-                // type-name receiver — or a direct application receiver
-                // `ArrayList(i32).init(a)` (v0.152, SPEC §42.3) — else the
-                // receiver expression's struct (a non-application `Call` falls
-                // back to the value path).
-                let recv_sid = match receiver.as_ref() {
-                    Expr::Ident { name, .. } => self
-                        .structs
-                        .id_of(name)
-                        .or_else(|| self.struct_of_expr(receiver))?,
-                    Expr::Call { callee, args, .. } => self
-                        .expr_type_application(callee, args)
-                        .or_else(|| self.struct_of_expr(receiver))?,
-                    _ => self.struct_of_expr(receiver)?,
-                };
+                let recv_sid = self
+                    .associated_receiver(receiver)
+                    .or_else(|| self.struct_of_expr(receiver))?;
                 // A method returning `*Self` / `*Struct` (SPEC §30) chains:
                 // the next call's receiver struct is the pointee.
                 self.struct_of_type(*self.method_ret.get(&recv_sid).and_then(|m| m.get(method))?)
@@ -4753,20 +4725,9 @@ impl<'a> Emitter<'a> {
             Expr::MethodCall {
                 receiver, method, ..
             } => {
-                // An associated call's type-name receiver, a direct application
-                // receiver `ArrayList(i32).init(a)` (v0.152, SPEC §42.3 — so
-                // the call's result type resolves when it is an argument or an
-                // inferred initializer), else the receiver expression's struct.
-                let recv_sid = match receiver.as_ref() {
-                    Expr::Ident { name, .. } => self
-                        .structs
-                        .id_of(name)
-                        .or_else(|| self.struct_of_expr(receiver))?,
-                    Expr::Call { callee, args, .. } => self
-                        .expr_type_application(callee, args)
-                        .or_else(|| self.struct_of_expr(receiver))?,
-                    _ => self.struct_of_expr(receiver)?,
-                };
+                let recv_sid = self
+                    .associated_receiver(receiver)
+                    .or_else(|| self.struct_of_expr(receiver))?;
                 self.method_ret
                     .get(&recv_sid)
                     .and_then(|m| m.get(method))

@@ -82,23 +82,23 @@ compile_c() {
 
 if [ -z "$seed" ]; then
     compile_c "$root/selfhost/seed/kardc.c" "$work/stage0"
-    "$work/stage0" program "$src" "$std" "$work/initial.c" --assume-checked
+    "$work/stage0" program "$src" "$std" "$work/initial.c"
     compile_c "$work/initial.c" "$work/stage1"
 elif [ "$seed_kind" = --selfhost-seed ]; then
-    "$seed" build --assume-checked "$src" -o "$work/stage1"
+    "$seed" build "$src" -o "$work/stage1"
 else
     "$seed" build "$src" -o "$work/stage1"
 fi
 
-"$work/stage1" program "$src" "$std" "$work/stage1.c" --assume-checked
+"$work/stage1" program "$src" "$std" "$work/stage1.c"
 compile_c "$work/stage1.c" "$work/stage2"
-"$work/stage2" program "$src" "$std" "$work/stage2.c" --assume-checked
+"$work/stage2" program "$src" "$std" "$work/stage2.c"
 cmp "$work/stage1.c" "$work/stage2.c" || die "stage 2 emitted different C for the compiler"
 compile_c "$work/stage2.c" "$work/stage3"
-"$work/stage3" program "$src" "$std" "$work/stage3.c" --assume-checked
+"$work/stage3" program "$src" "$std" "$work/stage3.c"
 cmp "$work/stage2.c" "$work/stage3.c" || die "stage 3 emitted different C for the compiler"
 
-# Exercise the checked path independently of self-compilation.
+# Exercise the new frontend on an independent program as well.
 "$work/stage3" program "$root/examples/hello.ks" "$std" "$work/hello.c"
 compile_c "$work/hello.c" "$work/hello"
 "$work/hello" > "$work/actual"
